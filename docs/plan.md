@@ -43,18 +43,18 @@ El motor es el corazón del proyecto y se escribe antes que cualquier pantalla. 
 
 ### Casos que suelen implementarse mal (cada uno lleva una prueba)
 
-- Colocación inicial en serpiente (1-2-3-4-4-3-2-1); el segundo poblado entrega sus recursos.
+- Colocación inicial en serpiente (con 4 jugadores, 1-2-3-4-4-3-2-1); el segundo poblado entrega sus recursos.
 - Regla de distancia: ningún poblado junto a otro.
-- Si el banco no alcanza para todos los que cobran un recurso, nadie lo recibe. Si cobra uno solo, se lleva lo que quede.
+- Si el banco no alcanza para todos los que cobran un recurso, nadie lo recibe. Si cobra uno solo, se lleva lo que quede. Se evalúa por recurso: los demás se entregan igual.
 - Con un 7, quien tiene más de 7 cartas descarta la mitad (redondeo hacia abajo). Los descartes son simultáneos.
 - El ladrón debe cambiar de hexágono y roba una carta al azar.
-- Una carta de desarrollo por turno, nunca la comprada en ese turno. El caballero puede jugarse antes de tirar.
+- Una carta de desarrollo por turno, nunca la comprada en ese turno. Cualquiera puede jugarse antes de tirar, no solo el caballero.
 - Ruta más larga: mínimo 5, sin repetir tramos; un poblado rival la corta. En empate la conserva quien la tenía. Si la pierde y empatan otros, no la tiene nadie.
 - Ejército más grande: mínimo 3 y hay que superar estrictamente al dueño.
-- Se gana con 10 puntos y solo en el turno propio.
-- Un comercio exige que ambos entreguen algo; no se regalan cartas.
+- Se gana con 10 puntos y solo en el turno propio. Con 5 o 6, también en la parte del jugador 2.
+- Un comercio exige que ambos entreguen algo; no se regalan cartas ni se cambian recursos iguales.
 
-Las cantidades y los casos de esta sección no se cotejaron con el reglamento oficial. Hacerlo es parte de la Fase 0, al escribir `docs/reglas.md`.
+Las cantidades y los casos de esta sección se cotejaron con los reglamentos oficiales de 2025 en la Fase 0. El detalle y las decisiones propias están en `docs/reglas.md`, que manda sobre este plan.
 
 ### Modelo del tablero
 
@@ -77,11 +77,11 @@ La sala pide primero cuántos juegan (3 a 6) y después qué expansión usar. Ca
 
 ### 5 y 6 jugadores
 
-Según el [reglamento oficial de 5-6](https://www.catan.com/sites/default/files/2024-03/Catan%20Game%205-6%20Rules%202022%20240313.pdf):
+Según el [reglamento oficial de 5-6 (2025)](https://www.catan.com/sites/default/files/2025-03/CN3082%20CATAN%20%E2%80%93%205-6%20Rulebook%202025%20reduced.pdf):
 
-- 11 hexágonos más (30 en total) y 2 puertos opcionales.
+- 11 hexágonos más (30 en total) y 2 puertos más, fijos en el marco (11 en total: se suman un 3:1 y uno de lana).
 - 25 cartas de recurso más (24 por recurso) y 9 de desarrollo (34 en total).
-- **Turno emparejado:** el jugador 1 tira, comercia y construye. Después el jugador 2 (tercero a su izquierda) comercia solo con el banco, construye y puede jugar 1 carta de desarrollo.
+- **Turno emparejado:** el jugador 1 tira, comercia y construye. Después el jugador 2 (tercero a su izquierda) comercia solo con el banco, construye y puede jugar 1 carta de desarrollo. También puede ganar en su parte.
 
 ### Expansiones
 
@@ -179,7 +179,7 @@ Todo es gratuito y el resultado es un sitio estático en GitHub Pages. GridLab e
 | Animaciones | CSS y Web Animations API | sin librería |
 | Publicación | GitHub Actions → GitHub Pages | — |
 
-TypeScript 7 es reciente: al armar el proyecto hay que comprobar que el linter lo soporte.
+TypeScript 7 es reciente y `typescript-eslint` 8.77 no lo admite (exige `<6.1`), así que el linter es [oxlint](https://www.npmjs.com/package/oxlint) 1.99.0. Cada dependencia se instala en la fase que la usa.
 
 ### Estructura
 
@@ -325,4 +325,4 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 
 ### Cómo se trabaja
 
-Una sesión por fase como mínimo. Las pruebas se escriben antes que las reglas y al cerrar cada fase se actualiza `CLAUDE.md`. Los prompts están en `prompts.md`.
+Una sesión por fase como mínimo. Las pruebas se escriben antes que las reglas y al cerrar cada fase se actualiza `CLAUDE.md`. Los prompts están en `docs/prompts.md`.

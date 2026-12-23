@@ -15,7 +15,7 @@ Cada regla tiene un código (`PROD-3`) para citarla en las pruebas.
 | X20 | [CATAN 5-6, 2020](https://www.catan.com/sites/default/files/2021-08/catan_5-6_basegame_rules.pdf) | Solo la secuencia de fichas. Su fase especial de construcción quedó reemplazada |
 | FAQ | [Preguntas frecuentes oficiales](https://www.catan.com/faq/catan) | Casos raros. Las respuestas sobre la fase especial de construcción están viejas |
 
-Lo marcado **[D1]**, **[D2]**… no lo resuelve ningún documento o admite más de una opción: ver [Dudas abiertas](#dudas-abiertas).
+Lo marcado **[D1]**, **[D2]**… no lo resuelve ningún documento o admite más de una opción: ver [Decisiones propias](#decisiones-propias) y [Duda pendiente](#duda-pendiente).
 
 ## Componentes
 
@@ -115,7 +115,7 @@ Fuente: X25, pág. 2.
 | Azul | 4.4 / 4.5 / 5.4 (4.4-4.5) | 4.6 / 5.5 / costa (4.6-5.5) | mineral, lana, ladrillo |
 | Violeta | 5.3 / 5.4 / 6.3 (5.4-6.3) | 6.4 / 7.3 / costa (6.4-7.3) | lana, ladrillo, madera |
 
-Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el tablero, sin caminos. **[D5]**
+Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el tablero, sin caminos. **[D5, pendiente]**
 
 ### Tablero variable
 
@@ -124,12 +124,12 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
   - Base (A a R): 5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11.
   - 5-6 (A a Y, Za, Zb, Zc): 2, 5, 4, 6, 3, 9, 8, 11, 11, 10, 6, 3, 8, 4, 8, 10, 11, 12, 10, 5, 4, 9, 5, 9, 12, 3, 2, 6.
 - **TAB-3.** Con ese método un 6 y un 8 (o dos iguales de ellos) nunca quedan vecinos. Se comprobó por enumeración: las 114 combinaciones de esquina y desierto del base y las 2.610 de 5-6. La Fase 1 lo incluye como prueba.
-- **TAB-4.** Puertos variables. **[D1]**
-- **TAB-5.** El ladrón empieza en el desierto. Con dos desiertos, en cualquiera de ellos. **[D2]**
+- **TAB-4.** Los puertos conservan sus posiciones y se sortean los tipos. **[D1]**
+- **TAB-5.** El ladrón empieza en el desierto. Con dos desiertos, en uno al azar. **[D2]**
 
 ## Preparación
 
-- **PREP-1.** Empieza quien saca la tirada más alta. Los documentos no dicen cómo desempatar. **[D3]**
+- **PREP-1.** Empieza quien saca la tirada más alta. El motor lo sortea con la semilla y lo muestra como una tirada, sin empates. **[D3]**
 - **PREP-2.** Con tablero variable hay dos rondas: la primera en orden de turno y la segunda al revés (con 6 jugadores: 1-2-3-4-5-6-6-5-4-3-2-1). En cada una se coloca un poblado y un camino que lo toque.
 - **PREP-3.** Rige la regla de distancia. El segundo poblado no tiene que conectarse con el primero, y su camino debe tocar al segundo. Se puede ocupar un puerto.
 - **PREP-4.** El segundo poblado entrega 1 recurso por cada hexágono vecino que produzca.
@@ -166,7 +166,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 - **COM-1.** Solo se comercia con quien está en su turno. Los demás no comercian entre sí.
 - **COM-2.** El activo propone, y los demás pueden aceptar, contraofertar o hacer propuestas propias.
 - **COM-3.** Ambas partes entregan al menos una carta. No hay regalos, crédito ni favores.
-- **COM-4.** No se cambian recursos iguales (por ejemplo, 3 minerales por 1 mineral). **[D4]**
+- **COM-4.** No se cambian recursos iguales (por ejemplo, 3 minerales por 1 mineral). Ningún recurso puede figurar en los dos lados, tampoco dentro de un paquete mixto. **[D4]**
 - **COM-5.** Las cartas de desarrollo no se comercian.
 - **COM-6.** Con el banco: 4 iguales por 1 distinta, siempre disponible.
 - **COM-7.** Con un poblado o ciudad propios en un puerto 3:1: 3 iguales por 1 distinta. En uno 2:1: 2 del recurso indicado por 1 distinta. El 2:1 no mejora los demás recursos.
@@ -188,8 +188,8 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 - **DES-2.** Se juega como máximo una por turno, y nunca una comprada en ese turno.
 - **DES-3.** Son secretas hasta jugarse y no se pueden robar.
 - **DES-4. Caballero:** mueve el ladrón (LAD-7), queda a la vista y cuenta para el ejército. No hace falta que el ladrón esté en un hexágono propio.
-- **DES-5. Construcción de caminos:** 2 caminos gratis, con las reglas normales de ubicación. El segundo puede apoyarse en el primero. **[D6]**
-- **DES-6. Abundancia:** 2 recursos cualesquiera del banco, iguales o distintos; se pueden usar en el mismo turno. **[D7]**
+- **DES-5. Construcción de caminos:** 2 caminos gratis, con las reglas normales de ubicación. El segundo puede apoyarse en el primero. Si solo se puede colocar 1, el otro se pierde; si no se puede colocar ninguno, la carta no se puede jugar. **[D6]**
+- **DES-6. Abundancia:** 2 recursos cualesquiera del banco, iguales o distintos; se pueden usar en el mismo turno. Si el banco no tiene suficientes, se toma lo que haya; si está vacío, la carta no se puede jugar. **[D7]**
 - **DES-7. Monopolio:** se nombra un recurso y cada rival entrega todas las cartas que tenga de él.
 - **DES-8. Punto de victoria:** no gasta la jugada del turno. Se revelan todas juntas al ganar, incluso las compradas en ese turno.
 
@@ -222,29 +222,19 @@ Valen todas las reglas anteriores, con estos cambios:
 - **PAR-6.** El jugador 2 también puede ganar en su parte. Si el jugador 1 llega a 10 antes, la partida termina sin que juegue el 2.
 - **PAR-7.** Interpretación: si el jugador 2 ya tiene 10 puntos cuando empieza su parte, gana en ese momento (VIC-2).
 
-## Diferencias encontradas en el plan
+## Decisiones propias
 
-| `docs/plan.md` | Reglamento |
-| --- | --- |
-| 5-6 agrega “2 puertos opcionales” | El marco agrega 2 puertos fijos (3:1 y lana): son 11. Lo opcional son las 2 piezas sueltas de X22 para sortear los tipos |
-| El caballero puede jugarse antes de tirar | Cualquier carta de desarrollo puede |
-| Se gana solo en el turno propio | En 5-6 también en la parte del jugador 2 |
-| “Cobra uno solo” se lleva lo que quede | Correcto, y se evalúa por recurso: los demás se entregan igual |
-| Un comercio exige que ambos entreguen algo | Además no pueden ser recursos iguales |
-| Cita el reglamento 5-6 de 2022 | Hay uno de 2025, con el mismo turno emparejado |
+Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2026.
 
-El resto de las cantidades, los costos y los casos del plan coinciden.
-
-## Dudas abiertas
-
-La columna “Propuesta” es lo que se implementará si no se decide otra cosa.
-
-| N.º | Duda | Qué dicen los documentos | Propuesta |
+| N.º | Caso | Qué dicen los documentos | Decisión |
 | --- | --- | --- | --- |
-| D1 | ¿Cómo se sortean los puertos en el tablero variable? | B25 y X25 mezclan las piezas del marco; B20 y X22 también permiten sortear los tipos sobre posiciones fijas | Posiciones fijas y tipos al azar |
-| D2 | Con dos desiertos, ¿dónde empieza el ladrón? | X22: en cualquiera. No dice quién elige | Al azar |
-| D3 | ¿Cómo se elige al jugador inicial? | Tirada más alta; no trata empates | Sorteo con la semilla, mostrado como tirada |
-| D4 | ¿Se puede repetir un recurso en ambos lados si hay otros en el medio (1 mineral + 1 madera por 1 mineral)? | Prohíbe cambiar iguales; no trata paquetes mixtos | Prohibirlo: ningún recurso en los dos lados |
-| D5 | Tablero fijo con 5: ¿los poblados del color ausente bloquean? | Quedan puestos; no detalla el efecto | Ocupan lugar, aplican distancia y cortan rutas; no cobran ni se les roba |
-| D6 | Construcción de caminos con un solo camino disponible o un solo lugar | No lo tratan | Se coloca 1 y el otro se pierde. Sin ningún lugar, no se puede jugar |
-| D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Con el banco vacío, no se puede jugar |
+| D1 | Puertos en el tablero variable | B25 y X25 mezclan las piezas del marco; B20 y X22 también permiten sortear los tipos sobre posiciones fijas | Posiciones fijas y tipos al azar |
+| D2 | Ladrón inicial con dos desiertos | X22: en cualquiera. No dice quién elige | En uno al azar |
+| D3 | Jugador inicial | Tirada más alta; no trata empates | Sorteo con la semilla, mostrado como tirada |
+| D4 | Paquetes mixtos con un recurso repetido (1 mineral + 1 madera por 1 mineral) | Prohíben cambiar iguales; no tratan paquetes mixtos | Prohibido: ningún recurso en los dos lados |
+| D6 | Construcción de caminos cuando solo se puede colocar 1 | No lo tratan | Se coloca 1 y el otro se pierde. Si no se puede colocar ninguno, la carta no se puede jugar |
+| D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Si el banco está vacío, la carta no se puede jugar |
+
+## Duda pendiente
+
+**D5. Tablero fijo con 5 jugadores: ¿se colocan los poblados del color ausente?** El reglamento **exige dejarlos**: X25 (pág. 2) manda poner sus dos poblados sin caminos, y X22 (pág. 5) explica que es para que el armado inicial siga siendo parejo. La preferencia es no colocar nada de ese color, lo que sería una regla de la casa. Falta confirmarlo; hasta entonces figura la regla oficial. Solo afecta al tablero fijo con 5.
