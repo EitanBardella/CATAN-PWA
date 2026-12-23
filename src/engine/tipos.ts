@@ -108,6 +108,7 @@ export interface GameState {
   puntosParaGanar: number
   /** Tirada de cada asiento para decidir quién empieza (PREP-1). */
   tiradaInicial: Dados[]
+  /** `null` mientras no se haya tirado en este turno. */
   dados: Dados | null
   turno: Turno
   fase: Fase

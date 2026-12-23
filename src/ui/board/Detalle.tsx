@@ -1,6 +1,6 @@
 import { PRODUCE, topologia } from '../../engine/index.ts'
 import type { PlayerView } from '../../engine/index.ts'
-import { describirHex, enLista, PIEZA, probabilidad, PUERTO, TERRENO } from '../textos.ts'
+import { enLista, hexConRecurso, PIEZA, probabilidad, PUERTO, TERRENO } from '../textos.ts'
 import type { Punto } from './geometria.ts'
 import css from './Tablero.module.css'
 
@@ -11,11 +11,11 @@ export interface Objeto {
 
 type Partida = Pick<PlayerView, 'tablero' | 'edificios' | 'ladron'>
 
-/** Lo que rodea a un vértice: “Campo 8, Pastura 11 y Puerto 3:1”. */
+/** Lo que rodea a un vértice: “Campo 8 (trigo), Pastura 11 (lana) y Puerto 3:1”. */
 export function alrededor(vista: Partida, vertice: number): string {
   const { vertices, aristas } = topologia(vista.tablero.hexes)
   const puerto = vista.tablero.puertos.find((p) => aristas[p.arista]!.vertices.includes(vertice))
-  const partes = vertices[vertice]!.hexes.map((h) => describirHex(vista, h))
+  const partes = vertices[vertice]!.hexes.map((h) => hexConRecurso(vista, h))
   return enLista(puerto ? [...partes, PUERTO(puerto.tipo)] : partes)
 }
 

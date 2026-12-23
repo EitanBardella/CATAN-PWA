@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { AccionDe, Fase, Pieza } from '../../engine/index.ts'
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { alrededor } from '../board/Detalle.tsx'
 import { Tablero } from '../board/Tablero.tsx'
 import type { Lugares } from '../board/Tablero.tsx'
-import { Icono } from '../dibujos.tsx'
+import { Icono, Insignia } from '../dibujos.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Cartas } from '../panels/Cartas.tsx'
 import { Comerciar } from '../panels/Comerciar.tsx'
@@ -17,7 +18,7 @@ import paneles from '../panels/paneles.module.css'
 import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
-import { cartas, describirHex, narrar } from '../textos.ts'
+import { cartas, hexConRecurso, mientrasEsperabas, narrar } from '../textos.ts'
 import { siEsSuelto } from '../toques.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
@@ -45,6 +46,7 @@ type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
 export function Partida({ mesa }: { mesa: Mesa }) {
   const { vista, pistas, nombres, tapada } = mesa
   const { fase, yo } = vista
+  const miNombre = nombres[yo.id]
   const enviar = useMesa((s) => s.enviar)
   const avisar = useMesa((s) => s.avisar)
   const [hoja, setHoja] = useState<Abierta | null>(null)
@@ -78,25 +80,58 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     setElegido(null)
   }
 
-  function instruccion(tipo: Colocacion['tipo']): string {
+  // En la colocación no hay manos que tapar: alcanza con decir de quién es el turno, sin un paso más.
+  const primeroDeRonda = fase.tipo === 'poblado-inicial' && fase.paso % vista.jugadores.length === 0
+  const pasarCelular = fase.tipo === 'poblado-inicial' && !primeroDeRonda && elegido === null
+
+  /** Hasta dos renglones: con más, el tablero se correría mientras se elige. */
+  function instruccion(tipo: Colocacion['tipo']): ReactNode {
     if (elegido !== null) {
-      if (tipo === 'mover-ladron') return `${describirHex(vista, elegido)}.`
+      if (tipo === 'mover-ladron') {
+        const produce = vista.tablero.hexes[elegido]!.ficha !== null
+        return `El ladrón va a ${hexConRecurso(vista, elegido)}${produce ? ': deja de producir' : ''}.`
+      }
       if (tipo !== 'construir-camino') return `${alrededor(vista, elegido)}.`
     }
     if (fase.tipo === 'poblado-inicial') {
       const segundo = fase.paso >= vista.jugadores.length
-      return `${nombres[yo.id]}: elegí dónde va tu ${segundo ? 'segundo poblado. Este cobra recursos' : 'primer poblado'}.`
+      return (
+        <>
+          <Insignia color={vista.jugadores[yo.id]!.color} size={28} />
+          <span>
+            <b>{pasarCelular ? `Pasale el celular a ${miNombre}` : `${miNombre}: ${segundo ? 'seguís' : 'empezás'} vos`}</b>
+            <br />
+            {segundo ? 'Elegí tu segundo poblado: da recursos.' : 'Elegí dónde va tu primer poblado.'}
+          </span>
+        </>
+      )
     }
-    if (fase.tipo === 'camino-inicial') return `${nombres[yo.id]}: elegí el camino que sale de ese poblado.`
+    if (fase.tipo === 'camino-inicial') return `${miNombre}: elegí el camino que sale de ese poblado.`
     if (fase.tipo === 'caminos-gratis') return `Elegí dónde va el camino gratis. Te quedan ${fase.restantes}.`
-    if (tipo === 'mover-ladron') return 'Elegí a qué hexágono va el ladrón.'
+    if (tipo === 'mover-ladron') {
+      const porCaballero = vista.eventos.some((e) => e.tipo === 'carta-jugada')
+      return `${porCaballero ? '' : 'Salió 7: nadie cobra. '}Mové el ladrón: frena un terreno y robás 1 carta.`
+    }
     return `Elegí dónde va ${tipo === 'construir-ciudad' ? 'la ciudad' : tipo === 'construir-camino' ? 'el camino' : 'el poblado'}.`
   }
 
   const confirmar = (a: Colocacion) => {
-    if (a.tipo !== 'mover-ladron') return `Construir ${DONDE[a.tipo].pieza} acá`
+    if (a.tipo !== 'mover-ladron') {
+      const que = `onstruir ${DONDE[a.tipo].pieza} acá`
+      return vista.turno.numero === 0 ? `${miNombre}: c${que}` : `C${que}`
+    }
     if (a.victima === null) return 'Mover el ladrón acá'
     return `Robarle a ${nombres[a.victima]} (${cartas(vista.jugadores[a.victima]!.cartas)})`
+  }
+
+  /** Al empezar una parte del turno, además, lo que pasó desde la anterior. */
+  function ultimo(): string {
+    const e = vista.eventos.at(-1)
+    if (e?.tipo === 'turno' && e.jugador === yo.id) {
+      const resumen = mientrasEsperabas(mesa.registro, yo.id, nombres)
+      if (resumen) return `Te toca. ${resumen}`
+    }
+    return vista.eventos.map((x) => narrar(x, nombres, vista)).join(' ')
   }
 
   function zona() {
@@ -105,14 +140,17 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     if (pistas.descartar > 0) return <Descartar key={yo.id} vista={vista} nombres={nombres} debe={pistas.descartar} />
     return (
       <>
-        {colocando ? (
-          <p role="status" className={css.renglon}>{instruccion(colocando)}</p>
-        ) : (
-          <button className={css.renglon} onClick={() => setHoja('registro')}>
-            <span role="status">{vista.eventos.map((e) => narrar(e, nombres, vista)).join(' ')}</span>
-            <span className={css.verTodo}><Icono de="registro" /><span className={css.oculto}>Ver qué pasó</span></span>
-          </button>
-        )}
+        <div className={css.mensaje}>
+          {colocando ? (
+            <p role="status" className={css.renglon} data-pase={pasarCelular}>{instruccion(colocando)}</p>
+          ) : (
+            <button className={css.renglon} onClick={() => setHoja('registro')}>
+              <span role="status">{ultimo()}</span>
+              <span className={css.verTodo}><Icono de="registro" /><span className={css.oculto}>Ver qué pasó</span></span>
+            </button>
+          )}
+          {!hoja && <Aviso />}
+        </div>
         <Mano vista={vista} nombres={nombres} />
         {colocando ? (
           <div className={css.botones}>
@@ -156,7 +194,6 @@ export function Partida({ mesa }: { mesa: Mesa }) {
       <Rivales vista={vista} nombres={nombres} alTocar={() => setHoja('jugadores')} />
       <Tablero key={vista.tiradaInicial.join()} vista={vista} nombres={nombres} lugares={lugares} onElegir={setElegido} />
       <div className={css.abajo}>
-        {!hoja && <Aviso />}
         {zona()}
       </div>
       {hoja === 'construir' && (

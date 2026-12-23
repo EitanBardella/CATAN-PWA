@@ -8,7 +8,7 @@ import css from './paneles.module.css'
 
 const SIN_LUGAR: Record<Pieza, string> = {
   camino: 'No tenés dónde poner otro camino.',
-  poblado: 'Ningún camino tuyo llega a un lugar libre y a dos aristas de otro poblado.',
+  poblado: 'Tus caminos no llegan a un lugar libre. Entre dos poblados tiene que haber al menos dos tramos de camino.',
   ciudad: 'Una ciudad reemplaza a un poblado tuyo, y no tenés ninguno.',
 }
 

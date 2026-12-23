@@ -112,6 +112,7 @@ export function pasarA(s: GameState, id: JugadorId, fase: FaseLibre): void {
   s.ofertas = []
   s.turno.activo = id
   s.turno.cartaJugada = false
+  if (fase === 'tirar') s.dados = null
   s.fase = { tipo: fase }
   s.eventos.push({ tipo: 'turno', jugador: id, fase })
 }

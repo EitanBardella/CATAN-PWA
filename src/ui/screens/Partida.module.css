@@ -14,6 +14,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  /* Lo que ocupa el turno: así el tablero queda en el mismo lugar al pasar el celular. */
+  min-height: 246px;
+  align-content: end;
   padding: 0 10px 10px;
 }
 
@@ -31,6 +34,36 @@
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.3;
+}
+
+p.renglon {
+  justify-content: start;
+}
+
+/* Colocación: hay que darle el celular a otro. */
+.renglon[data-pase='true'] {
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 3px var(--laton);
+}
+
+.renglon svg {
+  flex: none;
+}
+
+/* El aviso va encima del renglón: si ocupara lugar, el tablero se correría justo al tocarlo. */
+.mensaje {
+  position: relative;
+  display: grid;
+}
+
+.mensaje > [role='alert'] {
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 100%;
+  display: grid;
+  align-items: center;
 }
 
 .renglon > [role='status'] {
@@ -75,6 +108,18 @@
   font-size: 0.8125rem;
 }
 
+/* Con los paneles al costado hay lugar para contar más. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .abajo {
+    min-height: 0;
+  }
+
+  .renglon > [role='status'] {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}
+
 /* En PC los paneles pasan a los costados. */
 @media (min-width: 900px) {
   .partida {
@@ -86,5 +131,39 @@
     align-content: center;
     padding: 16px;
     background: rgb(0 0 0 / 0.2);
+  }
+}
+
+/* Celular apaisado: lo mismo que en PC, más angosto. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .partida {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: clamp(112px, 16vw, 160px) minmax(0, 1fr) clamp(264px, 38vw, 360px);
+  }
+
+  .abajo {
+    align-content: safe center;
+    gap: 6px;
+    padding: 6px 10px;
+    overflow-y: auto;
+    background: rgb(0 0 0 / 0.2);
+  }
+
+  .renglon {
+    font-size: 0.875rem;
+  }
+
+  .botones {
+    gap: 6px;
+  }
+
+  .botones button {
+    min-height: 46px;
+  }
+
+  .botones button:not(:only-child) {
+    flex-basis: 64px;
+    padding: 4px 2px;
+    font-size: 0.8125rem;
   }
 }

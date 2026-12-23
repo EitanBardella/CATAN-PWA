@@ -1,7 +1,7 @@
 // Cómo se nombra cada cosa del motor en pantalla.
 import { cantidadDe, combinaciones } from './cuentas.ts'
-import { EJERCITO_MINIMO, PUNTOS, RECURSOS } from '../engine/index.ts'
-import type { Carta, Evento, Pieza, PlayerView, Recurso, Recursos, Terreno, TipoPuerto } from '../engine/index.ts'
+import { EJERCITO_MINIMO, PRODUCE, PUNTOS, RECURSOS } from '../engine/index.ts'
+import type { Carta, Evento, JugadorId, Pieza, PlayerView, Recurso, Recursos, Terreno, TipoPuerto } from '../engine/index.ts'
 
 export const TERRENO: Record<Terreno, string> = {
   bosque: 'Bosque',
@@ -30,14 +30,23 @@ export const CARTA: Record<Carta, { nombre: string; texto: string }> = {
 
 export const enLista = (partes: readonly string[]) => new Intl.ListFormat('es').format(partes)
 
+/** “1 mineral”, “3 minerales”. */
+export const contar = (n: number, r: Recurso) => cuantos(n, r, r === 'mineral' ? 'minerales' : `${r}s`)
+
 export const listar = (r: Partial<Recursos>) =>
-  enLista(RECURSOS.filter((x) => (r[x] ?? 0) > 0).map((x) => `${r[x]} ${x}`))
+  enLista(RECURSOS.filter((x) => (r[x] ?? 0) > 0).map((x) => contar(r[x]!, x)))
 
 export const PUERTO = (tipo: TipoPuerto) => (tipo === '3:1' ? 'Puerto 3:1' : `Puerto 2:1 de ${tipo}`)
 
 export function describirHex({ tablero }: Pick<PlayerView, 'tablero'>, hex: number): string {
   const { terreno, ficha } = tablero.hexes[hex]!
   return ficha === null ? TERRENO[terreno] : `${TERRENO[terreno]} ${ficha}`
+}
+
+/** Con lo que da el terreno: “Campo 8 (trigo)”. */
+export function hexConRecurso(vista: Pick<PlayerView, 'tablero'>, hex: number): string {
+  const recurso = PRODUCE[vista.tablero.hexes[hex]!.terreno]
+  return describirHex(vista, hex) + (recurso ? ` (${recurso})` : '')
 }
 
 export const probabilidad = (ficha: number) => {
@@ -76,9 +85,12 @@ export function narrar(e: Evento, nombres: readonly string[], vista: Pick<Player
     case 'carta-jugada':
       return `${n(e.jugador)} jugó ${CARTA[e.carta].nombre.toLowerCase()}.`
     case 'abundancia':
-      return `${n(e.jugador)} tomó ${enLista(e.recursos)} del banco.`
+      return `${n(e.jugador)} tomó ${enLista(RECURSOS.flatMap((r) => {
+        const cuantas = e.recursos.filter((x) => x === r).length
+        return cuantas > 0 ? [contar(cuantas, r)] : []
+      }))} del banco.`
     case 'monopolio':
-      return `${n(e.jugador)} se llevó ${e.cantidades.reduce((a, b) => a + b, 0)} ${e.recurso} de los demás.`
+      return `${n(e.jugador)} se llevó ${contar(e.cantidades.reduce((a, b) => a + b, 0), e.recurso)} de los demás.`
     case 'comercio':
       return `${n(e.jugador)} cambió ${listar(e.entrega)} por ${listar(e.recibe)} con ${e.con === 'banco' ? 'el banco' : n(e.con)}.`
     case 'premio': {
@@ -92,10 +104,33 @@ export function narrar(e: Evento, nombres: readonly string[], vista: Pick<Player
   }
 }
 
+/** Lo que le pasó a `yo` desde que terminó su turno anterior. `registro` termina en el aviso de su turno nuevo. */
+export function mientrasEsperabas(registro: readonly Evento[], yo: JugadorId, nombres: readonly string[]): string {
+  const previos = registro.slice(0, -1)
+  const mio = previos.findLastIndex((e) => e.tipo === 'turno' && e.jugador === yo)
+  // Sin turno anterior se cuenta desde la primera tirada: lo de la colocación ya lo vio.
+  const desde = previos.findIndex((e, i) => i > mio && e.tipo === (mio < 0 ? 'tirada' : 'turno'))
+  if (desde < 0) return ''
+  const cobrado: Partial<Recursos> = {}
+  const perdidas: string[] = []
+  for (const e of previos.slice(desde)) {
+    if (e.tipo === 'produccion') {
+      for (const r of RECURSOS) cobrado[r] = (cobrado[r] ?? 0) + e.cobros[yo]![r]
+    } else if (e.tipo === 'robo' && e.victima === yo && e.secreto) {
+      perdidas.push(`${nombres[e.jugador]} te robó 1 ${e.secreto.carta}.`)
+    } else if (e.tipo === 'monopolio' && e.cantidades[yo]! > 0) {
+      perdidas.push(`${nombres[e.jugador]} te sacó ${contar(e.cantidades[yo]!, e.recurso)} con monopolio.`)
+    }
+  }
+  const total = listar(cobrado)
+  return [...perdidas, total ? `Cobraste ${total}.` : 'No cobraste nada.'].join(' ')
+}
+
 /** Qué falta para pagar algo, o `null` si alcanza. */
 export function faltaPara(mano: Recursos, costo: Partial<Recursos>): string | null {
   const falta: Partial<Record<Recurso, number>> = {}
   for (const r of RECURSOS) falta[r] = Math.max(0, (costo[r] ?? 0) - mano[r])
   const texto = listar(falta)
-  return texto ? `Te falta ${texto}.` : null
+  const total = RECURSOS.reduce((n, r) => n + falta[r]!, 0)
+  return texto ? `Te ${total === 1 ? 'falta' : 'faltan'} ${texto}.` : null
 }

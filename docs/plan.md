@@ -310,10 +310,17 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 | 8. Mercaderes y Bárbaros | Módulo, escenarios y capítulo | Cada escenario se juega entero |
 | 9. Exploradores y Piratas | Módulo, escenarios y capítulo | Cada escenario se juega entero |
 
-**Pendientes anotados al cerrar la Fase 1:**
+**Pendientes anotados al cerrar cada fase:**
 
 - Fase 3: elegir los puntos para ganar al crear la sala. Hoy el motor usa siempre 10.
 - Fase 3: comercio entre jugadores. El motor ya lo tiene; la pantalla de la Fase 2 solo comercia con el banco y los puertos.
+- Fase 5: lo que quedó de la prueba de la Fase 2 en celular (23/12/2026):
+  - Monopolio y Abundancia: elegir el recurso sin contadores del tipo “0/24”.
+  - Comerciar: confirmar con un mensaje que el cambio se hizo.
+  - Un doble toque en “Soy X” o al confirmar el ladrón puede abrir una hoja.
+  - En 360 × 640 los dados tapan un puerto.
+  - Las marcas para elegir camino tapan parte del poblado recién puesto.
+  - Explicar por qué juega esa persona la segunda parte del turno (5 y 6 jugadores).
 - Fase 5: las estadísticas de la pantalla final (desglose de puntos, histograma de dados y recursos producidos por jugador).
 
 **Más adelante, a elección:** vista isométrica, combinaciones de expansiones, bots para reemplazar ausentes, traspaso de anfitrión y estadísticas históricas.

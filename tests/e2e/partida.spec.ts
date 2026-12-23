@@ -93,7 +93,7 @@ async function jugarHastaGanar(page: Page, prefijo: string): Promise<number> {
     }
 
     if ((await page.locator('[data-lugar]').count()) > 0) {
-      const ladron = await page.getByText('Elegí a qué hexágono va el ladrón.').isVisible()
+      const ladron = await page.getByText('Mové el ladrón').isVisible()
       await elegirLugar(page, paso * 7)
       await primera(ladron ? 'ladron' : 'colocar')
       await confirmar(page).click()
@@ -162,6 +162,20 @@ async function jugarHastaGanar(page: Page, prefijo: string): Promise<number> {
   throw new Error('La partida no terminó')
 }
 
+/** Gira el celular, controla que el tablero se vea y todos los botones entren, y lo vuelve a poner derecho. */
+async function revisarGirado(page: Page, nombre: string) {
+  const derecho = page.viewportSize()!
+  await page.setViewportSize({ width: 863, height: 360 })
+  await foto(page, nombre)
+  const { alto, afuera } = await page.evaluate(() => ({
+    alto: document.querySelector('[aria-label=Tablero]')!.getBoundingClientRect().height,
+    afuera: [...document.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().bottom > innerHeight - 4).map((b) => b.innerText),
+  }))
+  expect(alto).toBeGreaterThan(300)
+  expect(afuera).toEqual([])
+  await page.setViewportSize(derecho)
+}
+
 for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 13], [6, 'Al azar', 6]] as const) {
   test(`partida completa de ${jugadores} en el tablero ${tablero.toLowerCase()}`, async ({ page }) => {
     test.setTimeout(300_000)
@@ -174,6 +188,7 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
     const turnos = await jugarHastaGanar(page, String(jugadores))
     await foto(page, `${jugadores}-final`)
     await expect(page.getByRole('heading', { name: /Ganó / })).toBeVisible()
+    await revisarGirado(page, `${jugadores}-final-girado`)
     console.log(`${jugadores} jugadores: ganó alguien en ${turnos} turnos`)
     expect(errores).toEqual([])
 

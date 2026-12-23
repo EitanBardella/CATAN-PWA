@@ -39,7 +39,7 @@ test('tocar un hexágono, un poblado o un puerto muestra su detalle', async ({ p
 
   await tocar(page, Math.sqrt(3) / 2, -2.5) // vértice 1.2 / 1.3 / 2.3
   await expect(detalle).toContainText('Poblado de Jugador 1')
-  await expect(detalle).toContainText('Campo 8, Pastura 11 y Bosque 4')
+  await expect(detalle).toContainText('Campo 8 (trigo), Pastura 11 (lana) y Bosque 4 (madera)')
   await foto(page, 'detalle-poblado')
 
   await tocar(page, 2.82 * Math.sqrt(3), 0) // puerto del este

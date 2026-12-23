@@ -293,3 +293,16 @@ describe('El 7 y el ladrón', () => {
     expect(codigo(t, 0, { tipo: 'comerciar-banco', doy: 'mineral', pido: 'lana' })).toBeNull()
   })
 })
+
+test('Los dados se borran al pasar a quien tiene que tirar, y siguen a la vista en la segunda parte', () => {
+  const cuatro = enAccion()
+  cuatro.dados = [2, 3]
+  const t = hacer(cuatro, 0, { tipo: 'terminar-turno' })
+  expect([t.turno.activo, t.dados]).toEqual([1, null])
+
+  const seis = enAccion(6)
+  seis.dados = [2, 3]
+  const segunda = hacer(seis, 0, { tipo: 'terminar-turno' })
+  expect(segunda.dados).toEqual([2, 3])
+  expect(hacer(segunda, 3, { tipo: 'terminar-turno' }).dados).toBeNull()
+})

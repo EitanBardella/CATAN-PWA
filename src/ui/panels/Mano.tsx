@@ -1,6 +1,7 @@
 import { CARTAS, RECURSOS } from '../../engine/index.ts'
 import type { PlayerView } from '../../engine/index.ts'
 import { Icono, IconoRecurso, Insignia } from '../dibujos.tsx'
+import { contar } from '../textos.ts'
 import css from './paneles.module.css'
 
 export function Mano({ vista, nombres }: { vista: PlayerView; nombres: readonly string[] }) {
@@ -22,7 +23,7 @@ export function Mano({ vista, nombres }: { vista: PlayerView; nombres: readonly 
       </div>
       <ul className={css.mano}>
         {RECURSOS.map((r) => (
-          <li key={r} className={css.carta} data-recurso={r} data-vacia={yo.mano[r] === 0} aria-label={`${yo.mano[r]} ${r}`}>
+          <li key={r} className={css.carta} data-recurso={r} data-vacia={yo.mano[r] === 0} aria-label={contar(yo.mano[r], r)}>
             <IconoRecurso de={r} size={30} />
             <b>{yo.mano[r]}</b>
             <span>{r}</span>

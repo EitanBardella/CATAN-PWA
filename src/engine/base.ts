@@ -141,7 +141,7 @@ const construirPoblado: Handler<'construir-poblado'> = {
     const lugar = mapa(s).vertices[vertice]
     if (!lugar || s.edificios[vertice]) return fallo('CONS-3', 'Ese lugar no existe o está ocupado.')
     if (lugar.vecinos.some((v) => s.edificios[v])) {
-      return fallo('CONS-4', 'Tiene que haber al menos dos aristas hasta cualquier otro poblado o ciudad.')
+      return fallo('CONS-4', 'Tiene que haber al menos dos tramos de camino hasta cualquier otro poblado o ciudad.')
     }
     return inicial || conCamino(s, id, vertice) ? null : fallo('CONS-3', 'El poblado tiene que tocar un camino tuyo.')
   },

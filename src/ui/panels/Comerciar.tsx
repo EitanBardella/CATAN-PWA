@@ -3,6 +3,7 @@ import { RECURSOS, tasa } from '../../engine/index.ts'
 import type { PlayerView, Recurso } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { IconoRecurso } from '../dibujos.tsx'
+import { contar } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
 
@@ -68,7 +69,7 @@ export function Comerciar({ vista, alCerrar }: { vista: PlayerView; alCerrar(): 
           else if (enviar({ tipo: 'comerciar-banco', doy, pido })) setPido(null)
         }}
       >
-        {doy && pido ? `Cambiar ${pide(doy)} ${doy} por 1 ${pido}` : 'Cambiar'}
+        {doy && pido ? `Cambiar ${contar(pide(doy), doy)} por 1 ${pido}` : 'Cambiar'}
       </button>
     </Hoja>
   )

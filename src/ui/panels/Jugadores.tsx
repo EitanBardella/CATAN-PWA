@@ -1,6 +1,7 @@
 import { EJERCITO_MINIMO, PUNTOS, RECURSOS, RUTA_MINIMA } from '../../engine/index.ts'
 import type { PlayerView } from '../../engine/index.ts'
 import { Icono, IconoRecurso, Insignia } from '../dibujos.tsx'
+import { contar } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
 
@@ -40,7 +41,7 @@ export function Jugadores({ vista, nombres, alCerrar }: { vista: PlayerView; nom
       <h3>Quedan en el banco</h3>
       <ul className={css.banco}>
         {RECURSOS.map((r) => (
-          <li key={r}><IconoRecurso de={r} />{banco[r]} {r}</li>
+          <li key={r}><IconoRecurso de={r} />{contar(banco[r], r)}</li>
         ))}
         <li><Icono de="desarrollo" />{mazo} de desarrollo</li>
       </ul>

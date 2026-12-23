@@ -1,20 +1,43 @@
 /* --- Fila de jugadores --- */
 
 .rivales {
-  display: flex;
-  gap: 6px;
-  padding: 8px 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.tira {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 8px 4px;
 }
 
 .rivales li {
-  flex: 1 0 118px;
+  container-type: inline-size;
+}
+
+/* Qué es cada ícono de los rivales. */
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
 }
 
 .rival {
   width: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 6px 8px;
   background: rgb(0 0 0 / 0.35);
@@ -69,15 +92,52 @@
   color: var(--tinta);
 }
 
-@media (min-width: 900px) {
-  .rivales {
-    flex-direction: column;
-    padding: 16px 10px;
+/* Tarjetas angostas: las cuentas van en dos renglones y, si están en fila, el nombre en uno propio. */
+@container (max-width: 130px) {
+  .rival {
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .rival .cuentas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    line-height: 1.2;
+  }
+
+  @media (orientation: portrait) {
+    .rival .quien {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 4px;
+    }
+
+    .rival .nombre {
+      order: 1;
+      flex: 0 0 100%;
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .tira {
     overflow: hidden auto;
   }
 
-  .rivales li {
-    flex: none;
+  .rivales {
+    grid-auto-flow: row;
+  }
+
+  .leyenda {
+    justify-content: start;
+  }
+}
+
+@media (min-width: 900px) {
+  .tira {
+    padding: 16px 10px;
   }
 }
 
@@ -96,6 +156,18 @@
 
 .yo .cuentas {
   gap: 8px;
+}
+
+/* En apaisado angosto el nombre va en su propio renglón. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 800px) {
+  .yo {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .yo .nombre {
+    flex-basis: calc(100% - 32px);
+  }
 }
 
 .puntos b {
@@ -442,4 +514,24 @@ button.carta:disabled {
 
 .peligro {
   background: #b3190f;
+}
+
+/* Que el final y el sorteo de 6 jugadores entren enteros en un celular apaisado. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .zona {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .zona button {
+    min-height: 44px;
+  }
+
+  .posiciones {
+    gap: 0;
+  }
+
+  .posiciones li {
+    min-height: 28px;
+  }
 }

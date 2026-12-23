@@ -33,6 +33,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 - `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones (`enviar`) y muestra el motivo que devuelve el motor si no se puede.
   - `board/geometria.ts` calcula posiciones y zoom, sin dibujar. `dibujos.tsx` tiene el arte y `textos.ts`, cómo se nombra cada cosa.
   - Tocar el tablero elige el lugar más cercano al dedo y un botón lo confirma: los vértices están a menos de 44 px.
+  - En vertical, el panel de abajo no cambia de alto al elegir un lugar ni al mostrar un aviso: si lo hiciera, el tablero se correría bajo el dedo. Lo controla `tests/e2e/pantalla.spec.ts`, junto con el celular apaisado y las partidas de 4 a 6.
   - Todo botón que muestre una mano o termine un turno pasa por `siEsSuelto` (`toques.ts`), que ignora el segundo de dos toques seguidos. En los e2e se tocan con `tocarSuelto`.
 - `src/pwa/`: actualización, wake lock, compartir.
 - `worker/`: credenciales TURN (Fase 4).
