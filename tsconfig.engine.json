@@ -1,0 +1,6 @@
+{
+  // El motor se compila sin DOM ni Node: usar window, fetch o process es un error de tipos.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["src/engine"]
+}

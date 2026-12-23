@@ -1,0 +1,15 @@
+.inicio {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 24px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.aviso {
+  max-width: 40ch;
+  font-size: 0.875rem;
+}

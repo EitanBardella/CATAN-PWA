@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "typescript/no-explicit-any": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      "files": ["src/engine/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^[^.]", "message": "El motor no usa paquetes externos." },
+              { "regex": "(^|/)(net|store|ui|pwa|config)(/|$)", "message": "El motor no importa nada del resto de la app." }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "Date", "message": "El motor no usa reloj." },
+          { "name": "performance", "message": "El motor no usa reloj." },
+          { "name": "crypto", "message": "El azar sale del generador con semilla del estado." },
+          { "name": "setTimeout", "message": "El motor es síncrono." },
+          { "name": "setInterval", "message": "El motor es síncrono." }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "object": "Math", "property": "random", "message": "El azar sale del generador con semilla del estado." }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "playwright-report", "test-results"]
+}

@@ -1,0 +1,53 @@
+# CATAN PWA: reglas de trabajo
+
+PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md` y las reglas del juego en `docs/reglas.md`.
+
+**Estado:** Fase 0 (base). Sigue la Fase 1 (motor), cuando estén resueltas las dudas de `docs/reglas.md`.
+
+## Cómo se trabaja
+
+- Una fase por vez. No se adelanta trabajo de otra ni se avanza sin cumplir su criterio (tabla “Hoja de ruta” del plan).
+- `docs/reglas.md` manda sobre el plan y sobre la memoria. Si falta un caso, se busca en el reglamento oficial; si no está, se anota como duda y se pregunta. No se inventan reglas.
+- Las pruebas del motor se escriben antes que la regla y citan su código: `test('PROD-3: …')`.
+- Un bug se reproduce primero con una prueba (semilla + lista de acciones).
+- Al cerrar una fase se actualizan este archivo y el estado de arriba.
+- Las dependencias se instalan en la fase que las usa, con versión exacta.
+
+## Arquitectura
+
+- `src/engine/`: funciones puras. No importa nada del resto ni paquetes externos. Sin reloj, red, DOM ni `Math.random`: el azar sale del generador con semilla guardado en el estado. Lo controlan `.oxlintrc.json` y `tsconfig.engine.json`; no se desactivan esas reglas.
+- `src/net/`: transporte, protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
+- `src/store/`: puente entre red e interfaz.
+- `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones.
+- `src/pwa/`: actualización, wake lock, compartir.
+- `worker/`: credenciales TURN (Fase 4).
+- Ningún jugador recibe manos ajenas, mazo ni semilla: solo lo que devuelve `viewFor`.
+- Las cantidades y los costos se definen una vez, en el motor. La interfaz y el manual los leen de ahí.
+- El nombre público sale de `APP_NAME` en `src/config.ts`. No se escribe a mano en otro lado de la app.
+
+## Estilo
+
+- Código, comentarios, interfaz y documentos en español. Se conservan en inglés los nombres de la API que fija el plan (`createGame`, `apply`, `viewFor`, `legalActions`).
+- Recursos: madera, ladrillo, lana, trigo, mineral. Piezas: camino, poblado, ciudad.
+- TypeScript estricto, sin `any`.
+- Arte y textos propios: no se copian imágenes ni párrafos de los reglamentos.
+- Primero celular en vertical. Áreas táctiles de 44 px o más, y nunca color como única señal.
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Desarrollo |
+| `npm run typecheck` | Tipos (motor aparte, sin DOM) |
+| `npm run lint` | oxlint; las advertencias también fallan |
+| `npm test` | Vitest |
+| `npm run build` | Genera `dist/` |
+| `npm run test:e2e` | Playwright sobre el build (correr `build` antes) |
+
+Antes de dar algo por terminado tienen que pasar los cinco últimos.
+
+## Publicación
+
+Cada push a `main` corre `.github/workflows/ci.yml` y, si pasa, publica en https://eitanbardella.github.io/CATAN-PWA/. La ruta base `/CATAN-PWA/` está en `vite.config.ts` y `playwright.config.ts`; si cambia el nombre del repo, hay que cambiar ambas.
+
+Se usa oxlint porque `typescript-eslint` 8.77 no admite TypeScript 7 (exige `<6.1`).
