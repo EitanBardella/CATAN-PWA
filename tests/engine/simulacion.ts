@@ -71,6 +71,7 @@ function revisar(s: GameState, jugadas: number): void {
       if (j.piezas[p] < 0 || j.piezas[p] + puestas[id]![p] !== PIEZAS[p]) mal(`piezas de ${p}`)
     }
   })
+  if (!s.ofertas.every((o) => RECURSOS.every((r) => s.jugadores[o.de]!.mano[r] >= o.doy[r]))) mal('oferta sin respaldo')
   if (s.fase.tipo !== 'fin' && s.turno.numero > 0 && puntos(s, s.turno.activo) >= s.puntosParaGanar) mal('victoria sin declarar')
 }
 

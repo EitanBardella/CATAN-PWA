@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { createGame } from '../../src/engine/index.ts'
-import type { Action } from '../../src/engine/index.ts'
+import { createGame, RECURSOS } from '../../src/engine/index.ts'
+import type { Action, Recursos } from '../../src/engine/index.ts'
 import { SE_CERRO, SE_CORTO } from '../../src/net/invitado.ts'
 import { limpiarAlias, VERSION } from '../../src/net/protocolo.ts'
 import { LATIDO, NO_HAY_SALA, SILENCIO } from '../../src/net/transporte.ts'
+import { rec } from '../engine/ayuda.ts'
 import { abrirSala, llegar, SEMILLA } from './ayuda.ts'
 import type { Jugador } from './ayuda.ts'
 
@@ -63,6 +64,7 @@ test('no empieza hasta que estén todos y listos, y explica qué falta', async (
   // Cambiar las opciones obliga a confirmar de nuevo.
   anfitrion.cambiarOpciones({ ...CUATRO, jugadores: 3, puntosParaGanar: 8 })
   expect(anfitrion.empezar()).toMatch(/Beto, Caro/)
+  await llegar()
   for (const j of [beto, caro]) j.invitado.preparar({ listo: true })
   await llegar()
   expect(anfitrion.empezar()).toBeNull()
@@ -282,4 +284,123 @@ test('cerrar la sala avisa a todos', async () => {
 test('los alias llegan limpios y cortos', () => {
   expect(limpiarAlias('  Ana \u202E\u200B  María \n')).toBe('Ana María')
   expect(limpiarAlias('x'.repeat(50))).toHaveLength(12)
+})
+
+test('si la acción se pierde en el corte, al volver se puede jugar de nuevo', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  j.invitado.enviar(TIRAR)
+  j.conexion.cerrar() // antes de que llegue
+  await llegar()
+  await j.volver()
+  expect(j.estado).toMatchObject({ cortada: null, esperando: false, partida: { version: 1 } })
+  expect(j.invitado.enviar(TIRAR)).toBe(true)
+  await llegar()
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+})
+
+test('si lo que se pierde en el corte es la respuesta, al volver no se juega dos veces', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  j.conexion.alRecibir = () => {}
+  j.invitado.enviar(TIRAR)
+  await llegar()
+  j.conexion.cerrar()
+  await j.volver()
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(vista(j).dados).not.toBeNull()
+})
+
+test('una acción mandada apenas se vuelve también se espera', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  j.conexion.cerrar()
+  const vuelta = j.volver()
+  await Promise.resolve().then(() => {}).then(() => {}) // ya se presentó, pero todavía no le contestaron
+  j.invitado.enviar(TIRAR)
+  expect(j.invitado.enviar(TIRAR)).toBe(false)
+  await vuelta
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+})
+
+test('quien se corta y vuelve después de que se armó otra sala puede jugar la revancha', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  j.invitado.enviar(TIRAR)
+  await llegar()
+  j.conexion.cerrar()
+  await llegar()
+  sala.anfitrion.volverALaSala()
+  await j.volver()
+  for (const x of sala.jugadores) x.invitado.preparar({ listo: true })
+  await llegar()
+  expect(sala.anfitrion.empezar()).toBeNull()
+  await llegar()
+  expect(sala.jugadores.map((x) => x.estado.esperando)).toEqual([false, false, false, false])
+  const primero = sala.jugadores.find((x) => vista(x).yo.id === vista(x).turno.activo)!
+  expect(primero.invitado.enviar(TIRAR)).toBe(true)
+  await llegar()
+  expect(vista(j).dados).not.toBeNull()
+})
+
+test('una propuesta que llega cuando ya empezó otro turno no se publica', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const js = sala.jugadores
+  const de = vista(js[0]!).turno.de
+  const [a, b, c] = [js[de]!, js[(de + 1) % 4]!, js[(de + 2) % 4]!]
+  /** Tira y resuelve el 7, si sale. */
+  const tirar = async (j: Jugador) => {
+    j.invitado.enviar(TIRAR)
+    await llegar()
+    for (const x of js) {
+      let faltan = x.estado.partida!.pistas.descartar
+      if (faltan === 0) continue
+      const cartas: Recursos = rec()
+      for (const r of RECURSOS) faltan -= cartas[r] = Math.min(faltan, vista(x).yo.mano[r])
+      x.invitado.enviar({ tipo: 'descartar', cartas })
+      await llegar()
+    }
+    const ladron = j.estado.partida!.pistas.acciones.find((x) => x.tipo === 'mover-ladron')
+    if (ladron) j.invitado.enviar(ladron)
+    await llegar()
+    expect(vista(j).fase.tipo).toBe('accion')
+  }
+  await tirar(a)
+  const vieja = c.estado.partida!.version
+  a.invitado.enviar({ tipo: 'terminar-turno' })
+  await llegar()
+  await tirar(b)
+  const { mano } = vista(c).yo
+  const doy = RECURSOS.find((r) => mano[r] > 0)!
+  const pido = RECURSOS.find((r) => r !== doy)!
+  const oferta = { tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [pido]: 1 }) }
+  c.conexion.enviar(intento(50, oferta, vieja))
+  await llegar()
+  expect(vista(b).ofertas).toEqual([])
+  expect(c.avisos).toEqual(['La partida cambió justo antes. Empezó otro turno.'])
+  // Mirando el turno actual, sí.
+  c.conexion.enviar(intento(51, oferta, c.estado.partida!.version))
+  await llegar()
+  expect(vista(b).ofertas).toMatchObject([{ de: vista(c).yo.id }])
+})
+
+test('un “listo” que viajaba mientras cambiaban las opciones no vale para las nuevas', async () => {
+  const sala = abrirSala()
+  await sala.sumar('Ana')
+  const otros = [await sala.sumar('Beto'), await sala.sumar('Caro')]
+  sala.anfitrion.cambiarOpciones({ ...CUATRO, jugadores: 3 })
+  await llegar()
+  for (const j of otros) j.invitado.preparar({ listo: true })
+  sala.anfitrion.cambiarOpciones({ jugadores: 3, escenario: 'variable', puntosParaGanar: 6 })
+  await llegar()
+  expect(lobby(otros[0]!).jugadores.map((j) => j.listo)).toEqual([true, false, false])
+  expect(sala.anfitrion.empezar()).toMatch(/Beto, Caro/)
+  for (const j of otros) j.invitado.preparar({ listo: true })
+  await llegar()
+  expect(sala.anfitrion.empezar()).toBeNull()
 })

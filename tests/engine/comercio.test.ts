@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { legalActions } from '../../src/engine/index.ts'
+import { legalActions, viewFor } from '../../src/engine/index.ts'
 import type { Action, Recurso, Recursos } from '../../src/engine/index.ts'
 import { codigo, dar, edificar, esquinas, hacer, rec, vacio } from './ayuda.ts'
 
@@ -147,4 +147,75 @@ test('COM-1: solo el activo comercia con el banco', () => {
   const s = vacio()
   dar(s, 1, { madera: 4 })
   expect(codigo(s, 1, banco('madera', 'trigo'))).toBe('TURNO')
+})
+
+test('COM-2: lo que se rechaza ya no se puede aceptar ni cerrar', () => {
+  let s = hacer(mesa(), 1, ofrecer({ lana: 1 }, { madera: 1 }))
+  const { id } = s.ofertas[0]!
+  s = hacer(s, 0, { tipo: 'responder-oferta', oferta: id, acepta: false })
+  const cerrar: Action = { tipo: 'cerrar-trato', oferta: id, con: 1 }
+  expect(codigo(s, 0, cerrar)).toBe('COM-2')
+  expect(legalActions(s, 0).acciones).not.toContainEqual(cerrar)
+
+  let t = hacer(mesa(), 0, ofrecer({ madera: 1 }, { lana: 1 }))
+  const responder = (acepta: boolean): Action => ({ tipo: 'responder-oferta', oferta: t.ofertas[0]!.id, acepta })
+  t = hacer(t, 1, responder(true))
+  t = hacer(t, 1, responder(false)) // arrepentirse sí se puede
+  expect(codigo(t, 1, responder(true))).toBe('COM-2')
+  expect(codigo(t, 1, responder(false))).toBe('COM-2')
+})
+
+test('COM-3: si quien ofrece gasta esas cartas, la oferta se retira sola', () => {
+  let s = vacio()
+  dar(s, 0, { lana: 1, trigo: 1, mineral: 1, madera: 1 })
+  dar(s, 1, { ladrillo: 1 })
+  s = hacer(s, 0, ofrecer({ madera: 1 }, { ladrillo: 1 }))
+  const { id } = s.ofertas[0]!
+  expect(hacer(s, 0, { tipo: 'comprar-carta' }).ofertas).toHaveLength(1) // la madera sigue ahí
+  s = hacer(s, 0, ofrecer({ lana: 1 }, { ladrillo: 1 }))
+  s = hacer(s, 0, { tipo: 'comprar-carta' })
+  expect(s.ofertas).toEqual([])
+  expect(codigo(s, 1, { tipo: 'responder-oferta', oferta: id + 1, acepta: true })).toBe('COM-2')
+})
+
+test('COM-3: si quien aceptó pierde esas cartas, deja de figurar que acepta', () => {
+  let s = mesa()
+  s.jugadores[0]!.desarrollo.monopolio = 1
+  s = hacer(s, 0, ofrecer({ madera: 1 }, { mineral: 1 }))
+  s = hacer(s, 1, { tipo: 'responder-oferta', oferta: s.ofertas[0]!.id, acepta: true })
+  expect(hacer(s, 0, { tipo: 'jugar-monopolio', recurso: 'lana' }).ofertas[0]!.respuestas).toEqual({ 1: true })
+  expect(hacer(s, 0, { tipo: 'jugar-monopolio', recurso: 'mineral' }).ofertas[0]!.respuestas).toEqual({})
+})
+
+test('COM-3: no se pide más de lo que hay en el juego', () => {
+  const s = mesa()
+  expect(codigo(s, 1, ofrecer({ lana: 1 }, { madera: 19 }))).toBeNull()
+  expect(codigo(s, 1, ofrecer({ lana: 1 }, { madera: 20 }))).toBe('COM-3')
+  expect(codigo(s, 1, ofrecer({ lana: 1 }, { madera: Number.MAX_SAFE_INTEGER }))).toBe('COM-3')
+  const seis = vacio(6)
+  dar(seis, 0, { lana: 1 })
+  expect(codigo(seis, 0, ofrecer({ lana: 1 }, { madera: 24 }))).toBeNull()
+  expect(codigo(seis, 0, ofrecer({ lana: 1 }, { madera: 25 }))).toBe('COM-3')
+})
+
+test('COM-10: una propuesta la ven solo quien la hace y quien puede responderla', () => {
+  const ven = (s: ReturnType<typeof mesa>) => s.jugadores.map((_, i) => viewFor(s, i).ofertas.map((o) => ({ de: o.de, respuestas: o.respuestas })))
+  // Un rival le propone a quien tiene el turno: los demás no se enteran.
+  let s = hacer(mesa(), 1, ofrecer({ lana: 1 }, { madera: 1 }))
+  const suya = { de: 1, respuestas: {} }
+  expect(ven(s)).toEqual([[suya], [suya], [], []])
+  s = hacer(s, 0, { tipo: 'responder-oferta', oferta: s.ofertas[0]!.id, acepta: false })
+  expect(ven(s)).toEqual([[], [{ de: 1, respuestas: { 0: false } }], [], []])
+
+  // La del activo la ven todos, pero qué contestó cada uno solo lo sabe él.
+  let t = hacer(mesa(), 0, ofrecer({ madera: 1 }, { lana: 1 }))
+  const { id } = t.ofertas[0]!
+  t = hacer(t, 1, { tipo: 'responder-oferta', oferta: id, acepta: true })
+  t = hacer(t, 3, { tipo: 'responder-oferta', oferta: id, acepta: false })
+  expect(ven(t)).toEqual([
+    [{ de: 0, respuestas: { 1: true, 3: false } }],
+    [{ de: 0, respuestas: { 1: true } }],
+    [{ de: 0, respuestas: {} }],
+    [],
+  ])
 })

@@ -27,10 +27,13 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
   - `index.ts` es la única entrada (`createGame`, `apply`, `viewFor`, `legalActions`). `base.ts` y `cinco-seis.ts` son módulos (`RuleModule` en `tipos.ts`); el posterior reemplaza acciones y fases del anterior.
   - Cada acción tiene `candidatas`, `validar` y `aplicar`. `legalActions` usa el mismo `validar` que `apply`: una regla se escribe una sola vez.
   - `apply` copia el estado en `borrador`. Un campo nuevo que se modifique en el lugar se agrega ahí.
+  - Las ofertas pasan por `verOfertas`: cada jugador recibe solo la suya y las que puede responder (COM-10).
   - Lo secreto de un evento va en `secreto`. A un jugador se le mandan los eventos de su vista, nunca los que devuelve `apply`.
 - `src/net/`: transporte (memoria y PeerJS), protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
   - Un campo nuevo de `PlayerView`, `Action` o `Evento` se agrega también en `protocolo.ts`: si no, se pierde en el camino. Lo controla `tests/net/privacidad.ts`.
   - Si cambian los mensajes o las reglas, se sube `VERSION`.
+  - Una acción pensada en un turno anterior se rechaza (`inicioDelTurno`), y un “listo” para otras opciones no cuenta (`revision`).
+  - Al reconectarse no se espera la respuesta de lo que se mandó por la conexión anterior (`pendiente`).
   - Quien hospeda también juega a través de un `Invitado`, enlazado a su propio anfitrión: su pantalla solo recibe su vista.
 - `src/store/`: puente entre red e interfaz. `mesa.ts` tiene lo que ve la interfaz y la partida en un solo celular; `sala.ts`, la online. `mesa.enLinea` falta si se juega en un solo celular.
   - Online, `enviar` devuelve si se mandó, no si se aceptó: el motivo de un rechazo llega después, como aviso.

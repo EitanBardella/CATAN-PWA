@@ -165,14 +165,15 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 ## Comercio
 
 - **COM-1.** Solo se comercia con quien está en su turno. Los demás no comercian entre sí.
-- **COM-2.** El activo propone, y los demás pueden aceptar, contraofertar o hacer propuestas propias. El activo también puede rechazar una propuesta ajena. Quien rechaza deja de ver esa oferta.
-- **COM-3.** Ambas partes entregan al menos una carta. No hay regalos, crédito ni favores.
+- **COM-2.** El activo propone, y los demás pueden aceptar, contraofertar o hacer propuestas propias. El activo también puede rechazar una propuesta ajena. Quien rechaza deja de ver esa oferta y ya no puede aceptarla ni cerrarla. Una propuesta vale solo para el turno en que se hizo.
+- **COM-3.** Ambas partes entregan al menos una carta. No hay regalos, crédito ni favores. Nadie ofrece cartas que no tiene ni pide más de las que hay en el juego. Si quien ofreció deja de tener esas cartas, la oferta se retira sola; si las pierde quien aceptó, su aceptación se borra.
 - **COM-4.** No se cambian recursos iguales (por ejemplo, 3 minerales por 1 mineral). Ningún recurso puede figurar en los dos lados, tampoco dentro de un paquete mixto. **[D4]**
 - **COM-5.** Las cartas de desarrollo no se comercian.
 - **COM-6.** Con el banco: 4 iguales por 1 distinta, siempre disponible.
 - **COM-7.** Con un poblado o ciudad propios en un puerto 3:1: 3 iguales por 1 distinta. En uno 2:1: 2 del recurso indicado por 1 distinta. El 2:1 no mejora los demás recursos.
 - **COM-8.** El banco solo entrega lo que tiene.
 - **COM-9.** Los términos de cada comercio son públicos.
+- **COM-10.** Una propuesta la ven solo quien la hace y quien puede responderla: la del activo, todos; la de otro jugador, solo el activo. Qué contestó cada uno lo sabe solo quien la hizo. **[D11]**
 
 ## Construcción
 
@@ -240,3 +241,4 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | D8 | Si se sabe qué cartas descarta cada uno con un 7 | B20: las pilas del banco van boca arriba y los descartes vuelven ahí. No dice si hay que mostrarlos | El banco es público, con la cantidad exacta de cada recurso, así que se puede deducir qué se descartó. El aviso solo dice cuántas cartas fueron |
 | D9 | Puntos para ganar | B25 y X25: siempre 10 | Opción de la app: 6 u 8 para una partida corta. Sin elegir nada, son 10. Más no se ofrece: a 12 puntos con 5 o 6 jugadores, unas 10 de 500 partidas al azar quedaron trabadas, con el tablero lleno, el mazo vacío y nadie en condiciones de llegar |
 | D10 | Números en el tablero variable | El reglamento los pone en espiral (TAB-2). En el base quedan solo 114 distribuciones, y el centro es siempre 11 si no es el desierto | Regla de la casa, del 23/12/2026: opción de sortearlos sin 6 ni 8 vecinos (TAB-6). La espiral queda por defecto |
+| D11 | Quién ve una propuesta de comercio | COM-9 hace públicos los comercios. No dice si lo son las propuestas que no se cerraron | Solo quien la hace y quien puede responderla (COM-10), porque mostrarla revela cartas de la mano. Decidido el 23/12/2026. En un solo celular se le pasa al otro para que responda, y quien propone no se entera de si tenía las cartas |

@@ -405,6 +405,9 @@ const ofrecer: Handler<'ofrecer'> = {
     if (RECURSOS.some((r) => doy[r] > 0 && pido[r] > 0)) {
       return fallo('COM-4', 'Un mismo recurso no puede estar en los dos lados.')
     }
+    if (RECURSOS.some((r) => pido[r] > s.jugadores.reduce((n, j) => n + j.mano[r], s.banco[r]))) {
+      return fallo('COM-3', 'Pedís más cartas de las que hay en el juego.')
+    }
     return alcanza(jugador(s, id).mano, doy) ? null : fallo('COM-3', 'No tenés las cartas que ofrecés.')
   },
   aplicar(s, id, { doy, pido }) {
@@ -424,12 +427,15 @@ const retirarOferta: Handler<'retirar-oferta'> = {
 
 const buscarOferta = (s: GameState, oferta: number): Oferta | undefined => s.ofertas.find((o) => o.id === oferta)
 
+const yaRechazada = fallo('COM-2', 'Ya rechazaste esa oferta.')
+
 const responderOferta: Handler<'responder-oferta'> = {
   candidatas: (s) =>
     s.ofertas.flatMap(({ id }) => [true, false].map((acepta) => ({ tipo: 'responder-oferta', oferta: id, acepta }))),
   validar(s, id, { oferta, acepta }) {
     const o = buscarOferta(s, oferta)
     if (!o) return fallo('COM-2', 'Esa oferta ya no está.')
+    if (o.respuestas[id] === false) return yaRechazada
     // El activo no acepta: cierra. Pero puede rechazar lo que le proponen.
     if (id === s.turno.activo) return o.de !== id && !acepta ? null : fallo('TURNO', 'Eso lo responden los demás.')
     if (o.de !== s.turno.activo) return fallo('COM-1', 'Solo se comercia con quien está en su turno.')
@@ -452,6 +458,7 @@ const cerrarTrato: Handler<'cerrar-trato'> = {
   validar(s, id, { oferta, con }) {
     const o = buscarOferta(s, oferta)
     if (!o) return fallo('COM-2', 'Esa oferta ya no está.')
+    if (o.respuestas[id] === false) return yaRechazada
     if (o.de === id ? o.respuestas[con] !== true : o.de !== con) return fallo('COM-2', 'Ese jugador no aceptó el trato.')
     const quienAcepta = o.de === id ? con : id
     return alcanza(jugador(s, o.de).mano, o.doy) && alcanza(jugador(s, quienAcepta).mano, o.pido)
@@ -467,6 +474,24 @@ const cerrarTrato: Handler<'cerrar-trato'> = {
     s.eventos.push({ tipo: 'comercio', jugador: id, con, entrega, recibe })
   },
 }
+
+/** COM-3: se retira la oferta de quien ya no tiene lo que da, y la aceptación de quien ya no tiene lo que le piden. */
+export function revisarOfertas(s: GameState): void {
+  s.ofertas = s.ofertas.filter((o) => alcanza(jugador(s, o.de).mano, o.doy))
+  for (const { respuestas, pido } of s.ofertas) {
+    for (const id of Object.keys(respuestas).map(Number)) {
+      if (respuestas[id] && !alcanza(jugador(s, id).mano, pido)) delete respuestas[id]
+    }
+  }
+}
+
+/** COM-10: solo la propia y las que se pueden responder, sin contar qué contestaron los demás. */
+const verOfertas = (s: GameState, id: JugadorId): Oferta[] =>
+  s.ofertas.flatMap((o) => {
+    if (o.de === id) return [o]
+    if ((o.de !== s.turno.activo && id !== s.turno.activo) || o.respuestas[id] === false) return []
+    return [{ ...o, respuestas: o.respuestas[id] ? { [id]: true } : {} }]
+  })
 
 export const terminarTurno: Handler<'terminar-turno'> = {
   candidatas: () => [{ tipo: 'terminar-turno' }],
@@ -582,7 +607,7 @@ export const base: RuleModule = {
       dados: s.dados,
       turno: s.turno,
       fase: s.fase,
-      ofertas: s.ofertas,
+      ofertas: verOfertas(s, id),
       eventos: s.eventos.map((e) => verEvento(e, id)),
       mazo: s.mazo.length,
       jugadores: s.jugadores.map((j, i) => ({

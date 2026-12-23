@@ -50,6 +50,12 @@ export const cortar = (page: Page) =>
     for (const c of (window as unknown as { canales: RTCDataChannel[] }).canales) c.close()
   })
 
+/** Lo que mande esa pantalla por la conexión de ahora se pierde, como cuando la red ya no anda pero todavía no se notó. */
+export const perderLoQueManda = (page: Page) =>
+  page.evaluate(() => {
+    for (const c of (window as unknown as { canales: RTCDataChannel[] }).canales) c.send = () => {}
+  })
+
 /** Prohíbe la conexión directa y no hay TURN: imita dos redes que no se dejan ver entre sí. */
 export const aislar = (page: Page) =>
   page.addInitScript(() => {

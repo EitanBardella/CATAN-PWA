@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { RECURSOS } from '../../src/engine/index.ts'
-import type { Action, Recursos } from '../../src/engine/index.ts'
+import type { Action, Recurso, Recursos } from '../../src/engine/index.ts'
 import { useMesa } from '../../src/store/mesa.ts'
 
 const mesa = () => useMesa.getState().mesa!
@@ -99,33 +99,89 @@ function hastaAccion(): void {
 }
 const rec = (r: Partial<Recursos>): Recursos => ({ madera: 0, ladrillo: 0, lana: 0, trigo: 0, mineral: 0, ...r })
 
-test('en un solo celular se cierra un trato hablado, y no si el otro no tiene las cartas', () => {
+/** Quien tiene el turno ofrece 1 carta y consulta a otro. Devuelve a quién y la oferta. */
+function consultar(cuantas: (de: number, r: Recurso) => number) {
   hastaAccion()
-  const { acordar } = useMesa.getState()
   const { yo } = mesa().vista
   const doy = RECURSOS.find((r) => yo.mano[r] > 0)!
-  const otros = [0, 1, 2, 3].filter((i) => i !== yo.id)
-  expect(acordar(otros[0]!)).toBe(false) // todavía no ofreció nada
-
-  // Nadie tiene tantas.
   const pido = RECURSOS.find((r) => r !== doy)!
-  expect(enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [pido]: 15 }) })).toBe(true)
-  expect(mesa().vista.yo.id).toBe(yo.id) // no hay que pasar el celular
-  for (const con of otros) {
-    expect(acordar(con)).toBe(false)
-    expect(useMesa.getState().aviso).toBe(`${NOMBRES[con]} no puede: no tiene esas cartas.`)
-  }
-  expect(mesa().vista.yo.mano).toEqual(yo.mano)
+  const con = (yo.id + 1) % 4
+  expect(useMesa.getState().consultar(con)).toBe(false) // todavía no ofreció nada
+  expect(enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [pido]: cuantas(con, pido) }) })).toBe(true)
+  const oferta = mesa().vista.ofertas[0]!.id
+  const registro = mesa().registro
+  expect(useMesa.getState().consultar(con)).toBe(true)
+  return { yo, con, doy, pido, oferta, registro }
+}
 
-  const cerrado = RECURSOS.filter((r) => r !== doy).some((r) => {
-    enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [r]: 1 }) })
-    const con = otros.find(acordar)
-    if (con === undefined) return false
-    expect(mesa().vista.yo.mano).toEqual({ ...yo.mano, [doy]: yo.mano[doy] - 1, [r]: yo.mano[r] + 1 })
-    expect(mesa().vista.eventos).toEqual([
-      { tipo: 'comercio', jugador: yo.id, con, entrega: rec({ [doy]: 1 }), recibe: rec({ [r]: 1 }) },
-    ])
-    return true
-  })
-  expect(cerrado).toBe(true)
+test('en un solo celular, el otro confirma el cambio con el celular en la mano', () => {
+  hastaAccion()
+  const { yo } = mesa().vista
+  const doy = RECURSOS.find((r) => yo.mano[r] > 0)!
+  // Se le pregunta de a uno a cada rival, por cada recurso, hasta que alguien pueda.
+  for (const pido of RECURSOS.filter((r) => r !== doy)) {
+    enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [pido]: 1 }) })
+    const oferta = mesa().vista.ofertas[0]!.id
+    for (const con of [1, 2, 3].map((i) => (yo.id + i) % 4)) {
+      expect(useMesa.getState().consultar(con)).toBe(true)
+      expect(mesa()).toMatchObject({ tapada: 'pase', vista: { yo: { id: con } } })
+      expect(enviar({ tipo: 'responder-oferta', oferta, acepta: true })).toBe(false) // tapada no se puede
+      useMesa.getState().destapar()
+      const suya = mesa().vista.yo.mano
+      const acepta = suya[pido] > 0
+      expect(enviar({ tipo: 'responder-oferta', oferta, acepta })).toBe(true)
+      // El celular vuelve a quien tiene el turno, también tapado.
+      expect(mesa()).toMatchObject({ tapada: 'pase', vista: { yo: { id: yo.id } } })
+      useMesa.getState().destapar()
+      if (!acepta) {
+        expect(mesa().vista.yo.mano).toEqual(yo.mano)
+        expect(useMesa.getState().consultar(con)).toBe(false) // ya dijo que no
+        continue
+      }
+      expect(mesa().vista.yo.mano).toEqual({ ...yo.mano, [doy]: yo.mano[doy] - 1, [pido]: 1 + yo.mano[pido] })
+      const comercio = { tipo: 'comercio', jugador: yo.id, con, entrega: rec({ [doy]: 1 }), recibe: rec({ [pido]: 1 }) }
+      expect(mesa().vista.eventos).toEqual([comercio])
+      expect(mesa().registro.filter((e) => e.tipo === 'comercio')).toEqual([comercio])
+      return
+    }
+  }
+  throw new Error('Nadie tenía nada')
+})
+
+test('en un solo celular, quien propone no se entera de si el otro tiene las cartas', () => {
+  /** Lo que ve quien propone, desde que consulta hasta que vuelve a tener el celular. */
+  const loQueVe = (cuantas: number) => {
+    const { yo, oferta, registro } = consultar(() => cuantas)
+    const alPasar = { tapada: mesa().tapada, aviso: useMesa.getState().aviso }
+    useMesa.getState().destapar()
+    if (cuantas === 15) {
+      // Quien no las tiene se entera al intentarlo, con su mano a la vista, y el celular no cambia de manos.
+      const con = mesa().vista.yo.id
+      expect(enviar({ tipo: 'responder-oferta', oferta, acepta: true })).toBe(false)
+      expect(useMesa.getState().aviso).toBe('No tenés las cartas que pide.')
+      expect(mesa()).toMatchObject({ tapada: false, vista: { yo: { id: con } } })
+    }
+    enviar({ tipo: 'responder-oferta', oferta, acepta: false })
+    useMesa.getState().destapar()
+    expect(mesa().vista.yo.id).toBe(yo.id)
+    expect(mesa().registro).toEqual(registro)
+    const { ofertas, ...vista } = mesa().vista
+    return { alPasar, aviso: useMesa.getState().aviso, vista, respuestas: ofertas.map((o) => o.respuestas), pistas: mesa().pistas }
+  }
+  // 15 no las tiene nadie; 0 no se puede pedir, así que se compara con 1.
+  expect(loQueVe(15)).toEqual(loQueVe(1))
+})
+
+test('en un solo celular, el consultado puede contraofertar y cierra quien tiene el turno', () => {
+  const { yo, con } = consultar(() => 15)
+  useMesa.getState().destapar()
+  const { mano } = mesa().vista.yo
+  const da = RECURSOS.find((r) => mano[r] > 0 && RECURSOS.some((x) => x !== r && yo.mano[x] > 0))!
+  const pide = RECURSOS.find((r) => r !== da && yo.mano[r] > 0)!
+  expect(enviar({ tipo: 'ofrecer', doy: rec({ [da]: 1 }), pido: rec({ [pide]: 1 }) })).toBe(true)
+  expect(mesa()).toMatchObject({ tapada: 'pase', vista: { yo: { id: yo.id } } })
+  useMesa.getState().destapar()
+  const contra = mesa().vista.ofertas.find((o) => o.de === con)!
+  expect(enviar({ tipo: 'cerrar-trato', oferta: contra.id, con })).toBe(true)
+  expect(mesa().vista.yo.mano).toEqual({ ...yo.mano, [da]: yo.mano[da] + 1, [pide]: yo.mano[pide] - 1 })
 })

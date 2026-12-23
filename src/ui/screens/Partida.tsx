@@ -74,8 +74,9 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   }
   const opciones = posibles.filter((a) => lugarDe(a) === elegido)
 
-  // Online, a cualquiera le puede tocar algo impostergable mientras mira una hoja, que lo taparía.
-  const urgente = pistas.descartar > 0 || termino || !!enLinea?.cortada || (miTurno && OBLIGADA[fase.tipo] !== undefined)
+  // Online, a cualquiera le puede tocar algo impostergable mientras mira una hoja, que lo taparía. En un solo celular,
+  // al pasarlo no puede quedar abierta una hoja con la mano del que sigue.
+  const urgente = !!tapada || pistas.descartar > 0 || termino || !!enLinea?.cortada || (miTurno && OBLIGADA[fase.tipo] !== undefined)
   const [eraUrgente, setEraUrgente] = useState(urgente)
   if (urgente !== eraUrgente) {
     setEraUrgente(urgente)
@@ -165,18 +166,21 @@ export function Partida({ mesa }: { mesa: Mesa }) {
 
   /** Una oferta que espera algo de quien mira, o que ya aceptó. */
   function oferta(): string | null {
-    if (!enLinea) return null
+    if (fase.tipo !== 'accion') return null
     const mia = vista.ofertas.find((o) => o.de === yo.id)
     if (!miTurno) {
       const o = vista.ofertas.find((x) => x.de === turno.activo)
-      if (!o || o.respuestas[yo.id] === false) return null
+      if (!o) return null
       if (o.respuestas[yo.id]) return `Aceptaste. Falta que ${activo} cierre el cambio. Tocá para ver.`
       return `${activo} te da ${listar(o.doy)} y pide ${listar(o.pido)}. Tocá para responder.`
     }
     const aceptan = Object.entries(mia?.respuestas ?? {}).flatMap(([i, si]) => (si ? [nombres[Number(i)]!] : []))
     if (aceptan.length > 0) return `${enLista(aceptan)} acepta${aceptan.length > 1 ? 'n' : ''} tu oferta. Tocá para cerrar el cambio.`
-    const otra = vista.ofertas.find((o) => o !== mia && o.respuestas[yo.id] !== false)
-    return otra ? `${nombres[otra.de]} te da ${listar(otra.doy)} y pide ${listar(otra.pido)}. Tocá para ver.` : null
+    const otra = vista.ofertas.find((o) => o !== mia)
+    if (otra) return `${nombres[otra.de]} te da ${listar(otra.doy)} y pide ${listar(otra.pido)}. Tocá para ver.`
+    // En un solo celular, es lo que se quiere saber al recibirlo de vuelta.
+    const no = enLinea ? [] : Object.keys(mia?.respuestas ?? {}).map((i) => nombres[Number(i)]!)
+    return no.length > 0 ? `${enLista(no)} no quiere${no.length > 1 ? 'n' : ''}. Tocá para ver tu oferta.` : null
   }
 
   function zona() {

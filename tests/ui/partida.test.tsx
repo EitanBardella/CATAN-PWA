@@ -88,3 +88,38 @@ test('COM-2: quien aceptó ve que falta que el otro cierre, también fuera del p
   expect(comercio(s, 1)).toContain('Falta que Ana cierre el cambio')
   expect(comercio(s, 1)).toContain('Me arrepentí')
 })
+
+test('mientras se mueve el ladrón, no se pide responder una oferta y se explica por qué', () => {
+  const s = conOferta(2)
+  s.jugadores[0]!.desarrollo.caballero = 1
+  const t = hacer(s, 0, { tipo: 'jugar-caballero' })
+  expect(pantalla(t, 1)).not.toContain('Tocá para responder')
+  expect(pantalla(t, 1)).toContain('Ana está moviendo el ladrón.')
+  expect(comercio(t, 1)).toContain('Primero Ana tiene que mover el ladrón.')
+  expect(comercio(t, 1)).not.toContain('los dados')
+  expect(comercio(t, 0)).toContain('Primero tenés que mover el ladrón.')
+  t.fase = { tipo: 'caminos-gratis', restantes: 2, volverA: 'accion' }
+  expect(comercio(t, 1)).toContain('Primero Ana tiene que colocar los caminos gratis.')
+  t.fase = { tipo: 'tirar' }
+  expect(comercio(t, 1)).toContain('después de que Ana tire los dados')
+})
+
+test('en un solo celular se ofrece pasarlo para que el otro responda, y no se dice si puede', () => {
+  const local = (s: GameState, id: number, tapada: Mesa['tapada'] = false): Mesa => {
+    const { enLinea: _, ...resto } = mesa(s, id)
+    return { ...resto, tapada }
+  }
+  const panel = (m: Mesa) => renderToStaticMarkup(<Comerciar mesa={m} alCerrar={() => {}} />)
+  const todo = (m: Mesa) => renderToStaticMarkup(<Partida mesa={m} />)
+  // Se ve igual tenga Beto las lanas o no (la cantidad de cartas es pública y va aparte).
+  expect(panel(local(conOferta(2), 0))).toBe(panel(local(conOferta(0), 0)))
+  expect(panel(local(conOferta(2), 0))).toContain('Preguntarle a Beto')
+  const pase = todo(local(conOferta(2), 1, 'pase'))
+  expect(pase).toContain('Ana le propone un cambio.')
+  expect(pase).not.toContain('Mano de')
+  expect(todo(local(conOferta(2), 1))).toContain('Tocá para responder')
+  const no = local(responder(conOferta(2), 1, false), 0)
+  expect(todo(no)).toContain('Beto no quiere.')
+  expect(panel(no)).not.toContain('Preguntarle a Beto')
+  expect(panel(no)).toContain('Preguntarle a Caro')
+})

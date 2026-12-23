@@ -57,26 +57,61 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
   })
 }
 
-test('en un solo celular se puede cambiar con otro jugador sin pasar el celular', async ({ page }) => {
+test('en un solo celular, el otro confirma el cambio y quien propone no sabe si podía', async ({ page }) => {
   await fijarSemilla(page, 1) // la primera tirada es un 4
   await tocarSinEsperar(page)
   await empezar(page, 4, 'Inicial')
-  await page.getByRole('button', { name: /^Soy / }).click()
-  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  const boton = (name: string | RegExp) => page.getByRole('button', { name })
+  await boton(/^Soy /).click()
+  await boton('Tirar dados').click()
   const antes = await leerMano(page)
+  const suMano = (await page.getByLabel(/^Mano de/).getAttribute('aria-label'))!
   const doy = RECURSOS.find((r) => antes[r] > 0)!
+
+  const ofrecer = async (pido: string, cuantas: number) => {
+    await page.getByRole('group', { name: 'Doy' }).getByRole('button', { name: `Sumar ${doy}` }).click()
+    for (let i = 0; i < cuantas; i++) await page.getByRole('group', { name: 'Pido' }).getByRole('button', { name: `Sumar ${pido}` }).click()
+    await boton('Ofrecer a todos').click()
+  }
+  /** Le pasa el celular al primero que no contestó, que responde y lo devuelve. Dice si aceptó. */
+  const preguntar = async (pido: (typeof RECURSOS)[number], cuantas: number) => {
+    const elegir = boton(/^Preguntarle a/).first()
+    const nombre = (await elegir.innerText()).replace('Preguntarle a ', '').trim()
+    await elegir.click()
+    // Se tapa todo, tenga o no las cartas.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByLabel(/^Mano de/)).toHaveCount(0)
+    await expect(page.getByLabel('Cambio de jugador')).toContainText('le propone un cambio')
+    await foto(page, 'comercio-un-celular-pase')
+    await boton(`Soy ${nombre}, mostrar mis cartas`).click()
+    const puede = (await leerMano(page))[pido] >= cuantas
+    await page.getByRole('status').click()
+    await expect(boton('Aceptar')).toBeEnabled({ enabled: puede })
+    await foto(page, `comercio-un-celular-${puede ? 'puede' : 'no-puede'}`)
+    await boton(puede ? 'Aceptar' : 'No, gracias').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByLabel(/^Mano de/)).toHaveCount(0)
+    await boton(/^Soy /).click()
+    await expect(page.getByLabel(/^Mano de/)).toHaveAccessibleName(suMano)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    return puede
+  }
+
+  // Nadie tiene 9: quien propone solo se entera de que no quieren.
   const pido = RECURSOS.find((r) => r !== doy)!
-  await page.getByRole('button', { name: 'Comerciar' }).click()
-  for (const [lado, r] of [['Doy', doy], ['Pido', pido]] as const) {
-    await page.getByRole('group', { name: lado }).getByRole('button', { name: `Sumar ${r}` }).click()
-  }
-  await page.getByRole('button', { name: 'Ofrecer a todos' }).click()
+  await boton('Comerciar').click()
+  await ofrecer(pido, 9)
   await foto(page, 'comercio-un-celular')
+  expect(await preguntar(pido, 9)).toBe(false)
+  expect(await leerMano(page)).toEqual(antes)
+  await expect(page.getByRole('status')).toContainText('no quiere')
+  await foto(page, 'comercio-un-celular-vuelta')
+  await page.getByRole('status').click()
+  await expect(boton(/^Preguntarle a/)).toHaveCount(2)
+  await boton('Retirar la oferta').click()
+
   // Se prueba con cada uno hasta dar con quien tenga la carta.
-  for (const rival of await page.getByRole('button', { name: /^Cambiar con/ }).all()) {
-    await rival.click()
-    if (!(await page.getByRole('dialog').isVisible())) break
-    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('no tiene esas cartas')
-  }
+  await ofrecer(pido, 1)
+  while (!(await preguntar(pido, 1))) await page.getByRole('status').click()
   expect(await leerMano(page)).toEqual({ ...antes, [doy]: antes[doy] - 1, [pido]: antes[pido] + 1 })
 })

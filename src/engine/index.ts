@@ -1,7 +1,7 @@
 // Entrada pública del motor (docs/plan.md, docs/reglas.md).
 import { barajar, crearAzar, entero, tirarDados } from './azar.ts'
 import type { Azar } from './azar.ts'
-import { base } from './base.ts'
+import { base, revisarOfertas } from './base.ts'
 import { cincoSeis } from './cinco-seis.ts'
 import { cantidad, cobrarVertice, fallo, jugador, medirRutas, sinRecursos } from './comun.ts'
 import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS } from './constantes.ts'
@@ -218,6 +218,7 @@ export function apply(state: GameState, playerId: JugadorId, action: Action): Re
 
   const s = borrador(state)
   h.aplicar(s, playerId, action)
+  revisarOfertas(s)
   declararVictoria(s)
   return { ok: true, state: s, events: s.eventos }
 }

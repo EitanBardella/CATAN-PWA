@@ -3,7 +3,7 @@ import type { Browser, Page } from '@playwright/test'
 import { elegirCuantos, fijarSemilla, tocarSinEsperar } from './ayuda.ts'
 import { RECURSOS } from '../../src/engine/index.ts'
 import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
-import { abrirNavegadores, aislar, cortar, leLlego, REAL } from './red.ts'
+import { abrirNavegadores, aislar, cortar, leLlego, perderLoQueManda, REAL } from './red.ts'
 import type { Playwright } from './red.ts'
 
 /** Criterio de la Fase 3: cada jugador en su navegador, conectados por WebRTC. */
@@ -210,6 +210,44 @@ test('si a alguien se le corta, los demás lo ven y vuelve a su lugar con sus ca
   await beto.waitForTimeout(1000) // la sala tarda un instante en darse de baja
   await boton(beto, 'Volver a conectarme').click()
   await expect(beto.getByRole('alert')).toContainText('No hay ninguna sala abierta')
+  await cerrar()
+})
+
+test('si la red se cae justo al jugar, al volver se puede jugar, y también en la revancha', async ({ playwright, browser }) => {
+  // Con esta semilla empieza Caro, que es invitada, y no saca 7.
+  const { paginas, errores, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 4 })
+  const [ana, beto, caro] = paginas as [Page, Page, Page]
+  await expect(boton(caro, 'Tirar dados')).toBeVisible()
+  const pantalla = caro.locator('main')
+
+  // La tirada se pierde: nadie la ve, y Caro queda esperando hasta que nota el corte.
+  await perderLoQueManda(caro)
+  await boton(caro, 'Tirar dados').click()
+  await expect(pantalla).toHaveAttribute('aria-busy', 'true')
+  await cortar(caro)
+  await boton(caro, 'Volver a conectarme').click()
+  await expect(boton(caro, 'Tirar dados')).toBeVisible({ timeout: 30_000 })
+  await expect(pantalla).toHaveAttribute('aria-busy', 'false')
+  await expect(ana.getByRole('img', { name: /^Dados:/ })).toHaveCount(0)
+  await boton(caro, 'Tirar dados').click()
+  for (const p of paginas) await expect(p.getByRole('img', { name: /^Dados:/ })).toBeVisible()
+  await expect(boton(caro, 'Terminar')).toBeVisible()
+
+  // Se corta otra vez, los demás vuelven a la sala sin ella, y entra para la revancha.
+  await cortar(caro)
+  await expect(ana.getByLabel('Rivales')).toContainText('Sin conexión')
+  await estado(ana).click()
+  await boton(ana, 'Abandonar la partida').click()
+  await boton(ana, 'Terminarla y volver todos a la sala').click()
+  await expect(ana.getByRole('list', { name: 'Jugadores' })).not.toContainText('Caro')
+  await boton(caro, 'Volver a conectarme').click()
+  for (const p of [beto, caro]) await boton(p, 'Estoy listo').click({ timeout: 30_000 })
+  await expect(ana.getByText('✓ Listo')).toHaveCount(2)
+  await boton(ana, 'Empezar partida').click()
+  await boton(caro, 'Tirar dados').click()
+  for (const p of paginas) await expect(p.getByRole('img', { name: /^Dados:/ })).toBeVisible()
+  await expect(boton(caro, 'Terminar')).toBeVisible()
+  expect(errores).toEqual([])
   await cerrar()
 })
 

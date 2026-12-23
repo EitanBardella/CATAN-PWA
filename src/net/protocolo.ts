@@ -4,7 +4,7 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. */
-export const VERSION = 3
+export const VERSION = 4
 
 export const LARGO_ALIAS = 12
 
@@ -122,8 +122,8 @@ export function limpiarAlias(texto: string): string {
 
 const deInvitado = z.discriminatedUnion('tipo', [
   z.object({ ...tipo('hello'), version: z.literal(VERSION), alias, token: z.string().min(16).max(64) }),
-  /** En la sala: elegir color o avisar que está listo. */
-  z.object({ ...tipo('ready'), color: color.exactOptional(), listo: z.boolean().exactOptional() }),
+  /** En la sala: elegir color o avisar que está listo. `revision`: la de las opciones que estaba mirando. */
+  z.object({ ...tipo('ready'), revision: n, color: color.exactOptional(), listo: z.boolean().exactOptional() }),
   z.object({ ...tipo('intent'), actionId: n, baseVersion: n, accion }),
   z.object(tipo('pong')),
   z.object(tipo('bye')),
@@ -137,6 +137,8 @@ const deAnfitrion = z.discriminatedUnion('tipo', [
     yo: n,
     jugadores: z.array(z.object({ nombre: z.string(), color, listo: z.boolean(), conectado: z.boolean() })),
     opciones,
+    /** Sube cada vez que cambian las opciones. */
+    revision: n,
     enPartida: z.boolean(),
   }),
   z.object({

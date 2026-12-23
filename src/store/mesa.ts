@@ -48,8 +48,8 @@ interface EstadoMesa {
   empezar(config: GameConfig, nombres: readonly string[], semilla?: string): void
   /** Devuelve si el motor la aceptó. Online, si se mandó y parecía válida: el motivo de un rechazo llega como aviso. */
   enviar(accion: Action): boolean
-  /** Cierra la oferta propia con un rival que la aceptó de palabra. Solo en un mismo celular. */
-  acordar(con: JugadorId): boolean
+  /** Pasa el celular a un rival para que responda la oferta propia. No dice si puede aceptarla. Solo en un mismo celular. */
+  consultar(con: JugadorId): boolean
   destapar(): void
   avisar(aviso: string | null): void
   revancha(): void
@@ -71,8 +71,11 @@ function aQuienLeToca({ fase, turno, jugadores }: GameState, mira: JugadorId): J
   return orden.find((id) => fase.pendientes[id] !== undefined) ?? turno.activo
 }
 
-function mostrar(s: GameState, nombres: readonly string[], id: JugadorId, tapada: Mesa['tapada']): Mesa {
+function anotar(s: GameState): void {
   s.jugadores.forEach((_, i) => (registros[i] = [...(registros[i] ?? []), ...viewFor(s, i).eventos]))
+}
+
+function mostrar(s: GameState, nombres: readonly string[], id: JugadorId, tapada: Mesa['tapada']): Mesa {
   return { nombres, vista: viewFor(s, id), pistas: legalActions(s, id), registro: registros[id]!, tapada }
 }
 
@@ -84,6 +87,7 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
   empezar(config, nombres, semilla = semillaNueva()) {
     partida = createGame(config, semilla)
     registros = []
+    anotar(partida)
     set({ mesa: mostrar(partida, nombres, partida.turno.activo, 'inicio'), aviso: null })
   },
 
@@ -92,12 +96,17 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     const { mesa } = get()
     if (!partida || !mesa || mesa.tapada) return false
     const mira = mesa.vista.yo.id
-    const r = apply(partida, mira, accion)
+    let r = apply(partida, mira, accion)
+    // El otro aceptó con el celular en la mano, y a quien propuso no le queda nada por elegir.
+    if (r.ok && accion.tipo === 'responder-oferta' && accion.acepta) {
+      r = apply(r.state, r.state.turno.activo, { tipo: 'cerrar-trato', oferta: accion.oferta, con: mira })
+    }
     if (!r.ok) {
       set({ aviso: r.error.mensaje })
       return false
     }
     partida = r.state
+    anotar(partida)
     const sigue = aQuienLeToca(partida, mira)
     // En la preparación no hay nada secreto: las cartas que se cobran están a la vista de todos.
     const tapada = sigue !== mira && partida.turno.numero > 0 ? 'pase' : false
@@ -105,17 +114,12 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     return true
   },
 
-  acordar(con) {
-    const { mesa, enviar } = get()
+  consultar(con) {
+    const { mesa } = get()
     const oferta = mesa?.vista.ofertas.find((o) => o.de === mesa.vista.yo.id)
-    if (red || !partida || !mesa || !oferta) return false
-    const r = apply(partida, con, { tipo: 'responder-oferta', oferta: oferta.id, acepta: true })
-    if (!r.ok) {
-      set({ aviso: `${mesa.nombres[con]} no puede: no tiene esas cartas.` })
-      return false
-    }
-    partida = r.state
-    return enviar({ tipo: 'cerrar-trato', oferta: oferta.id, con })
+    if (red || !partida || !mesa || !oferta || oferta.respuestas[con] !== undefined) return false
+    set({ mesa: mostrar(partida, mesa.nombres, con, 'pase'), aviso: null })
+    return true
   },
 
   destapar() {

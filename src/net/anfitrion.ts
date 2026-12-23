@@ -48,10 +48,13 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
   let partida: GameState | null = null
   /** No vuelve a 0 con la revancha: así nadie confunde una vista vieja con una nueva. */
   let version = 0
+  /** Con qué versión empezó la parte actual del turno. */
+  let inicioDelTurno = 0
+  let revision = 0
 
   function avisarSala(): void {
     const jugadores = asientos.map(({ nombre, color, listo, conexion }) => ({ nombre, color, listo, conectado: conexion !== null }))
-    asientos.forEach((a, yo) => mandar(a.conexion, { tipo: 'lobby', yo, jugadores, opciones, enPartida: partida !== null }))
+    asientos.forEach((a, yo) => mandar(a.conexion, { tipo: 'lobby', yo, jugadores, opciones, revision, enPartida: partida !== null }))
   }
 
   function mandarVista(id: number, conRegistro = false): void {
@@ -68,8 +71,9 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
   }
 
   function publicar(s: GameState): void {
-    partida = s
     version++
+    if (partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) inicioDelTurno = version
+    partida = s
     asientos.forEach((a, id) => {
       a.registro.push(...viewFor(s, id).eventos)
       mandarVista(id)
@@ -134,11 +138,13 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
     if (actionId <= a.recibida) return
     a.recibida = actionId
     if (!partida) return
+    const rechazar = (motivo: string) => mandar(a.conexion, { tipo: 'error', actionId, motivo })
+    // Lo que se pensó para el turno de otro no vale en este, aunque las reglas lo permitan.
+    if (baseVersion < inicioDelTurno) return rechazar('La partida cambió justo antes. Empezó otro turno.')
     const r = apply(partida, asientos.indexOf(a), accion)
     if (r.ok) return publicar(r.state)
     // Jugó mirando algo que cambió mientras el mensaje viajaba.
-    const motivo = baseVersion < version ? `La partida cambió justo antes. ${r.error.mensaje}` : r.error.mensaje
-    mandar(a.conexion, { tipo: 'error', actionId, motivo })
+    rechazar(baseVersion < version ? `La partida cambió justo antes. ${r.error.mensaje}` : r.error.mensaje)
   }
 
   function recibir(a: Asiento, m: DeInvitado): void {
@@ -148,7 +154,8 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
       case 'ready':
         if (partida) return
         if (m.color && colorLibre(m.color)) a.color = m.color
-        if (m.listo !== undefined && a !== asientos[0]) a.listo = m.listo
+        // Un “listo” para otras opciones no cuenta: cambiaron mientras viajaba.
+        if (m.listo !== undefined && a !== asientos[0]) a.listo = m.listo && m.revision === revision
         return avisarSala()
       case 'bye':
         return a.conexion?.cerrar()
@@ -196,6 +203,7 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
     cambiarOpciones(nuevas) {
       if (partida || nuevas.jugadores < asientos.length) return
       opciones = nuevas
+      revision++
       for (const a of asientos.slice(1)) a.listo = false // que nadie quede listo para otra partida
       for (const a of asientos) if (!colores().includes(a.color)) a.color = colores().find(colorLibre)!
       avisarSala()
@@ -211,6 +219,7 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
       const sorteados = coloresElegibles(opciones).length === 0
       const s = createGame({ ...opciones, ...(!sorteados && { colores: asientos.map((a) => a.color) }) }, nuevaSemilla())
       partida = s
+      inicioDelTurno = version + 1 // la que publica ahora
       avisarSala()
       publicar(s)
       return null

@@ -108,7 +108,7 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   const { vista, pistas, nombres, enLinea } = mesa
   const { ofertas, turno, fase, jugadores, yo } = vista
   const enviar = useMesa((s) => s.enviar)
-  const acordar = useMesa((s) => s.acordar)
+  const consultar = useMesa((s) => s.consultar)
   const avisar = useMesa((s) => s.avisar)
   const [doy, setDoy] = useState(NADA)
   const [pido, setPido] = useState(NADA)
@@ -116,19 +116,22 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   const miTurno = turno.activo === yo.id
   const activo = nombres[turno.activo]
   const mia = ofertas.find((o) => o.de === yo.id)
-  // Solo se comercia con quien está en su turno (COM-1): entre los demás no se ven. Las que se rechazan, tampoco.
-  const ajenas = ofertas.filter((o) => o.de !== yo.id && o.respuestas[yo.id] !== false && (miTurno || o.de === turno.activo))
+  // El motor manda solo las que puede responder (COM-10).
+  const ajenas = ofertas.filter((o) => o.de !== yo.id)
   const cerrar = (oferta: number, con: number) => {
     if (enviar({ tipo: 'cerrar-trato', oferta, con })) alCerrar()
   }
-  const sePuedeCerrar = (oferta: number, con: number) =>
-    pistas.acciones.some((a) => a.tipo === 'cerrar-trato' && a.oferta === oferta && a.con === con)
 
   if (fase.tipo !== 'accion') {
+    const falta = fase.tipo === 'mover-ladron' ? 'mover el ladrón' : fase.tipo === 'caminos-gratis' ? 'colocar los caminos gratis' : null
     return (
       <p>
-        {fase.tipo === 'accion-emparejada'
+        {fase.tipo === 'accion-emparejada' || ('volverA' in fase && fase.volverA === 'accion-emparejada')
           ? 'En la segunda parte del turno no se comercia con otros jugadores.'
+          : fase.tipo === 'descartar'
+          ? 'Primero tienen que descartar los que tienen cartas de más.'
+          : falta
+          ? `Primero ${miTurno ? 'tenés' : `${activo} tiene`} que ${falta}.`
           : `Se puede comerciar después de que ${miTurno ? 'tires' : `${activo} tire`} los dados.`}
       </p>
     )
@@ -140,8 +143,7 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
       // Lo que sigue se ve en la pantalla principal, salvo que quede otra oferta por mirar.
       if (enviar({ tipo: 'responder-oferta', oferta: o.id, acepta }) && ajenas.length === 1 && !mia) alCerrar()
     }
-    const motivo =
-      faltaPara(yo.mano, o.pido) ?? (miTurno && !sePuedeCerrar(o.id, o.de) ? `${nombres[o.de]} ya no tiene esas cartas.` : null)
+    const motivo = faltaPara(yo.mano, o.pido)
     return (
       <li key={o.id} className={css.oferta} aria-label={`Oferta de ${nombres[o.de]}`}>
         <p className={css.quien}>
@@ -174,7 +176,7 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
     <section className={css.oferta} aria-label="Tu oferta">
       <p><b>Tu oferta:</b> das {listar(o.doy)} por {listar(o.pido)}.</p>
       {!miTurno && <p>{o.respuestas[turno.activo] === false ? `${activo} no quiere. Retirala para proponer otra.` : `Falta que ${activo} la acepte.`}</p>}
-      {miTurno && !enLinea && <p>Preguntá en voz alta y tocá con quién cerrás.</p>}
+      {miTurno && !enLinea && <p>Elegí a quién preguntarle: le pasás el celular y responde con su mano a la vista.</p>}
       {miTurno && (
         <ul className={css.opciones}>
           {jugadores.map((j, i) => {
@@ -183,20 +185,19 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
             return (
               <li key={j.color} className={css.respuesta}>
                 <Insignia color={j.color} />
-                {!enLinea || acepto ? (
+                {acepto || (!enLinea && acepto === undefined) ? (
                   <button
                     className={css.principal}
-                    aria-disabled={enLinea && !sePuedeCerrar(o.id, i)}
                     onClick={() => {
                       if (enLinea) cerrar(o.id, i)
-                      else if (acordar(i)) alCerrar()
+                      else if (consultar(i)) alCerrar()
                     }}
                   >
-                    Cambiar con {nombres[i]}
+                    {enLinea ? 'Cambiar con' : 'Preguntarle a'} {nombres[i]}
                   </button>
                 ) : (
                   <span>
-                    {nombres[i]}: {enLinea.ausentes.includes(i) ? 'sin conexión' : acepto === false ? 'no quiere' : 'está pensando…'}
+                    {nombres[i]}: {enLinea?.ausentes.includes(i) ? 'sin conexión' : acepto === false ? 'no quiere' : 'está pensando…'}
                   </span>
                 )}
               </li>

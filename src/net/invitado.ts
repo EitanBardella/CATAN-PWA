@@ -40,6 +40,8 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
   let conexion: Conexion | null = null
   let ultimaSenal = 0
   let ultimaAccion = 0
+  /** La acción que espera respuesta. Lo que quedó en una conexión cortada ya no la va a tener. */
+  let pendiente = 0
   let pararLatidos: (() => void) | undefined
 
   const cambiar = (e: Partial<EstadoInvitado>) => {
@@ -81,7 +83,7 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
         // Una vista repetida o vieja no pisa a la nueva. Al volver puede ser la misma, pero trae el registro.
         if (partida && version <= partida.version && !m.registro) return
         const registro = m.registro ?? [...(partida?.registro ?? []), ...vista.eventos]
-        return cambiar({ partida: { version, vista, pistas, registro }, esperando: recibida < ultimaAccion })
+        return cambiar({ partida: { version, vista, pistas, registro }, esperando: recibida < pendiente })
       }
     }
   }
@@ -89,6 +91,7 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
   return {
     conectar(c) {
       conexion = c
+      pendiente = 0
       ultimaSenal = Date.now()
       c.alRecibir = (texto) => {
         if (conexion === c) recibir(texto)
@@ -110,7 +113,8 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
     enviar(accion) {
       const { partida, esperando } = estado
       if (!partida || esperando || !conexion) return false
-      mandar({ tipo: 'intent', actionId: ++ultimaAccion, baseVersion: partida.version, accion })
+      pendiente = ++ultimaAccion
+      mandar({ tipo: 'intent', actionId: pendiente, baseVersion: partida.version, accion })
       cambiar({ esperando: true })
       const { acciones, descartar, ofrecer } = partida.pistas
       return (
@@ -120,7 +124,7 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
       )
     },
 
-    preparar: (que) => mandar({ tipo: 'ready', ...que }),
+    preparar: (que) => mandar({ tipo: 'ready', revision: estado.lobby?.revision ?? 0, ...que }),
 
     salir() {
       mandar({ tipo: 'bye' })

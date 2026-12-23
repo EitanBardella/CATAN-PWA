@@ -139,15 +139,15 @@ flowchart LR
 | --- | --- | --- |
 | `hello` | invitado → anfitrión | alias, token de jugador, versión del protocolo |
 | `reject` | anfitrión → invitado | motivo (sala llena, partida empezada, otra versión) |
-| `lobby` | anfitrión → todos | asiento propio, jugadores, colores, opciones, quién está listo y quién conectado |
-| `ready` | invitado → anfitrión | color elegido, si está listo |
+| `lobby` | anfitrión → todos | asiento propio, jugadores, colores, opciones y su `revision`, quién está listo y quién conectado |
+| `ready` | invitado → anfitrión | color elegido, si está listo y para qué `revision` de las opciones |
 | `intent` | invitado → anfitrión | `actionId`, `baseVersion`, acción |
 | `view` | anfitrión → cada uno | `version`, vista filtrada con sus eventos, acciones posibles, último `actionId` resuelto; al volver, también el registro |
 | `error` | anfitrión → invitado | `actionId`, motivo |
 | `ping`, `pong`, `bye` | ambos | latido, salida |
 | `emote` | ambos | reacciones (sin hacer: Fase 5) |
 
-Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errores de sincronizar diferencias. El anfitrión descarta `actionId` repetidos y rechaza intenciones con `baseVersion` vieja cuando la acción ya no es válida. Todo mensaje entrante se valida con un esquema.
+Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errores de sincronizar diferencias. El anfitrión descarta `actionId` repetidos y rechaza intenciones con `baseVersion` vieja cuando la acción ya no es válida o cuando ya empezó otro turno. Todo mensaje entrante se valida con un esquema.
 
 ### Reconexión y persistencia
 
@@ -227,7 +227,7 @@ Boceto de la partida en celular, de arriba hacia abajo:
 
 ### Flujos delicados
 
-- **Comercio:** el activo arma “doy / pido”; cada rival acepta, rechaza o contraoferta; el activo elige con quién cerrar. Banco y puertos en otra pestaña, con la mejor tasa ya aplicada.
+- **Comercio:** el activo arma “doy / pido”; cada rival acepta, rechaza o contraoferta; el activo elige con quién cerrar. En un solo celular se le pasa al rival, que responde con su mano a la vista. Banco y puertos en otra pestaña, con la mejor tasa ya aplicada.
 - **Descarte con 7:** panel simultáneo con contador “te faltan N” y lista de quiénes aún eligen.
 - **Aviso de turno:** vibración, sonido y título de la pestaña.
 - **Errores:** nunca un botón muerto; al tocarlo explica por qué no se puede.
