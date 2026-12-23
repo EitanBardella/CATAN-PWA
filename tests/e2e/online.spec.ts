@@ -122,10 +122,15 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   await estado(uno).click()
   await foto(uno, 'comercio-responder')
   await boton(uno, 'Aceptar').click()
-  await expect(uno.getByText('Aceptaste.')).toBeVisible()
-  await expect(uno.getByRole('dialog').getByRole('alert')).toHaveCount(0)
+  // Se cierra el panel y queda a la vista qué se espera.
+  await expect(uno.getByRole('dialog')).toHaveCount(0)
+  await expect(estado(uno)).toContainText(/Aceptaste. Falta que .* cierre el cambio/)
+  await expect(uno.getByRole('alert')).toHaveCount(0)
+  await foto(uno, 'comercio-esperar')
   await estado(dos).click()
   await boton(dos, 'No, gracias').click()
+  await expect(dos.getByRole('dialog')).toHaveCount(0)
+  await expect(estado(dos)).not.toContainText('Tocá para responder')
   await expect(activo.getByLabel('Tu oferta')).toContainText('no quiere')
   await foto(activo, 'comercio-cerrar')
   await activo.getByRole('button', { name: /^Cambiar con/ }).click()
@@ -135,12 +140,43 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   expect(await leerMano(activo)).toEqual({ ...mia, [doy]: mia[doy] - 1, [pido]: mia[pido] + 1 })
   expect(await leerMano(uno)).toEqual({ ...suya, [doy]: suya[doy] + 1, [pido]: suya[pido] - 1 })
 
-  // Ahora propone un rival, y cierra quien tiene el turno.
-  await uno.keyboard.press('Escape')
+  // Piden algo que nadie tiene: no se puede aceptar y se dice qué falta.
+  const manoDos = await leerMano(dos)
+  const queda = await leerMano(activo)
+  const da = RECURSOS.find((r) => queda[r] > 0)!
+  const caro = RECURSOS.find((r) => r !== da)!
+  await boton(activo, 'Comerciar').click()
+  await doyPido(activo, 'Doy', da)
+  for (let i = 0; i <= manoDos[caro]; i++) await doyPido(activo, 'Pido', caro)
+  await boton(activo, 'Ofrecer a todos').click()
+  await expect(estado(dos)).toContainText('Tocá para responder')
+  await estado(dos).click()
+  await expect(dos.getByRole('dialog')).toContainText(`Te falta 1 ${caro}.`)
+  await expect(boton(dos, 'Aceptar')).toBeDisabled()
+  await foto(dos, 'comercio-falta')
+  await boton(dos, 'No, gracias').click()
+  await expect(dos.getByRole('dialog')).toHaveCount(0)
+  await boton(activo, 'Retirar la oferta').click()
+  await activo.keyboard.press('Escape')
+
+  // Un rival propone y quien tiene el turno no quiere.
+  const proponer = async () => {
+    await doyPido(uno, 'Doy', doy)
+    await doyPido(uno, 'Pido', pido)
+    await uno.getByRole('button', { name: /^Proponerle a/ }).click()
+  }
   await boton(uno, 'Comerciar').click()
-  await doyPido(uno, 'Doy', doy)
-  await doyPido(uno, 'Pido', pido)
-  await uno.getByRole('button', { name: /^Proponerle a/ }).click()
+  await proponer()
+  await expect(estado(activo)).toContainText('Tocá para ver')
+  await estado(activo).click()
+  await boton(activo, 'No, gracias').click()
+  await expect(activo.getByRole('dialog')).toHaveCount(0)
+  await expect(estado(activo)).not.toContainText('Tocá para ver')
+  await expect(uno.getByLabel('Tu oferta')).toContainText('no quiere')
+  await boton(uno, 'Retirar la oferta').click()
+
+  // Propone de nuevo, y esta vez cierra.
+  await proponer()
   await expect(estado(activo)).toContainText('Tocá para ver')
   await estado(activo).click()
   await activo.getByRole('button', { name: /^Cambiar con/ }).click()

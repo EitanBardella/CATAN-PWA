@@ -4,7 +4,7 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. */
-export const VERSION = 1
+export const VERSION = 2
 
 export const LARGO_ALIAS = 12
 

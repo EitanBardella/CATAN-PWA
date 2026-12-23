@@ -177,9 +177,7 @@ function validarTurno(s: GameState, id: JugadorId, tipo: Action['tipo']): Fallo 
   const { acciones, espera } = faseDe(s)
   const quien = Object.hasOwn(acciones, tipo) ? acciones[tipo] : undefined
   if (!quien) return fallo('FASE', espera)
-  const esActivo = id === s.turno.activo
-  if (quien === 'activo' && !esActivo) return fallo('TURNO', 'No es tu turno.')
-  return quien === 'otros' && esActivo ? fallo('TURNO', 'Eso lo responden los demás.') : null
+  return quien === 'activo' && id !== s.turno.activo ? fallo('TURNO', 'No es tu turno.') : null
 }
 
 /**

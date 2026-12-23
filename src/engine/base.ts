@@ -430,6 +430,8 @@ const responderOferta: Handler<'responder-oferta'> = {
   validar(s, id, { oferta, acepta }) {
     const o = buscarOferta(s, oferta)
     if (!o) return fallo('COM-2', 'Esa oferta ya no está.')
+    // El activo no acepta: cierra. Pero puede rechazar lo que le proponen.
+    if (id === s.turno.activo) return o.de !== id && !acepta ? null : fallo('TURNO', 'Eso lo responden los demás.')
     if (o.de !== s.turno.activo) return fallo('COM-1', 'Solo se comercia con quien está en su turno.')
     return !acepta || alcanza(jugador(s, id).mano, o.pido) ? null : fallo('COM-3', 'No tenés las cartas que pide.')
   },
@@ -554,7 +556,7 @@ export const base: RuleModule = {
         ...FASE_SOLITARIA,
         ofrecer: 'todos',
         'retirar-oferta': 'todos',
-        'responder-oferta': 'otros',
+        'responder-oferta': 'todos',
         'cerrar-trato': 'activo',
       },
       espera: 'Eso no se puede hacer en este momento.',

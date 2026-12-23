@@ -46,6 +46,22 @@ test('COM-2: contraoferta de un rival, que cierra el activo', () => {
   expect(s.jugadores[1]!.mano).toEqual(rec({ madera: 2, lana: 1, mineral: 1 }))
 })
 
+test('COM-2: quien tiene el turno puede rechazar una propuesta ajena, y quien la hizo se entera', () => {
+  let s = hacer(mesa(), 1, ofrecer({ lana: 1 }, { madera: 1 }))
+  const { id } = s.ofertas[0]!
+  const responder = (acepta: boolean): Action => ({ tipo: 'responder-oferta', oferta: id, acepta })
+  expect(legalActions(s, 0).acciones).toContainEqual(responder(false))
+  // Si la quiere, la cierra directamente.
+  expect(legalActions(s, 0).acciones).not.toContainEqual(responder(true))
+  expect(codigo(s, 0, responder(true))).toBe('TURNO')
+  expect(codigo(s, 2, responder(false))).toBe('COM-1')
+  s = hacer(s, 0, responder(false))
+  expect(s.ofertas[0]!.respuestas).toEqual({ 0: false })
+  // La propia no se rechaza: se retira.
+  s = hacer(s, 0, ofrecer({ madera: 1 }, { lana: 1 }))
+  expect(codigo(s, 0, { tipo: 'responder-oferta', oferta: s.ofertas[1]!.id, acepta: false })).toBe('TURNO')
+})
+
 test('COM-2: una oferta nueva reemplaza la anterior y no hereda aceptaciones', () => {
   let s = hacer(mesa(), 0, ofrecer({ madera: 1 }, { lana: 1 }))
   const vieja = s.ofertas[0]!.id

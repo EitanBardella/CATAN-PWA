@@ -248,6 +248,13 @@ button.carta:disabled {
   font-weight: 800;
 }
 
+/* Sin el dorado: solo más tenue parecía que se podía tocar. */
+.principal[aria-disabled='true'] {
+  opacity: 1;
+  background: rgb(0 0 0 / 0.22);
+  color: rgb(253 243 220 / 0.6);
+}
+
 .zona {
   display: grid;
   gap: 12px;

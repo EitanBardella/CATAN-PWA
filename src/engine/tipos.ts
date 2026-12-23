@@ -237,7 +237,7 @@ export type ActionHandlers = { [T in TipoAccion]?: ActionHandler<AccionDe<T>> }
 
 export interface PhaseDefinition {
   /** Qué se puede hacer y quién: el activo, los demás o cualquiera. */
-  acciones: Partial<Record<TipoAccion, 'activo' | 'otros' | 'todos'>>
+  acciones: Partial<Record<TipoAccion, 'activo' | 'todos'>>
   /** Explicación cuando se intenta otra cosa. */
   espera: string
 }

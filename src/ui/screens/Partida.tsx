@@ -163,17 +163,19 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     return [`${activo} ${fase.tipo === 'mover-ladron' ? 'está moviendo el ladrón' : 'está colocando'}.`]
   }
 
-  /** Una oferta que espera algo de quien mira. */
+  /** Una oferta que espera algo de quien mira, o que ya aceptó. */
   function oferta(): string | null {
     if (!enLinea) return null
     const mia = vista.ofertas.find((o) => o.de === yo.id)
     if (!miTurno) {
       const o = vista.ofertas.find((x) => x.de === turno.activo)
-      return o && o.respuestas[yo.id] === undefined ? `${activo} te da ${listar(o.doy)} y pide ${listar(o.pido)}. Tocá para responder.` : null
+      if (!o || o.respuestas[yo.id] === false) return null
+      if (o.respuestas[yo.id]) return `Aceptaste. Falta que ${activo} cierre el cambio. Tocá para ver.`
+      return `${activo} te da ${listar(o.doy)} y pide ${listar(o.pido)}. Tocá para responder.`
     }
     const aceptan = Object.entries(mia?.respuestas ?? {}).flatMap(([i, si]) => (si ? [nombres[Number(i)]!] : []))
     if (aceptan.length > 0) return `${enLista(aceptan)} acepta${aceptan.length > 1 ? 'n' : ''} tu oferta. Tocá para cerrar el cambio.`
-    const otra = vista.ofertas.find((o) => o !== mia)
+    const otra = vista.ofertas.find((o) => o !== mia && o.respuestas[yo.id] !== false)
     return otra ? `${nombres[otra.de]} te da ${listar(otra.doy)} y pide ${listar(otra.pido)}. Tocá para ver.` : null
   }
 

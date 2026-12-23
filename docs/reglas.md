@@ -164,7 +164,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 ## Comercio
 
 - **COM-1.** Solo se comercia con quien está en su turno. Los demás no comercian entre sí.
-- **COM-2.** El activo propone, y los demás pueden aceptar, contraofertar o hacer propuestas propias.
+- **COM-2.** El activo propone, y los demás pueden aceptar, contraofertar o hacer propuestas propias. El activo también puede rechazar una propuesta ajena. Quien rechaza deja de ver esa oferta.
 - **COM-3.** Ambas partes entregan al menos una carta. No hay regalos, crédito ni favores.
 - **COM-4.** No se cambian recursos iguales (por ejemplo, 3 minerales por 1 mineral). Ningún recurso puede figurar en los dos lados, tampoco dentro de un paquete mixto. **[D4]**
 - **COM-5.** Las cartas de desarrollo no se comercian.

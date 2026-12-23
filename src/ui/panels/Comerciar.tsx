@@ -5,7 +5,7 @@ import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { cantidadDe } from '../cuentas.ts'
 import { IconoRecurso, Insignia } from '../dibujos.tsx'
-import { contar, listar } from '../textos.ts'
+import { contar, faltaPara, listar } from '../textos.ts'
 import { Cantidades } from './Cantidades.tsx'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
@@ -109,14 +109,15 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   const { ofertas, turno, fase, jugadores, yo } = vista
   const enviar = useMesa((s) => s.enviar)
   const acordar = useMesa((s) => s.acordar)
+  const avisar = useMesa((s) => s.avisar)
   const [doy, setDoy] = useState(NADA)
   const [pido, setPido] = useState(NADA)
 
   const miTurno = turno.activo === yo.id
   const activo = nombres[turno.activo]
   const mia = ofertas.find((o) => o.de === yo.id)
-  // Solo se comercia con quien está en su turno (COM-1): entre los demás no se ven.
-  const ajenas = ofertas.filter((o) => o.de !== yo.id && (miTurno || o.de === turno.activo))
+  // Solo se comercia con quien está en su turno (COM-1): entre los demás no se ven. Las que se rechazan, tampoco.
+  const ajenas = ofertas.filter((o) => o.de !== yo.id && o.respuestas[yo.id] !== false && (miTurno || o.de === turno.activo))
   const cerrar = (oferta: number, con: number) => {
     if (enviar({ tipo: 'cerrar-trato', oferta, con })) alCerrar()
   }
@@ -134,31 +135,37 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   }
 
   const ajena = (o: Oferta) => {
-    const respuesta = o.respuestas[yo.id]
-    const responder = (acepta: boolean) => enviar({ tipo: 'responder-oferta', oferta: o.id, acepta })
-    const puede = pistas.acciones.some((a) => a.tipo === 'responder-oferta' && a.oferta === o.id && a.acepta)
+    const acepte = o.respuestas[yo.id]
+    const responder = (acepta: boolean) => {
+      // Lo que sigue se ve en la pantalla principal, salvo que quede otra oferta por mirar.
+      if (enviar({ tipo: 'responder-oferta', oferta: o.id, acepta }) && ajenas.length === 1 && !mia) alCerrar()
+    }
+    const motivo =
+      faltaPara(yo.mano, o.pido) ?? (miTurno && !sePuedeCerrar(o.id, o.de) ? `${nombres[o.de]} ya no tiene esas cartas.` : null)
     return (
       <li key={o.id} className={css.oferta} aria-label={`Oferta de ${nombres[o.de]}`}>
         <p className={css.quien}>
           <Insignia color={jugadores[o.de]!.color} />
           <span><b>{nombres[o.de]}</b> te da {listar(o.doy)} y pide {listar(o.pido)}.</span>
         </p>
-        {miTurno ? (
-          <button className={css.principal} aria-disabled={!sePuedeCerrar(o.id, o.de)} onClick={() => cerrar(o.id, o.de)}>
-            Cambiar con {nombres[o.de]}
-          </button>
-        ) : (
-          <>
-            {respuesta === true && <p>Aceptaste. {activo} elige con quién cambia.</p>}
-            {respuesta === false && <p>Dijiste que no.</p>}
-            <div className={css.dos}>
-              {respuesta !== false && <button onClick={() => responder(false)}>{respuesta ? 'Me arrepentí' : 'No, gracias'}</button>}
-              {respuesta !== true && (
-                <button className={css.principal} aria-disabled={!puede} onClick={() => responder(true)}>Aceptar</button>
-              )}
-            </div>
-          </>
-        )}
+        {acepte && <p><b>Aceptaste.</b> Falta que {activo} cierre el cambio. Puede elegir a otro jugador.</p>}
+        {motivo && <p>{motivo}</p>}
+        <div className={css.dos}>
+          <button onClick={() => responder(false)}>{acepte ? 'Me arrepentí' : 'No, gracias'}</button>
+          {!acepte && (
+            <button
+              className={css.principal}
+              aria-disabled={motivo !== null}
+              onClick={() => {
+                if (motivo) avisar(motivo)
+                else if (miTurno) cerrar(o.id, o.de)
+                else responder(true)
+              }}
+            >
+              {miTurno ? `Cambiar con ${nombres[o.de]}` : 'Aceptar'}
+            </button>
+          )}
+        </div>
       </li>
     )
   }
@@ -166,7 +173,7 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   const propia = (o: Oferta) => (
     <section className={css.oferta} aria-label="Tu oferta">
       <p><b>Tu oferta:</b> das {listar(o.doy)} por {listar(o.pido)}.</p>
-      {!miTurno && <p>Falta que {activo} la acepte.</p>}
+      {!miTurno && <p>{o.respuestas[turno.activo] === false ? `${activo} no quiere. Retirala para proponer otra.` : `Falta que ${activo} la acepte.`}</p>}
       {miTurno && !enLinea && <p>Preguntá en voz alta y tocá con quién cerrás.</p>}
       {miTurno && (
         <ul className={css.opciones}>
@@ -223,7 +230,7 @@ function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
             className={css.principal}
             aria-disabled={falta}
             onClick={() => {
-              if (falta) return useMesa.getState().avisar('Elegí qué das y qué pedís: los dos tienen que entregar algo.')
+              if (falta) return avisar('Elegí qué das y qué pedís: los dos tienen que entregar algo.')
               if (!enviar({ tipo: 'ofrecer', doy, pido })) return
               setDoy(NADA)
               setPido(NADA)
