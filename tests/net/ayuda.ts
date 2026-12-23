@@ -1,4 +1,5 @@
 import { crearAnfitrion } from '../../src/net/anfitrion.ts'
+import type { Arbitro } from '../../src/net/anfitrion.ts'
 import { crearInvitado } from '../../src/net/invitado.ts'
 import type { EstadoInvitado, Invitado } from '../../src/net/invitado.ts'
 import type { Opciones } from '../../src/net/protocolo.ts'
@@ -16,20 +17,48 @@ export interface Jugador {
   recibido: string[]
   conexion: Conexion
   volver(): Promise<void>
+  /** Como si recargara la página: se olvida de todo menos del token. */
+  recargar(): Promise<void>
 }
 
 export const SEMILLA = 'semilla-que-no-sale-del-anfitrion'
 
 export function abrirSala(semilla = SEMILLA) {
   const red = enMemoria()
-  const anfitrion = crearAnfitrion(() => semilla)
+  /** Lo último que guardó, tal como queda en el disco. */
+  let guardado = ''
+  const nuevo = (previo?: Arbitro) => crearAnfitrion(() => semilla, (a) => (guardado = JSON.stringify(a)), previo)
+  let anfitrion = nuevo()
   const jugadores: Jugador[] = []
-  const lista = red.abrir('SALA', (c) => anfitrion.conectar(c))
+  let lista = red.abrir('SALA', (c) => anfitrion.conectar(c))
+
+  /** Se le cierra la app a quien hospeda, sin despedirse, y la vuelve a abrir. Los demás quedan cortados. */
+  async function recargarAnfitrion(): Promise<void> {
+    const disco = guardado
+    ;(await lista)()
+    await llegar()
+    anfitrion = nuevo(JSON.parse(disco) as Arbitro)
+    lista = red.abrir('SALA', (c) => anfitrion.conectar(c))
+    await lista
+  }
 
   async function sumar(alias: string): Promise<Jugador> {
     await lista
     const j = { estado: { lobby: null, partida: null, esperando: false, cortada: null }, avisos: [], recibido: [] } as unknown as Jugador
-    j.invitado = crearInvitado(alias, (e) => (j.estado = e), (a) => j.avisos.push(a))
+    const token = `token-de-prueba-${jugadores.length}-${alias}`
+    const presentar = () => {
+      const yo = crearInvitado(alias, (e) => j.invitado === yo && (j.estado = e), (a) => j.avisos.push(a), token)
+      j.invitado = yo
+    }
+    presentar()
+    j.recargar = async () => {
+      const vieja = j.conexion
+      j.estado = { lobby: null, partida: null, esperando: false, cortada: null }
+      presentar()
+      vieja.cerrar()
+      await llegar()
+      await j.volver()
+    }
     j.volver = async () => {
       const c = await red.unirse('SALA')
       j.conexion = c
@@ -58,5 +87,14 @@ export function abrirSala(semilla = SEMILLA) {
     await llegar()
   }
 
-  return { red, anfitrion, jugadores, sumar, completar }
+  return {
+    red,
+    get anfitrion() {
+      return anfitrion
+    },
+    jugadores,
+    sumar,
+    completar,
+    recargarAnfitrion,
+  }
 }

@@ -118,7 +118,7 @@ No hay backend propio: el “servidor” es el motor corriendo en el dispositivo
 flowchart LR
   subgraph H[Dispositivo del anfitrión]
     UI[Interfaz React] <--> E[Sala y motor de reglas]
-    E --> DB[(IndexedDB)]
+    E --> DB[(localStorage)]
   end
   E <-->|intención / vista filtrada| G[Invitados 1 a 5]
   S[PeerServer: señalización] -.-> H
@@ -138,7 +138,7 @@ flowchart LR
 | Mensaje | Sentido | Contenido |
 | --- | --- | --- |
 | `hello` | invitado → anfitrión | alias, token de jugador, versión del protocolo |
-| `reject` | anfitrión → invitado | motivo (sala llena, partida empezada, otra versión) |
+| `reject` | anfitrión → invitado | motivo (sala llena, partida empezada, otra versión, abierta en otra pestaña) |
 | `lobby` | anfitrión → todos | asiento propio, jugadores, colores, opciones y su `revision`, quién está listo y quién conectado |
 | `ready` | invitado → anfitrión | color elegido, si está listo y para qué `revision` de las opciones |
 | `intent` | invitado → anfitrión | `actionId`, `baseVersion`, acción |
@@ -151,14 +151,17 @@ Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errore
 
 ### Reconexión y persistencia
 
-- Cada invitado guarda un token en `localStorage`; al volver recupera su asiento.
-- El anfitrión guarda el estado tras cada acción. Si recarga, reabre la misma sala y la partida sigue.
+- Cada dispositivo guarda un token en `localStorage`; al volver recupera su asiento, también entrando de nuevo por el enlace.
+- El anfitrión guarda el estado antes de contarle a nadie cada acción. Si recarga, reabre la misma sala y la partida sigue. Va en `localStorage` y no en IndexedDB porque escribe en el acto y son pocos KB.
+- Tras un corte, el invitado reintenta solo: al segundo, a los 2, a los 5 y después cada 10. Si la sala se cerró a propósito, no.
+- Al recargar el anfitrión, el PeerServer puede tardar en liberar el código: se insiste hasta 72 segundos.
+- Una partida guardada con otra versión del protocolo se descarta, y se avisa.
 - Si el anfitrión se va, la partida queda en pausa. Traspasar el rol queda para más adelante.
 - Los celulares suspenden pestañas en segundo plano: puede hospedar una PC o un celular, que mantiene la pantalla activa (Wake Lock). Del núcleo de `coop.js` se reutiliza el latido y los reintentos.
 
 ### TURN y alternativa
 
-Primero se prueba con los servidores por defecto de PeerJS. Para algo confiable, [Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/faq/) da 1.000 GB gratis por mes y luego cobra US$0,05/GB. Sus claves [deben quedar del lado servidor](https://developers.cloudflare.com/realtime/turn/generate-credentials/): un Cloudflare Worker mínimo entrega credenciales temporales.
+El TURN es configurable y no depende de un proveedor: `VITE_TURN` es la dirección que entrega los servidores o la lista misma. Eitan no quiere cargar una tarjeta (23/12/2026), así que Cloudflare quedó descartado y no hace falta un Worker. Las opciones y los pasos están en [turn.md](turn.md). Sin TURN se juega igual cuando las redes se dejan conectar directo.
 
 El transporte va detrás de una interfaz (`Transporte`) con dos versiones: memoria (pruebas) y PeerJS. La de `BroadcastChannel` no hizo falta: con PeerJS se prueban varias pestañas. Si el P2P molesta, se puede mover el mismo motor a un Durable Object sin tocar la interfaz.
 
@@ -199,7 +202,7 @@ catan/
     pwa/               actualización, wake lock, compartir
   tests/engine/        reglas y propiedades
   tests/e2e/           partidas con 3 a 6 navegadores
-  worker/              credenciales TURN (fase de robustez)
+  docs/turn.md         proveedores de TURN y cómo configurarlo
 ```
 
 **Regla de dependencias:** `engine` no importa nada del resto; `ui` nunca modifica el estado, solo envía intenciones.
@@ -315,8 +318,8 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 **Pendientes anotados al cerrar cada fase:**
 
 - Fase 3: falta su criterio, una partida de 4 y otra de 6 entre redes distintas, con personas. En una misma PC ya se jugaron con el PeerServer público.
-- Fase 4: **el TURN es indispensable.** Los que trae PeerJS (`eu-0` y `us-0.turn.peerjs.com`) no tenían dirección en el DNS el 23/12/2026: si dos redes no se dejan conectar directo, hoy no hay respaldo.
-- Fase 4: el token vive en la memoria de la página. Un corte se arregla con “Volver a conectarme”, pero recargar pierde el asiento, y si recarga el anfitrión se pierde la partida.
+- Fase 4: falta elegir proveedor de TURN y configurarlo (`docs/turn.md`), y bloquear la pantalla de un celular de verdad en pleno turno. Los TURN que trae PeerJS no tenían dirección en el DNS el 23/12/2026: hasta configurar uno, dos redes que no se dejan conectar directo no tienen respaldo.
+- Fase 5: contar en el manual cómo se vuelve a una partida.
 - Fase 5: reacciones, temporizador de turno y aviso de turno (vibración, sonido y título de la pestaña).
 - Fase 5: lo que quedó de la prueba de la Fase 2 en celular (23/12/2026):
   - Monopolio y Abundancia: elegir el recurso sin contadores del tipo “0/24”.

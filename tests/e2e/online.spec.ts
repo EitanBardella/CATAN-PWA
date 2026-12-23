@@ -1,64 +1,16 @@
 import { expect, test } from '@playwright/test'
-import type { Browser, Page } from '@playwright/test'
-import { elegirCuantos, fijarSemilla, tocarSinEsperar } from './ayuda.ts'
+import type { Page } from '@playwright/test'
+import { empezarOnline } from './empezar.ts'
 import { RECURSOS } from '../../src/engine/index.ts'
 import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
-import { abrirNavegadores, aislar, cortar, leLlego, perderLoQueManda, REAL } from './red.ts'
-import type { Playwright } from './red.ts'
+import { abrirNavegadores, aislar, cortar, dejarSinInternet, leLlego, perderLoQueManda, REAL } from './red.ts'
 
 /** Criterio de la Fase 3: cada jugador en su navegador, conectados por WebRTC. */
 
 test.describe.configure({ mode: 'parallel' })
 
-const NOMBRES = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
 const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 const estado = (page: Page) => page.getByRole('status')
-
-interface Config {
-  jugadores: number
-  tablero: 'Inicial' | 'Al azar'
-  puntos: number
-  semilla: number
-  sorteados?: boolean
-}
-
-/** Uno crea la sala, los demás entran por el enlace, y empiezan. */
-async function empezarOnline(playwright: Playwright, browser: Browser, { jugadores, tablero, puntos, semilla, sorteados }: Config) {
-  const { paginas, cerrar } = await abrirNavegadores(playwright, browser, jugadores)
-  const [ana, ...invitados] = paginas as [Page, ...Page[]]
-  const errores: string[] = []
-  for (const p of paginas) {
-    p.on('pageerror', (e) => errores.push(e.message))
-    await tocarSinEsperar(p)
-  }
-  await fijarSemilla(ana, semilla)
-
-  await ana.goto('./')
-  await foto(ana, 'online-inicio')
-  await ana.getByLabel('Tu nombre').fill(NOMBRES[0]!)
-  await boton(ana, 'Crear una sala').click()
-  await expect(ana.getByRole('heading', { name: /^Sala / })).toBeVisible({ timeout: 30_000 })
-  const enlace = await ana.getByText(/#sala=/).innerText()
-  await elegirCuantos(ana, jugadores)
-  await ana.getByText(tablero, { exact: true }).click()
-  if (sorteados) await ana.getByText('Sorteados', { exact: true }).click()
-  await ana.getByRole('group', { name: 'Puntos para ganar' }).getByText(String(puntos), { exact: true }).click()
-
-  for (const [i, p] of invitados.entries()) {
-    await p.goto(enlace)
-    await p.getByLabel('Tu nombre').fill(NOMBRES[i + 1]!)
-    await boton(p, 'Unirme').click()
-    await expect(p.getByRole('heading', { name: /^Sala / })).toBeVisible({ timeout: 30_000 })
-    await boton(p, 'Estoy listo').click()
-  }
-  if (sorteados) await expect(invitados[0]!.getByText(/^Juegan/)).toContainText('números sorteados')
-  await expect(ana.getByText('✓ Listo')).toHaveCount(jugadores - 1)
-  await foto(ana, `online-${jugadores}-sala-anfitrion`)
-  await foto(invitados[0]!, `online-${jugadores}-sala-invitado`)
-  await boton(ana, 'Empezar partida').click()
-  for (const p of paginas) await expect(p.getByLabel(/^Mano de/)).toBeVisible()
-  return { paginas, ana, invitados, enlace, errores, cerrar }
-}
 
 for (const config of [
   { jugadores: 4, tablero: 'Inicial', puntos: 10, semilla: 3 },
@@ -188,17 +140,18 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   await cerrar()
 })
 
-test('si a alguien se le corta, los demás lo ven y vuelve a su lugar con sus cartas', async ({ playwright, browser }) => {
+test('si a alguien se le corta, los demás lo ven y vuelve solo a su lugar con sus cartas', async ({ playwright, browser }) => {
   const { paginas, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 2 })
   const [ana, beto] = paginas as [Page, Page]
   const mano = await leerMano(beto)
+  await dejarSinInternet(beto, true)
   await cortar(beto)
-  await expect(beto.getByLabel('Sin conexión')).toBeVisible()
+  await expect(beto.getByLabel('Sin conexión')).toContainText('Se intenta solo')
   await expect(ana.getByLabel('Rivales')).toContainText('Sin conexión')
   await foto(ana, 'corte-anfitrion')
   await foto(beto, 'corte-invitado')
-  await boton(beto, 'Volver a conectarme').click()
-  await expect(beto.getByLabel('Mano de Beto')).toBeVisible({ timeout: 30_000 })
+  await dejarSinInternet(beto, false)
+  await expect(beto.getByLabel('Mano de Beto')).toBeVisible({ timeout: 40_000 })
   expect(await leerMano(beto)).toEqual(mano)
   await expect(ana.getByLabel('Rivales')).not.toContainText('Sin conexión')
 
@@ -225,7 +178,7 @@ test('si la red se cae justo al jugar, al volver se puede jugar, y también en l
   await boton(caro, 'Tirar dados').click()
   await expect(pantalla).toHaveAttribute('aria-busy', 'true')
   await cortar(caro)
-  await boton(caro, 'Volver a conectarme').click()
+  await expect(caro.getByLabel('Sin conexión')).toBeVisible()
   await expect(boton(caro, 'Tirar dados')).toBeVisible({ timeout: 30_000 })
   await expect(pantalla).toHaveAttribute('aria-busy', 'false')
   await expect(ana.getByRole('img', { name: /^Dados:/ })).toHaveCount(0)
@@ -234,13 +187,14 @@ test('si la red se cae justo al jugar, al volver se puede jugar, y también en l
   await expect(boton(caro, 'Terminar')).toBeVisible()
 
   // Se corta otra vez, los demás vuelven a la sala sin ella, y entra para la revancha.
+  await dejarSinInternet(caro, true)
   await cortar(caro)
   await expect(ana.getByLabel('Rivales')).toContainText('Sin conexión')
   await estado(ana).click()
   await boton(ana, 'Abandonar la partida').click()
   await boton(ana, 'Terminarla y volver todos a la sala').click()
   await expect(ana.getByRole('list', { name: 'Jugadores' })).not.toContainText('Caro')
-  await boton(caro, 'Volver a conectarme').click()
+  await dejarSinInternet(caro, false)
   for (const p of [beto, caro]) await boton(p, 'Estoy listo').click({ timeout: 30_000 })
   await expect(ana.getByText('✓ Listo')).toHaveCount(2)
   await boton(ana, 'Empezar partida').click()

@@ -23,19 +23,25 @@ export interface Invitado {
   salir(): void
 }
 
+export const OTRA_PESTANA = 'Abriste esta partida en otra pestaña o en otra ventana.'
 const RECHAZO: Record<Rechazo, string> = {
   llena: 'La sala está llena.',
   empezada: 'Esa partida ya empezó.',
+  'otra-pestana': OTRA_PESTANA,
   version: 'Quien creó la sala tiene otra versión de la app. Recarguen la página los dos y prueben de nuevo.',
 }
 export const SE_CORTO = 'Se cortó la conexión con quien creó la sala.'
 export const SE_CERRO = 'Quien creó la sala la cerró.'
 
 /** Identifica a este jugador ante el anfitrión. No se le muestra a nadie más. */
-const tokenNuevo = () => crypto.getRandomValues(new Uint32Array(4)).join('-').padEnd(16, '-')
+export const tokenNuevo = () => crypto.getRandomValues(new Uint32Array(4)).join('-').padEnd(16, '-')
 
-export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => void, alAvisar: (motivo: string) => void): Invitado {
-  const token = tokenNuevo()
+export function crearInvitado(
+  alias: string,
+  alCambiar: (e: EstadoInvitado) => void,
+  alAvisar: (motivo: string) => void,
+  token = tokenNuevo(),
+): Invitado {
   let estado: EstadoInvitado = { lobby: null, partida: null, esperando: false, cortada: null }
   let conexion: Conexion | null = null
   let ultimaSenal = 0
@@ -80,6 +86,8 @@ export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => v
       case 'view': {
         const { version, vista, pistas, recibida } = m
         const { partida } = estado
+        // Si se recargó la página, sigue numerando desde donde iba: el anfitrión descarta los números repetidos.
+        ultimaAccion = Math.max(ultimaAccion, recibida)
         // Una vista repetida o vieja no pisa a la nueva. Al volver puede ser la misma, pero trae el registro.
         if (partida && version <= partida.version && !m.registro) return
         const registro = m.registro ?? [...(partida?.registro ?? []), ...vista.eventos]

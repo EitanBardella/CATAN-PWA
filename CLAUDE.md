@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 3 (online) hecha: salas de 3 a 6 por PeerJS, comercio entre jugadores y puntos para ganar. Se jugaron partidas enteras con 4 y 6 navegadores en una misma PC, también con el PeerServer público. Para cerrarla falta su criterio: partidas de 4 y de 6 entre redes distintas. Sigue la Fase 4 (robustez). No quedan dudas de reglas abiertas.
+**Estado:** Fase 4 (robustez) hecha en código: recargar anfitrión o invitado no pierde nada, los cortes se arreglan solos, la pantalla queda encendida y el TURN es configurable. Falta elegir proveedor de TURN (`docs/turn.md`; sin tarjeta) y probar con personas: el criterio de la Fase 3, partidas de 4 y de 6 entre redes distintas, y bloquear la pantalla de un celular en pleno turno. Después sigue la Fase 5 (pulido). No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 
@@ -35,15 +35,19 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
   - Una acción pensada en un turno anterior se rechaza (`inicioDelTurno`), y un “listo” para otras opciones no cuenta (`revision`).
   - Al reconectarse no se espera la respuesta de lo que se mandó por la conexión anterior (`pendiente`).
   - Quien hospeda también juega a través de un `Invitado`, enlazado a su propio anfitrión: su pantalla solo recibe su vista.
+  - `anfitrion.ts` llama a `guardar` antes de mandar nada: lo que alguien vio ya está guardado. Un dato nuevo que haga falta para seguir va en `Arbitro`.
+  - Lo guardado con otra `VERSION` se descarta. Si cambia la forma de `GameState` o de `Arbitro`, también se sube.
+  - `turn.ts` no depende de un proveedor (`VITE_TURN`) y nunca falla: sin TURN se intenta la conexión directa.
 - `src/store/`: puente entre red e interfaz. `mesa.ts` tiene lo que ve la interfaz y la partida en un solo celular; `sala.ts`, la online. `mesa.enLinea` falta si se juega en un solo celular.
   - Online, `enviar` devuelve si se mandó, no si se aceptó: el motivo de un rechazo llega después, como aviso.
+  - `guardado.ts` es el único que usa `localStorage`: lo que se estaba jugando (uno solo por navegador) y el token del dispositivo. Dos pestañas del mismo navegador comparten las dos cosas: para probar con varios jugadores, ventanas de incógnito o navegadores distintos.
+  - `sala.ts` reintenta solo si el motivo es `SE_CORTO`. Con los demás (sala cerrada, otra pestaña) decide la persona.
 - `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones (`enviar`) y muestra el motivo que devuelve el motor si no se puede.
   - `board/geometria.ts` calcula posiciones y zoom, sin dibujar. `dibujos.tsx` tiene el arte y `textos.ts`, cómo se nombra cada cosa.
   - Tocar el tablero elige el lugar más cercano al dedo y un botón lo confirma: los vértices están a menos de 44 px.
   - En vertical, el panel de abajo no cambia de alto al elegir un lugar ni al mostrar un aviso: si lo hiciera, el tablero se correría bajo el dedo. Lo controla `tests/e2e/pantalla.spec.ts`, junto con el celular apaisado y las partidas de 4 a 6.
   - Todo botón que muestre una mano o termine un turno pasa por `siEsSuelto` (`toques.ts`), que ignora el segundo de dos toques seguidos. En los e2e se tocan con `tocarSuelto`.
 - `src/pwa/`: actualización, wake lock, compartir.
-- `worker/`: credenciales TURN (Fase 4).
 - Ningún jugador recibe manos ajenas, mazo ni semilla: solo lo que devuelve `viewFor`.
 - Las cantidades y los costos se definen una vez, en el motor. La interfaz y el manual los leen de ahí.
 - El nombre público sale de `APP_NAME` en `src/config.ts`. No se escribe a mano en otro lado de la app.
@@ -65,7 +69,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm test` | Vitest, con las 10.000 partidas (unos 2 minutos con 12 núcleos). Corta: variable de entorno `PARTIDAS=100` |
 | `npm run build` | Genera `dist/` |
-| `npm run test:e2e` | Playwright sobre el build (correr `build` antes), con cinco partidas enteras, dos de ellas online. `PEER_REAL=1` usa el PeerServer público y un navegador por jugador. `CAPTURAS=carpeta` guarda imágenes de cada pantalla |
+| `npm run test:e2e` | Playwright sobre el build (correr `build` antes), con cinco partidas enteras, dos de ellas online. `PEER_REAL=1` usa el PeerServer público y un navegador por jugador. `PEER_REAL=1 TURN_REAL=1` prueba además el TURN del build. `CAPTURAS=carpeta` guarda imágenes de cada pantalla |
 
 Antes de dar algo por terminado tienen que pasar los cinco últimos.
 

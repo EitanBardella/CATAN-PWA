@@ -5,7 +5,7 @@ import { PUNTOS_PARA_GANAR } from '../../engine/index.ts'
 import { LARGO_ALIAS } from '../../net/protocolo.ts'
 import type { Opciones as Valor } from '../../net/protocolo.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { crearSala, leerCodigo, unirse } from '../../store/sala.ts'
+import { crearSala, leerCodigo, retomar, unirse } from '../../store/sala.ts'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Opciones } from '../panels/Opciones.tsx'
 import paneles from '../panels/paneles.module.css'
@@ -14,6 +14,7 @@ import css from './Inicio.module.css'
 /** `codigo` es el del enlace con el que se abrió la app. */
 export function Inicio({ codigo = '' }: { codigo?: string }) {
   const [online, setOnline] = useState(true)
+  const guardada = useMesa((s) => s.guardada)
   const modo = (valor: boolean, nombre: string, texto: string) => (
     <label>
       <input type="radio" name="modo" checked={online === valor} onChange={() => setOnline(valor)} />
@@ -23,6 +24,8 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
       </span>
     </label>
   )
+  // Hasta decidir qué se hace con la que quedó, no se empieza otra: la pisaría.
+  if (guardada) return <Retomar {...guardada} />
   return (
     <main className={css.inicio}>
       <h1>{APP_NAME}</h1>
@@ -35,6 +38,29 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
       </fieldset>
       {online ? <Online codigo={codigo} /> : <EnUnCelular />}
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
+    </main>
+  )
+}
+
+function Retomar({ codigo, volviendo }: { codigo?: string; volviendo: boolean }) {
+  const dejar = useMesa((s) => s.salir)
+  const [seguro, setSeguro] = useState(false)
+  const donde = codigo ? `la sala ${codigo}` : 'este celular'
+  return (
+    <main className={css.inicio}>
+      <h1>{APP_NAME}</h1>
+      <p role="status">{volviendo ? `Volviendo a ${codigo ? donde : 'la partida'}…` : `Tenías una partida empezada en ${donde}.`}</p>
+      <Aviso />
+      {!volviendo && <button className={paneles.principal} onClick={() => void retomar()}>Volver a la partida</button>}
+      {seguro ? (
+        <>
+          <p>Si la dejás, este dispositivo deja de recordarla.</p>
+          <button onClick={dejar}>Sí, dejarla</button>
+          <button onClick={() => setSeguro(false)}>No, conservarla</button>
+        </>
+      ) : (
+        <button onClick={() => setSeguro(true)}>Dejarla y hacer otra cosa</button>
+      )}
     </main>
   )
 }

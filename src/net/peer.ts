@@ -1,9 +1,10 @@
 // Transporte real: WebRTC con PeerJS. El PeerServer público solo presenta a las dos partes; la partida va directo
-// entre dispositivos. Si las redes no dejan hace falta un TURN: los que trae PeerJS no tenían dirección en el DNS el
-// 23/12/2026, así que en ese caso no conecta hasta tener uno propio (Fase 4).
+// entre dispositivos. Si las redes no dejan, pasa por el TURN de `turn.ts`. Los que trae PeerJS no se usan: no tenían
+// dirección en el DNS el 23/12/2026.
 import type { DataConnection } from 'peerjs'
 import { ErrorDeRed, NO_HAY_SALA } from './transporte.ts'
 import type { Conexion, Transporte } from './transporte.ts'
+import { servidoresIce } from './turn.ts'
 
 /** El PeerServer es compartido con otras apps: el prefijo evita choques. */
 const PREFIJO = 'mesa-de-hexagonos-'
@@ -16,10 +17,11 @@ const SIN_CAMINO =
 
 /** Se carga recién al usarlo: en un solo celular no hace falta. */
 async function crearPeer(id: string) {
-  const { Peer } = await import('peerjs').catch(() => {
+  const cargar = import('peerjs').catch(() => {
     throw new ErrorDeRed(SIN_SERVIDOR)
   })
-  return new Peer(id)
+  const [{ Peer }, iceServers] = await Promise.all([cargar, servidoresIce()])
+  return new Peer(id, { config: { iceServers } })
 }
 
 const idAlAzar = () => PREFIJO + crypto.getRandomValues(new Uint8Array(12)).join('')

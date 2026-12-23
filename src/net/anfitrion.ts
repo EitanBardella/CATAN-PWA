@@ -11,7 +11,7 @@ import type { Conexion } from './transporte.ts'
 const LARGO_MAXIMO = 2_000
 const MENSAJES_POR_SEGUNDO = 30
 /** Al volver no hace falta la partida entera, y así el mensaje entra de una vez en el canal. */
-const REGISTRO_MAXIMO = 300
+export const REGISTRO_MAXIMO = 300
 
 interface Asiento {
   token: string
@@ -24,6 +24,16 @@ interface Asiento {
   /** Último `actionId` resuelto: los repetidos se descartan. */
   recibida: number
   registro: Evento[]
+}
+
+/** Lo que hace falta para seguir después de recargar. Tiene la semilla y las manos: no sale de este dispositivo. */
+export interface Arbitro {
+  asientos: Omit<Asiento, 'conexion' | 'ultimaSenal'>[]
+  opciones: Opciones
+  partida: GameState | null
+  version: number
+  inicioDelTurno: number
+  revision: number
 }
 
 export interface Anfitrion {
@@ -42,17 +52,46 @@ export const semillaNueva = () => crypto.getRandomValues(new Uint32Array(4)).joi
 
 const mandar = (c: Conexion | null, m: DeAnfitrion) => c?.enviar(JSON.stringify(m))
 
-export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfitrion {
-  const asientos: Asiento[] = []
-  let opciones: Opciones = { jugadores: 4, escenario: 'inicial', puntosParaGanar: PUNTOS_PARA_GANAR }
-  let partida: GameState | null = null
+/** `guardar` recibe todo antes de que se le cuente a nadie. Con `previo`, sigue desde lo que se guardó. */
+export function crearAnfitrion(
+  nuevaSemilla: () => string = semillaNueva,
+  guardar: (a: Arbitro) => void = () => {},
+  previo?: Arbitro,
+): Anfitrion {
+  // En la sala alcanza con quien hospeda: los demás vuelven a entrar solos.
+  const asientos: Asiento[] = (previo?.asientos ?? [])
+    .slice(0, previo?.partida ? undefined : 1)
+    .map((a) => ({ ...a, conexion: null, ultimaSenal: 0 }))
+  let opciones: Opciones = previo?.opciones ?? { jugadores: 4, escenario: 'inicial', puntosParaGanar: PUNTOS_PARA_GANAR }
+  let partida = previo?.partida ?? null
   /** No vuelve a 0 con la revancha: así nadie confunde una vista vieja con una nueva. */
-  let version = 0
+  let version = previo?.version ?? 0
   /** Con qué versión empezó la parte actual del turno. */
-  let inicioDelTurno = 0
-  let revision = 0
+  let inicioDelTurno = previo?.inicioDelTurno ?? 0
+  let revision = previo?.revision ?? 0
+  let cerrada = false
+
+  function anotar(): void {
+    if (cerrada) return
+    guardar({
+      asientos: asientos.map(({ token, nombre, color, listo, recibida, registro }) => ({
+        token,
+        nombre,
+        color,
+        listo,
+        recibida,
+        registro: registro.slice(-REGISTRO_MAXIMO),
+      })),
+      opciones,
+      partida,
+      version,
+      inicioDelTurno,
+      revision,
+    })
+  }
 
   function avisarSala(): void {
+    anotar()
     const jugadores = asientos.map(({ nombre, color, listo, conexion }) => ({ nombre, color, listo, conectado: conexion !== null }))
     asientos.forEach((a, yo) => mandar(a.conexion, { tipo: 'lobby', yo, jugadores, opciones, revision, enPartida: partida !== null }))
   }
@@ -74,10 +113,9 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
     version++
     if (partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) inicioDelTurno = version
     partida = s
-    asientos.forEach((a, id) => {
-      a.registro.push(...viewFor(s, id).eventos)
-      mandarVista(id)
-    })
+    asientos.forEach((a, id) => a.registro.push(...viewFor(s, id).eventos))
+    anotar()
+    for (const id of asientos.keys()) mandarVista(id)
   }
 
   /** Los que se pueden usar ahora. Si se sortean, igual cada uno conserva uno para la próxima. */
@@ -101,7 +139,11 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
       const vieja = suyo.conexion
       suyo.conexion = c
       suyo.ultimaSenal = Date.now()
-      vieja?.cerrar()
+      if (vieja) {
+        // Si es el mismo que vuelve, ya no la escucha.
+        mandar(vieja, { tipo: 'reject', motivo: 'otra-pestana' })
+        setTimeout(() => vieja.cerrar(), 300)
+      }
       avisarSala()
       mandarVista(asientos.indexOf(suyo), true)
       return suyo
@@ -235,6 +277,7 @@ export function crearAnfitrion(nuevaSemilla: () => string = semillaNueva): Anfit
     },
 
     cerrar() {
+      cerrada = true
       pararLatidos()
       for (const a of asientos) mandar(a.conexion, { tipo: 'bye' })
     },

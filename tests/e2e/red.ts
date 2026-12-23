@@ -10,9 +10,19 @@ export const REAL = !!process.env['PEER_REAL']
 
 type Clientes = Map<string, WebSocketRoute>
 
+const sinInternet = new WeakSet<BrowserContext>()
+/** Mientras tanto, ese dispositivo no puede volver a conectarse. No corta lo que ya está conectado: para eso, `cortar`. */
+export async function dejarSinInternet(page: Page, si: boolean) {
+  const contexto = page.context()
+  if (si) sinInternet.add(contexto)
+  else sinInternet.delete(contexto)
+  await contexto.setOffline(si)
+}
+
 /** Lo mínimo del protocolo de PeerServer: anotarse y pasar mensajes de un id a otro. */
 const senalizar = (contexto: BrowserContext, clientes: Clientes) =>
   contexto.routeWebSocket(/0\.peerjs\.com/, (ws) => {
+    if (sinInternet.has(contexto)) return void ws.close()
     const id = new URL(ws.url()).searchParams.get('id')!
     if (clientes.has(id)) return ws.send(JSON.stringify({ type: 'ID-TAKEN' }))
     clientes.set(id, ws)
@@ -56,15 +66,15 @@ export const perderLoQueManda = (page: Page) =>
     for (const c of (window as unknown as { canales: RTCDataChannel[] }).canales) c.send = () => {}
   })
 
-/** Prohíbe la conexión directa y no hay TURN: imita dos redes que no se dejan ver entre sí. */
-export const aislar = (page: Page) =>
-  page.addInitScript(() => {
+/** Prohíbe la conexión directa, como dos redes que no se dejan ver entre sí: solo queda el TURN, si `conTurn`. */
+export const aislar = (page: Page, conTurn = false) =>
+  page.addInitScript((usarlo) => {
     window.RTCPeerConnection = class extends RTCPeerConnection {
-      constructor() {
-        super({ iceTransportPolicy: 'relay' })
+      constructor(config?: RTCConfiguration) {
+        super({ ...(usarlo && config), iceTransportPolicy: 'relay' })
       }
     }
-  })
+  }, conTurn)
 
 export async function abrirNavegadores(playwright: Playwright, browser: Browser, cuantos: number) {
   const clientes: Clientes = new Map()
@@ -78,7 +88,11 @@ export async function abrirNavegadores(playwright: Playwright, browser: Browser,
       baseURL: 'http://localhost:4173/CATAN-PWA/',
       reducedMotion: 'reduce',
     })
-    if (!REAL) await senalizar(contexto, clientes)
+    if (!REAL) {
+      await senalizar(contexto, clientes)
+      // Ni el TURN configurado en el build: lo prueba `turn.spec.ts`.
+      await contexto.route((url) => url.hostname !== 'localhost', (r) => r.abort())
+    }
     const page = await contexto.newPage()
     await espiar(page)
     paginas.push(page)

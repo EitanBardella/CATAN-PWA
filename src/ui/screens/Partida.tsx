@@ -57,13 +57,14 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   const [elegido, setElegido] = useState<number | null>(null)
   const termino = fase.tipo === 'fin'
 
-  // Hasta la Fase 4 la partida no se guarda: que un toque en “recargar” no la borre sin preguntar.
+  // La partida se guarda sola. Si el navegador no deja, que un toque en “recargar” no la borre sin preguntar.
+  const sinGuardar = useMesa((s) => s.sinGuardar)
   useEffect(() => {
-    if (termino) return
+    if (termino || !sinGuardar) return
     const frenar = (e: BeforeUnloadEvent) => e.preventDefault()
     addEventListener('beforeunload', frenar)
     return () => removeEventListener('beforeunload', frenar)
-  }, [termino])
+  }, [termino, sinGuardar])
 
   const colocando = tapada || !miTurno ? null : (OBLIGADA[fase.tipo] ?? (pieza ? (`construir-${pieza}` as const) : null))
   const posibles = pistas.acciones.filter((a): a is Colocacion => a.tipo === colocando)

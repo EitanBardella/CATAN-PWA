@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '../engine/index.ts'
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
-/** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. */
-export const VERSION = 4
+/** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. Una partida guardada con otra versión se descarta. */
+export const VERSION = 5
 
 export const LARGO_ALIAS = 12
 
@@ -130,7 +130,7 @@ const deInvitado = z.discriminatedUnion('tipo', [
 ])
 
 const deAnfitrion = z.discriminatedUnion('tipo', [
-  z.object({ ...tipo('reject'), motivo: z.enum(['llena', 'empezada', 'version']) }),
+  z.object({ ...tipo('reject'), motivo: z.enum(['llena', 'empezada', 'version', 'otra-pestana']) }),
   z.object({
     ...tipo('lobby'),
     /** Asiento de quien lo recibe. */

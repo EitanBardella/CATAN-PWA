@@ -3,8 +3,10 @@
 import { create } from 'zustand'
 import { apply, createGame, legalActions, viewFor } from '../engine/index.ts'
 import type { Action, ActionHints, Evento, GameConfig, GameState, JugadorId, PlayerView } from '../engine/index.ts'
-import { semillaNueva } from '../net/anfitrion.ts'
+import { REGISTRO_MAXIMO, semillaNueva } from '../net/anfitrion.ts'
 import type { Lobby } from '../net/protocolo.ts'
+import { borrar, guardar } from './guardado.ts'
+import type { Guardado } from './guardado.ts'
 
 export interface Mesa {
   nombres: readonly string[]
@@ -45,6 +47,10 @@ interface EstadoMesa {
   sala: Sala | null
   /** Por qué no se pudo hacer lo último que se intentó. */
   aviso: string | null
+  /** Lo que quedó de antes de recargar y todavía no se retomó. Sin `codigo`, es en un solo celular. */
+  guardada: { codigo?: string; volviendo: boolean } | null
+  /** El navegador no dejó guardar: si se recarga, se pierde. */
+  sinGuardar: boolean
   empezar(config: GameConfig, nombres: readonly string[], semilla?: string): void
   /** Devuelve si el motor la aceptó. Online, si se mandó y parecía válida: el motivo de un rechazo llega como aviso. */
   enviar(accion: Action): boolean
@@ -53,6 +59,7 @@ interface EstadoMesa {
   destapar(): void
   avisar(aviso: string | null): void
   revancha(): void
+  /** Deja lo que se estaba jugando, también lo guardado. */
   salir(): void
 }
 
@@ -79,16 +86,36 @@ function mostrar(s: GameState, nombres: readonly string[], id: JugadorId, tapada
   return { nombres, vista: viewFor(s, id), pistas: legalActions(s, id), registro: registros[id]!, tapada }
 }
 
+export const recordar = (g: Guardado) => useMesa.setState({ sinGuardar: !guardar(g) })
+
+function recordarLocal({ nombres, vista, tapada }: Mesa): void {
+  const cortos = registros.map((r) => r.slice(-REGISTRO_MAXIMO))
+  recordar({ tipo: 'local', partida: partida!, registros: cortos, nombres, mira: vista.yo.id, tapada })
+}
+
+/** Sigue la partida en un solo celular. No se sabe quién recargó: si hay manos, se tapa. */
+export function retomarLocal(g: Extract<Guardado, { tipo: 'local' }>): void {
+  const tapada = g.tapada || (g.partida.turno.numero > 0 && 'pase')
+  const mesa = { ...mostrar(g.partida, g.nombres, g.mira, tapada), registro: g.registros[g.mira]! }
+  partida = g.partida
+  registros = g.registros
+  useMesa.setState({ mesa, guardada: null, aviso: null })
+}
+
 export const useMesa = create<EstadoMesa>()((set, get) => ({
   mesa: null,
   sala: null,
   aviso: null,
+  guardada: null,
+  sinGuardar: false,
 
   empezar(config, nombres, semilla = semillaNueva()) {
     partida = createGame(config, semilla)
     registros = []
     anotar(partida)
-    set({ mesa: mostrar(partida, nombres, partida.turno.activo, 'inicio'), aviso: null })
+    const mesa = mostrar(partida, nombres, partida.turno.activo, 'inicio')
+    recordarLocal(mesa)
+    set({ mesa, aviso: null })
   },
 
   enviar(accion) {
@@ -110,7 +137,9 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     const sigue = aQuienLeToca(partida, mira)
     // En la preparación no hay nada secreto: las cartas que se cobran están a la vista de todos.
     const tapada = sigue !== mira && partida.turno.numero > 0 ? 'pase' : false
-    set({ mesa: mostrar(partida, mesa.nombres, sigue, tapada), aviso: null })
+    const nueva = mostrar(partida, mesa.nombres, sigue, tapada)
+    recordarLocal(nueva)
+    set({ mesa: nueva, aviso: null })
     return true
   },
 
@@ -118,7 +147,9 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     const { mesa } = get()
     const oferta = mesa?.vista.ofertas.find((o) => o.de === mesa.vista.yo.id)
     if (red || !partida || !mesa || !oferta || oferta.respuestas[con] !== undefined) return false
-    set({ mesa: mostrar(partida, mesa.nombres, con, 'pase'), aviso: null })
+    const nueva = mostrar(partida, mesa.nombres, con, 'pase')
+    recordarLocal(nueva)
+    set({ mesa: nueva, aviso: null })
     return true
   },
 
@@ -140,7 +171,8 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     red = null
     partida = null
     registros = []
-    set({ mesa: null, sala: null, aviso: null })
+    borrar()
+    set({ mesa: null, sala: null, aviso: null, guardada: null, sinGuardar: false })
     r?.salir()
   },
 }))

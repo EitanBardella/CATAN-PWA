@@ -94,7 +94,7 @@ export function Sala({ sala }: { sala: Datos }) {
           {soyAnfitrion ? (
             <>
               <button className={paneles.principal} onClick={empezarOnline}>Empezar partida</button>
-              <p className={css.aviso}>Este dispositivo hace de árbitro: no cierres la app ni bloquees la pantalla hasta terminar.</p>
+              <p className={css.aviso}>Este dispositivo hace de árbitro: mientras la app esté cerrada o la pantalla bloqueada, la partida queda en pausa.</p>
             </>
           ) : (
             <button className={paneles.principal} aria-pressed={mio?.listo} onClick={() => avisarListo(!mio?.listo)}>

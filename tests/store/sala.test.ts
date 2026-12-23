@@ -44,7 +44,7 @@ test('quien hospeda crea la sala, juega con su propia vista y vuelve a la sala p
   expect(otros.every((e) => e.cortada)).toBe(true)
 })
 
-test('un invitado entra, se corta, no encuentra la sala y después vuelve', async () => {
+test('un invitado entra, se corta, no encuentra la sala y después vuelve a mano', async () => {
   const red = enMemoria()
   const { crearAnfitrion } = await import('../../src/net/anfitrion.ts')
   const anfitrion = crearAnfitrion()

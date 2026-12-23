@@ -24,6 +24,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          VITE_TURN: ${{ secrets.TURN }} # docs/turn.md; si falta, se juega sin TURN
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

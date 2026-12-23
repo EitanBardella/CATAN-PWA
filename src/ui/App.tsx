@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+import { mantenerDespierta } from '../pwa/pantalla.ts'
 import { useMesa } from '../store/mesa.ts'
 import { leerCodigo } from '../store/sala.ts'
 import { Inicio } from './screens/Inicio.tsx'
@@ -14,6 +15,9 @@ export function App() {
   const mesa = useMesa((s) => s.mesa)
   const sala = useMesa((s) => s.sala)
   const codigo = useSyncExternalStore(alCambiarEnlace, () => leerCodigo(location.hash)) ?? ''
+  // Si se bloquea la pantalla, el celular corta la conexión. En un solo celular no hace falta.
+  const online = sala !== null
+  useEffect(() => (online ? mantenerDespierta() : undefined), [online])
   if (mesa) return <Partida mesa={mesa} />
   return sala ? <Sala sala={sala} /> : <Inicio key={codigo} codigo={codigo} />
 }
