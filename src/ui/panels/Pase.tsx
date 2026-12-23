@@ -1,0 +1,44 @@
+import type { Mesa } from '../../store/mesa.ts'
+import { useMesa } from '../../store/mesa.ts'
+import { Dado, Insignia } from '../dibujos.tsx'
+import css from './paneles.module.css'
+
+const PARA_QUE: Partial<Record<Mesa['vista']['fase']['tipo'], string>> = {
+  tirar: 'Es su turno.',
+  accion: 'Sigue su turno.',
+  'accion-emparejada': 'Juega la segunda parte del turno: construye y comercia con el banco, sin tirar.',
+  descartar: 'Salió un 7 y tiene que descartar.',
+  'mover-ladron': 'Mueve el ladrón.',
+}
+
+/** Tapa la mano hasta que el celular cambie de dueño. El tablero queda a la vista: es de todos. */
+export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
+  const destapar = useMesa((s) => s.destapar)
+  const { yo, jugadores, tiradaInicial, fase } = vista
+  const nombre = nombres[yo.id]
+  return (
+    <section className={css.zona} aria-label="Cambio de jugador">
+      {tapada === 'inicio' && (
+        <ul className={css.sorteo} aria-label="Tirada para ver quién empieza">
+          {tiradaInicial.map(([a, b], i) => (
+            <li key={jugadores[i]!.color} data-gana={i === vista.turno.de}>
+              <Insignia color={jugadores[i]!.color} />
+              <span className={css.nombre}>{nombres[i]}</span>
+              <Dado n={a} size={26} />
+              <Dado n={b} size={26} />
+              <b>{a + b}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className={css.pasale}>
+        <Insignia color={jugadores[yo.id]!.color} size={36} />
+        {tapada === 'inicio' ? `Empieza ${nombre}` : `Pasale el celular a ${nombre}`}
+      </h2>
+      {tapada === 'pase' && <p>{PARA_QUE[fase.tipo]}</p>}
+      <button className={css.principal} onClick={destapar}>
+        Soy {nombre}, mostrar mis cartas
+      </button>
+    </section>
+  )
+}

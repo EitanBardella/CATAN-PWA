@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 1 (motor) terminada: reglas de 3 a 6 jugadores y 10.000 partidas al azar sin errores. Sigue la Fase 2 (juego local). No quedan dudas de reglas abiertas.
+**Estado:** Fase 2 (juego local) terminada: partidas completas de 3, 4 y 6 jugadas desde la pantalla en un mismo celular. Falta que la prueben personas. Sigue la Fase 3 (online). No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 
@@ -29,8 +29,10 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
   - `apply` copia el estado en `borrador`. Un campo nuevo que se modifique en el lugar se agrega ahí.
   - Lo secreto de un evento va en `secreto`. A un jugador se le mandan los eventos de su vista, nunca los que devuelve `apply`.
 - `src/net/`: transporte, protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
-- `src/store/`: puente entre red e interfaz.
-- `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones.
+- `src/store/`: puente entre red e interfaz. `mesa.ts` guarda el estado completo y publica solo la vista y las acciones de quien tiene el celular.
+- `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones (`enviar`) y muestra el motivo que devuelve el motor si no se puede.
+  - `board/geometria.ts` calcula posiciones y zoom, sin dibujar. `dibujos.tsx` tiene el arte y `textos.ts`, cómo se nombra cada cosa.
+  - Tocar el tablero elige el lugar más cercano al dedo y un botón lo confirma: los vértices están a menos de 44 px.
 - `src/pwa/`: actualización, wake lock, compartir.
 - `worker/`: credenciales TURN (Fase 4).
 - Ningún jugador recibe manos ajenas, mazo ni semilla: solo lo que devuelve `viewFor`.
@@ -54,7 +56,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm test` | Vitest, con las 10.000 partidas (unos 2 minutos con 12 núcleos). Corta: variable de entorno `PARTIDAS=100` |
 | `npm run build` | Genera `dist/` |
-| `npm run test:e2e` | Playwright sobre el build (correr `build` antes) |
+| `npm run test:e2e` | Playwright sobre el build (correr `build` antes), con tres partidas enteras. `CAPTURAS=carpeta` guarda imágenes de cada pantalla |
 
 Antes de dar algo por terminado tienen que pasar los cinco últimos.
 

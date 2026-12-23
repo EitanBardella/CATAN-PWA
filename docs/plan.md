@@ -313,6 +313,7 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 **Pendientes anotados al cerrar la Fase 1:**
 
 - Fase 3: elegir los puntos para ganar al crear la sala. Hoy el motor usa siempre 10.
+- Fase 3: comercio entre jugadores. El motor ya lo tiene; la pantalla de la Fase 2 solo comercia con el banco y los puertos.
 - Fase 5: las estadísticas de la pantalla final (desglose de puntos, histograma de dados y recursos producidos por jugador).
 
 **Más adelante, a elección:** vista isométrica, combinaciones de expansiones, bots para reemplazar ausentes, traspaso de anfitrión y estadísticas históricas.

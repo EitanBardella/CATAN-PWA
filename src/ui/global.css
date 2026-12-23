@@ -1,11 +1,63 @@
 :root {
-  --mar: #14405c;
-  --texto: #f6efdc;
+  --mesa: #3d2718;
+  --papel: #fbf3dc;
+  --tinta: #22160e;
+  --laton: #ffc93c;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background: var(--mar);
-  color: var(--texto);
-  font-family: system-ui, sans-serif;
+  color: var(--papel);
+  font-family: ui-rounded, 'Avenir Next', 'Segoe UI', Roboto, system-ui, sans-serif;
+  /* La mesa: tablones de madera. */
+  background: var(--mesa)
+    repeating-linear-gradient(90deg, transparent 0 78px, rgb(0 0 0 / 0.28) 78px 80px, rgb(255 220 170 / 0.05) 80px 158px, rgb(0 0 0 / 0.28) 158px 160px)
+    fixed;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #6a4730;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  filter: brightness(1.15);
+}
+
+button:disabled,
+button[aria-disabled='true'] {
+  opacity: 0.62;
+}
+
+:focus-visible {
+  outline: 3px solid var(--laton);
+  outline-offset: 2px;
 }

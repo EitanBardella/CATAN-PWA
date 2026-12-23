@@ -1,0 +1,445 @@
+/* --- Fila de jugadores --- */
+
+.rivales {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rivales li {
+  flex: 1 0 118px;
+}
+
+.rival {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  background: rgb(0 0 0 / 0.35);
+  text-align: left;
+}
+
+.rival[data-activo='true'] {
+  box-shadow: inset 0 0 0 2px var(--laton);
+}
+
+.quien {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quien svg {
+  flex: none;
+}
+
+.nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quien b {
+  font-size: 1.125rem;
+}
+
+.cuentas {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cuentas > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.cuentas [data-premio='true'],
+.tabla [data-premio='true'] {
+  padding: 0 3px;
+  border-radius: 5px;
+  background: var(--laton);
+  color: var(--tinta);
+}
+
+@media (min-width: 900px) {
+  .rivales {
+    flex-direction: column;
+    padding: 16px 10px;
+    overflow: hidden auto;
+  }
+
+  .rivales li {
+    flex: none;
+  }
+}
+
+/* --- Mano --- */
+
+.yo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.yo .nombre {
+  font-weight: 700;
+}
+
+.yo .cuentas {
+  gap: 8px;
+}
+
+.puntos b {
+  font-size: 1.375rem;
+}
+
+.mano {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.carta {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 74px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 4px 2px;
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta);
+  border-bottom: 5px solid var(--recurso);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.carta b {
+  font-size: 1.125rem;
+}
+
+button.carta b {
+  font-size: 0.875rem;
+}
+
+.carta[data-vacia='true'] {
+  background: #b9a78c;
+}
+
+.carta[data-vacia='true'] svg {
+  opacity: 0.45;
+}
+
+.carta[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--laton);
+  transform: translateY(-4px);
+}
+
+button.carta:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+[data-recurso='madera'] { --recurso: #2f7041; }
+[data-recurso='ladrillo'] { --recurso: #c4532d; }
+[data-recurso='lana'] { --recurso: #8fc043; }
+[data-recurso='trigo'] { --recurso: #e0a81f; }
+[data-recurso='mineral'] { --recurso: #667286; }
+
+.sacar {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 1.25rem;
+}
+
+.sacar:disabled {
+  opacity: 0.3;
+}
+
+/* --- Botones y zona de abajo --- */
+
+.principal {
+  min-height: 54px;
+  background: var(--laton);
+  color: var(--tinta);
+  font-weight: 800;
+}
+
+.zona {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.zona h2 {
+  font-size: 1.125rem;
+}
+
+.zona .pasale {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.pasale svg {
+  flex: none;
+}
+
+.sorteo {
+  display: grid;
+  gap: 4px;
+}
+
+.sorteo li,
+.posiciones li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.sorteo b {
+  width: 1.5em;
+  text-align: right;
+}
+
+.sorteo [data-gana='true'],
+.posiciones li:first-child {
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.posiciones {
+  display: grid;
+  gap: 4px;
+}
+
+.posiciones li {
+  min-height: 34px;
+}
+
+.aviso {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffe2d6;
+  color: #6b1505;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* --- Hojas --- */
+
+.hoja {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: #4d3322;
+  color: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: subir 0.18s ease-out;
+}
+
+.hoja::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja {
+    animation: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .hoja {
+    margin: auto;
+    border-radius: 18px;
+  }
+}
+
+.contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+  line-height: 1.4;
+}
+
+.contenido h3 {
+  font-size: 1rem;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titulo h2 {
+  font-size: 1.25rem;
+}
+
+.cerrar {
+  display: grid;
+  place-content: center;
+  padding: 0;
+  background: none;
+}
+
+.opciones {
+  display: grid;
+  gap: 8px;
+}
+
+.opcion,
+.desarrollo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #6a4730;
+  text-align: left;
+}
+
+.opcion > svg {
+  flex: none;
+}
+
+/* Se atenúa el dibujo y no el texto: el motivo se tiene que poder leer. */
+.opcion[aria-disabled='true'] {
+  opacity: 1;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.opcion[aria-disabled='true'] svg {
+  opacity: 0.55;
+}
+
+.texto {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.texto small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.costo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 78px;
+}
+
+.desarrollo button {
+  background: var(--laton);
+  color: var(--tinta);
+}
+
+.nueva {
+  color: var(--laton);
+}
+
+.fila legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.tabla {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.tabla th,
+.tabla td {
+  padding: 6px 2px;
+  text-align: center;
+}
+
+.tabla th:first-child {
+  width: 34%;
+  text-align: left;
+}
+
+.tabla tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+}
+
+.banco {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.banco li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.registro {
+  display: grid;
+  gap: 6px;
+  max-height: 50dvh;
+  overflow-y: auto;
+  font-size: 0.9375rem;
+}
+
+.registro [data-turno='true'] {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.25);
+  font-weight: 700;
+}
+
+.salir {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.salir p {
+  grid-column: 1 / -1;
+}
+
+.peligro {
+  background: #b3190f;
+}

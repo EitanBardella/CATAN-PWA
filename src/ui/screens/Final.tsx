@@ -1,0 +1,32 @@
+import type { JugadorId } from '../../engine/index.ts'
+import type { Mesa } from '../../store/mesa.ts'
+import { useMesa } from '../../store/mesa.ts'
+import { Insignia } from '../dibujos.tsx'
+import paneles from '../panels/paneles.module.css'
+import { puntosTexto } from '../textos.ts'
+
+/** El tablero queda a la vista arriba. */
+export function Final({ mesa: { vista, nombres }, ganador }: { mesa: Mesa; ganador: JugadorId }) {
+  const revancha = useMesa((s) => s.revancha)
+  const salir = useMesa((s) => s.salir)
+  const orden = vista.jugadores.map((j, i) => ({ ...j, i })).toSorted((a, b) => b.puntos - a.puntos)
+  return (
+    <section className={paneles.zona} aria-label="Final de la partida">
+      <h2 className={paneles.pasale}>
+        <Insignia color={vista.jugadores[ganador]!.color} size={36} />
+        Ganó {nombres[ganador]}
+      </h2>
+      <ol className={paneles.posiciones}>
+        {orden.map(({ i, color, puntos }) => (
+          <li key={i}>
+            <Insignia color={color} />
+            <span className={paneles.nombre}>{nombres[i]}</span>
+            <b>{puntosTexto(puntos)}</b>
+          </li>
+        ))}
+      </ol>
+      <button className={paneles.principal} onClick={revancha}>Jugar la revancha</button>
+      <button onClick={salir}>Volver al inicio</button>
+    </section>
+  )
+}
