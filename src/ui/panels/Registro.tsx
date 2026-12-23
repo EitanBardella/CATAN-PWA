@@ -5,8 +5,9 @@ import { narrar } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
 
-export function Registro({ mesa: { registro, nombres, vista }, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
+export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
   const salir = useMesa((s) => s.salir)
+  const revancha = useMesa((s) => s.revancha)
   const [seguro, setSeguro] = useState(false)
   return (
     <Hoja titulo="Qué pasó" alCerrar={alCerrar}>
@@ -17,7 +18,12 @@ export function Registro({ mesa: { registro, nombres, vista }, alCerrar }: { mes
       </ol>
       {seguro ? (
         <div className={css.salir}>
-          <p>La partida se pierde: todavía no se guarda.</p>
+          <p>
+            {!enLinea && 'La partida se pierde: todavía no se guarda.'}
+            {enLinea?.soyAnfitrion && 'Tu dispositivo hace de árbitro: si te vas, la partida se termina para todos.'}
+            {enLinea?.soyAnfitrion === false && 'Si te vas no vas a poder volver, y los demás no van a poder seguir sin vos.'}
+          </p>
+          {enLinea?.soyAnfitrion && <button className={css.ancho} onClick={revancha}>Terminarla y volver todos a la sala</button>}
           <button onClick={() => setSeguro(false)}>Seguir jugando</button>
           <button className={css.peligro} onClick={salir}>Abandonar</button>
         </div>

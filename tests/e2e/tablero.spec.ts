@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { tocarSuelto } from './ayuda.ts'
+import { abrirLocal, tocarSuelto } from './ayuda.ts'
 
 const CAPTURAS = process.env['CAPTURAS']
 const foto = async (page: Page, nombre: string) => {
@@ -9,7 +9,7 @@ const foto = async (page: Page, nombre: string) => {
 
 /** Tablero inicial de 4, que es fijo, con la mano a la vista. */
 async function abrir(page: Page) {
-  await page.goto('./')
+  await abrirLocal(page)
   await page.getByRole('button', { name: 'Empezar partida' }).click()
   await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
 }

@@ -209,6 +209,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 - **VIC-1.** Gana quien tiene 10 puntos o más durante su turno, y la partida termina en el acto. Cuentan poblados, ciudades, premios y cartas de punto.
 - **VIC-2.** Quien llega a 10 fuera de su turno todavía no ganó. Si los conserva al empezar su turno, gana sin tirar.
 - **VIC-3.** La victoria vale aunque el jugador no se haya dado cuenta, así que el motor la declara solo.
+- **VIC-4.** Al crear la partida se puede elegir una meta más corta: 6 u 8 puntos. Donde este documento dice 10, se lee la meta elegida. **[D9]**
 
 ## 5 y 6 jugadores: turno emparejado
 
@@ -236,3 +237,4 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | D6 | Construcción de caminos cuando solo se puede colocar 1 | No lo tratan | Se coloca 1 y el otro se pierde. Si no se puede colocar ninguno, la carta no se puede jugar |
 | D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Si el banco está vacío, la carta no se puede jugar |
 | D8 | Si se sabe qué cartas descarta cada uno con un 7 | B20: las pilas del banco van boca arriba y los descartes vuelven ahí. No dice si hay que mostrarlos | El banco es público, con la cantidad exacta de cada recurso, así que se puede deducir qué se descartó. El aviso solo dice cuántas cartas fueron |
+| D9 | Puntos para ganar | B25 y X25: siempre 10 | Opción de la app: 6 u 8 para una partida corta. Sin elegir nada, son 10. Más no se ofrece: a 12 puntos con 5 o 6 jugadores, unas 10 de 500 partidas al azar quedaron trabadas, con el tablero lleno, el mazo vacío y nadie en condiciones de llegar |

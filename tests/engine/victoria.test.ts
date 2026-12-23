@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { apply, createGame, legalActions, viewFor } from '../../src/engine/index.ts'
+import { apply, createGame, legalActions, PUNTOS_ELEGIBLES, viewFor } from '../../src/engine/index.ts'
 import type { Action, GameState } from '../../src/engine/index.ts'
 import { cargarDados, codigo, dar, edificar, enAccion, esquinas, hacer, hex, lados, rec, trazar, vacio } from './ayuda.ts'
 
@@ -54,6 +54,27 @@ describe('Victoria', () => {
     const t = hacer(s, 0, { tipo: 'comerciar-banco', doy: 'madera', pido: 'lana' })
     expect(t.fase.tipo).toBe('accion')
     expect(hacer(t, 0, FIN).fase).toEqual({ tipo: 'fin', ganador: 1 })
+  })
+
+  test('VIC-4: los puntos para ganar se eligen al crear la partida; si no, son 10', () => {
+    const config = { jugadores: 4, escenario: 'inicial' } as const
+    expect(createGame(config, 'x').puntosParaGanar).toBe(10)
+    for (const puntosParaGanar of PUNTOS_ELEGIBLES) {
+      const s = createGame({ ...config, puntosParaGanar }, 'x')
+      expect(viewFor(s, 0).puntosParaGanar).toBe(puntosParaGanar)
+    }
+    for (const puntosParaGanar of [0, 2, 7.5, 12, Number.NaN]) expect(() => createGame({ ...config, puntosParaGanar }, 'x')).toThrow()
+  })
+
+  test('VIC-4: se gana al llegar a los puntos elegidos, y no antes', () => {
+    const comprar = (puntosParaGanar: number) => {
+      const s = conPuntos({ ...vacio(), puntosParaGanar }, 0, 5)
+      s.mazo.push('punto')
+      dar(s, 0, { lana: 1, trigo: 1, mineral: 1 })
+      return hacer(s, 0, { tipo: 'comprar-carta' }).fase
+    }
+    expect(comprar(6)).toEqual({ tipo: 'fin', ganador: 0 })
+    expect(comprar(8)).toEqual({ tipo: 'accion' })
   })
 })
 

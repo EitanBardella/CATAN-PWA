@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { abrirLocal } from './ayuda.ts'
 
 test('no se puede empezar con nombres repetidos, tampoco con el que se pone solo', async ({ page }) => {
-  await page.goto('./')
+  await abrirLocal(page)
   const empezar = page.getByRole('button', { name: 'Empezar partida' })
   const nombre = (n: number) => page.getByLabel(`Nombre del jugador ${n}`)
 

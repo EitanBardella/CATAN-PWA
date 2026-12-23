@@ -1,0 +1,274 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Action } from '../../src/engine/index.ts'
+import { SE_CERRO, SE_CORTO } from '../../src/net/invitado.ts'
+import { limpiarAlias, VERSION } from '../../src/net/protocolo.ts'
+import { LATIDO, NO_HAY_SALA, SILENCIO } from '../../src/net/transporte.ts'
+import { abrirSala, llegar, SEMILLA } from './ayuda.ts'
+import type { Jugador } from './ayuda.ts'
+
+beforeEach(() => void vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'Date'] }))
+afterEach(() => void vi.useRealTimers())
+
+const CUATRO = { jugadores: 4, escenario: 'inicial', puntosParaGanar: 10 } as const
+const TIRAR: Action = { tipo: 'tirar' }
+const vista = (j: Jugador) => j.estado.partida!.vista
+const lobby = (j: Jugador) => j.estado.lobby!
+const activo = (js: Jugador[]) => js[vista(js[0]!).turno.activo]!
+const intento = (actionId: number, accion: unknown, baseVersion = 1) => JSON.stringify({ tipo: 'intent', actionId, baseVersion, accion })
+
+test('la sala asigna asientos, nombres sin repetir y colores libres', async () => {
+  const { sumar, anfitrion } = abrirSala()
+  const ana = await sumar('Ana')
+  const otra = await sumar(' ana ')
+  const nadie = await sumar('')
+  expect(lobby(ana).jugadores.map((j) => j.nombre)).toEqual(['Ana', 'ana 2', 'Jugador 3'])
+  expect([ana, otra, nadie].map((j) => lobby(j).yo)).toEqual([0, 1, 2])
+  const color = (i: number) => lobby(ana).jugadores[i]!.color
+
+  const deAna = color(0)
+  const antes = color(1)
+  otra.invitado.preparar({ color: deAna }) // ocupado
+  await llegar()
+  expect(color(1)).toBe(antes)
+  otra.invitado.preparar({ color: 'azul' })
+  await llegar()
+  expect(color(1)).toBe('azul')
+
+  // El tablero inicial de 3 y 4 no tiene verde: al pasar a uno que sí, se puede.
+  otra.invitado.preparar({ color: 'verde' })
+  await llegar()
+  expect(color(1)).toBe('azul')
+  anfitrion.cambiarOpciones({ ...CUATRO, escenario: 'variable' })
+  otra.invitado.preparar({ color: 'verde' })
+  await llegar()
+  expect(color(1)).toBe('verde')
+  // Y si se vuelve atrás, se le cambia por uno que exista.
+  anfitrion.cambiarOpciones(CUATRO)
+  await llegar()
+  expect(color(1)).not.toBe('verde')
+  expect(new Set(lobby(ana).jugadores.map((j) => j.color)).size).toBe(3)
+})
+
+test('no empieza hasta que estén todos y listos, y explica qué falta', async () => {
+  const { sumar, anfitrion } = abrirSala()
+  const [ana, beto] = [await sumar('Ana'), await sumar('Beto')]
+  expect(anfitrion.empezar()).toMatch(/^Faltan 2 jugadores/)
+  anfitrion.cambiarOpciones({ ...CUATRO, jugadores: 3 })
+  expect(anfitrion.empezar()).toMatch(/^Falta 1 jugador/)
+  const caro = await sumar('Caro')
+  expect(anfitrion.empezar()).toMatch(/Beto, Caro/)
+  for (const j of [beto, caro]) j.invitado.preparar({ listo: true })
+  await llegar()
+  // Cambiar las opciones obliga a confirmar de nuevo.
+  anfitrion.cambiarOpciones({ ...CUATRO, jugadores: 3, puntosParaGanar: 8 })
+  expect(anfitrion.empezar()).toMatch(/Beto, Caro/)
+  for (const j of [beto, caro]) j.invitado.preparar({ listo: true })
+  await llegar()
+  expect(anfitrion.empezar()).toBeNull()
+  await llegar()
+  for (const j of [ana, beto, caro]) expect(vista(j).puntosParaGanar).toBe(8)
+  expect(vista(ana).jugadores.map((j) => j.color)).toEqual(lobby(ana).jugadores.map((j) => j.color))
+})
+
+test('no se puede bajar la cantidad por debajo de los que ya entraron', async () => {
+  const { sumar, anfitrion } = abrirSala()
+  const js = []
+  for (const n of ['a', 'b', 'c', 'd']) js.push(await sumar(n))
+  anfitrion.cambiarOpciones({ ...CUATRO, jugadores: 3 })
+  await llegar()
+  expect(lobby(js[0]!).opciones.jugadores).toBe(4)
+})
+
+test('rechaza con motivo: sala llena, partida empezada y otra versión', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  expect((await sala.sumar('Tarde')).estado.cortada).toBe('Esa partida ya empezó.')
+  sala.anfitrion.volverALaSala()
+  await llegar()
+  expect((await sala.sumar('Quinto')).estado.cortada).toBe('La sala está llena.')
+
+  const c = await sala.red.unirse('SALA')
+  const recibido: string[] = []
+  c.alRecibir = (t) => recibido.push(t)
+  c.enviar(JSON.stringify({ tipo: 'hello', version: VERSION + 1, otraForma: true }))
+  await llegar()
+  expect(recibido.map((t) => JSON.parse(t))).toEqual([{ tipo: 'reject', motivo: 'version' }])
+  await expect(sala.red.unirse('OTRA')).rejects.toThrow(NO_HAY_SALA)
+})
+
+test('irse de la sala libera el lugar; en la partida, queda guardado', async () => {
+  const sala = abrirSala()
+  const [ana, beto, caro] = [await sala.sumar('Ana'), await sala.sumar('Beto'), await sala.sumar('Caro')]
+  beto.invitado.salir()
+  await llegar()
+  expect(lobby(ana).jugadores.map((j) => j.nombre)).toEqual(['Ana', 'Caro'])
+  expect(lobby(caro).yo).toBe(1)
+
+  const otra = abrirSala()
+  await otra.completar(CUATRO)
+  otra.jugadores[2]!.invitado.salir()
+  await llegar()
+  expect(lobby(otra.jugadores[0]!).jugadores.map((j) => j.conectado)).toEqual([true, true, false, true])
+  // La revancha es con los que quedaron.
+  otra.anfitrion.volverALaSala()
+  await llegar()
+  expect(lobby(otra.jugadores[3]!)).toMatchObject({ yo: 2, enPartida: false, jugadores: [{}, { listo: false }, { listo: false }] })
+  expect(otra.jugadores[3]!.estado.partida).toBeNull()
+})
+
+test('una acción repetida se aplica una sola vez, y una fuera de orden se descarta', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  j.conexion.enviar(intento(7, TIRAR))
+  j.conexion.enviar(intento(7, TIRAR))
+  await llegar()
+  expect(j.estado.partida!.version).toBe(2)
+  expect(j.avisos).toEqual([]) // la repetida ni siquiera se contesta
+  j.conexion.enviar(intento(5, { tipo: 'terminar-turno' }))
+  await llegar()
+  expect(j.estado.partida!.version).toBe(2)
+})
+
+test('una vista repetida o vieja no pisa a la nueva', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  const vieja = j.recibido.findLast((t) => t.includes('"view"'))!
+  j.invitado.enviar(TIRAR)
+  await llegar()
+  const nueva = j.estado.partida
+  j.conexion.alRecibir(vieja)
+  j.conexion.alRecibir(j.recibido.findLast((t) => t.includes('"view"'))!)
+  expect(j.estado.partida).toEqual(nueva)
+})
+
+test('si la acción ya no vale porque la partida cambió en el medio, lo dice', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  const otro = sala.jugadores.find((x) => x !== j)!
+  j.invitado.enviar(TIRAR)
+  otro.invitado.enviar(TIRAR) // todavía mira la vista anterior
+  await llegar()
+  expect(otro.avisos).toEqual(['La partida cambió justo antes. Eso no se puede hacer en este momento.'])
+  expect(otro.estado.esperando).toBe(false)
+})
+
+test('nadie juega por otro ni manda dos cosas a la vez', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  const otro = sala.jugadores.find((x) => x !== j)!
+  expect(otro.invitado.enviar(TIRAR)).toBe(false)
+  await llegar()
+  expect(otro.avisos).toEqual(['No es tu turno.'])
+  expect(vista(j).dados).toBeNull()
+
+  expect(j.invitado.enviar(TIRAR)).toBe(true)
+  expect(j.estado.esperando).toBe(true)
+  expect(j.invitado.enviar(TIRAR)).toBe(false) // un doble toque
+  await llegar()
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.avisos).toEqual([])
+})
+
+test('lo que no se entiende se ignora: basura, campos raros, mensajes enormes y avalanchas', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = activo(sala.jugadores)
+  const { conexion } = j
+  const antes = j.estado.partida
+  const malos = [
+    '', 'null', '[]', '{', '{"tipo":"view"}', '{"tipo":"intent"}',
+    intento(1, { tipo: 'hacer-trampa' }),
+    intento(1, { tipo: 'constructor' }),
+    intento(1, { tipo: 'construir-camino', arista: '__proto__' }),
+    intento(1, { tipo: 'construir-camino', arista: -1 }),
+    intento(1, { tipo: 'ofrecer', doy: { madera: 1.5 }, pido: {} }),
+    intento(1, TIRAR).padEnd(3000, ' '),
+  ]
+  for (const m of malos) conexion.enviar(m)
+  await llegar()
+  expect(j.estado.partida).toBe(antes)
+
+  await vi.advanceTimersByTimeAsync(1000)
+  for (let i = 0; i < 100; i++) conexion.enviar('{}')
+  conexion.enviar(intento(1, TIRAR))
+  await llegar()
+  expect(j.estado.partida).toBe(antes)
+  await vi.advanceTimersByTimeAsync(1000)
+  conexion.enviar(intento(1, TIRAR))
+  await llegar()
+  expect(j.estado.partida!.version).toBe(2)
+})
+
+test('un invitado cortado vuelve a su asiento con todo lo que pasó, y nadie más puede ocuparlo', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const js = sala.jugadores
+  const j = activo(js)
+  const yo = vista(j).yo.id
+  j.conexion.cerrar()
+  await llegar()
+  expect(j.estado.cortada).toBe(SE_CORTO)
+  expect(j.invitado.enviar(TIRAR)).toBe(false)
+  expect(lobby(js[(yo + 1) % 4]!).jugadores[yo]!.conectado).toBe(false)
+  expect((await sala.sumar(lobby(j).jugadores[yo]!.nombre)).estado.cortada).toBe('Esa partida ya empezó.')
+
+  const [, ...antes] = [null, ...j.estado.partida!.registro]
+  await j.volver()
+  expect(j.estado).toMatchObject({ cortada: null, partida: { vista: { yo: { id: yo } }, registro: antes } })
+  expect(lobby(js[(yo + 1) % 4]!).jugadores[yo]!.conectado).toBe(true)
+  expect(j.invitado.enviar(TIRAR)).toBe(true)
+  await llegar()
+  expect(j.estado.partida!.version).toBe(2)
+  expect(j.recibido.join()).not.toContain(SEMILLA)
+})
+
+test('si se vuelve antes de que se note el corte, la conexión vieja no molesta', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const j = sala.jugadores[1]!
+  const vieja = j.conexion
+  await j.volver()
+  vieja.cerrar()
+  await llegar()
+  expect(j.estado.cortada).toBeNull()
+  expect(lobby(sala.jugadores[0]!).jugadores[1]!.conectado).toBe(true)
+})
+
+test('latido: el que deja de contestar pasa a desconectado, y el invitado nota si se fue el anfitrión', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  const [ana, beto, caro] = sala.jugadores as [Jugador, Jugador, Jugador]
+  await vi.advanceTimersByTimeAsync(10 * SILENCIO)
+  expect(lobby(ana).jugadores.every((x) => x.conectado)).toBe(true)
+
+  beto.conexion.enviar = () => {} // se le cortó la subida
+  caro.conexion.alRecibir = () => {} // y a Caro, la bajada
+  await vi.advanceTimersByTimeAsync(SILENCIO + 2 * LATIDO)
+  expect(lobby(ana).jugadores.map((x) => x.conectado)).toEqual([true, false, false, true])
+  expect([beto.estado.cortada, caro.estado.cortada]).toEqual([SE_CORTO, SE_CORTO])
+})
+
+test('despertar de una suspensión no corta a nadie', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  vi.setSystemTime(Date.now() + 10 * 60_000)
+  await vi.advanceTimersByTimeAsync(3 * LATIDO)
+  expect(sala.jugadores.map((j) => j.estado.cortada)).toEqual([null, null, null, null])
+})
+
+test('cerrar la sala avisa a todos', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO)
+  sala.anfitrion.cerrar()
+  await llegar()
+  expect(sala.jugadores.map((j) => j.estado.cortada)).toEqual(Array.from({ length: 4 }, () => SE_CERRO))
+})
+
+test('los alias llegan limpios y cortos', () => {
+  expect(limpiarAlias('  Ana \u202E\u200B  María \n')).toBe('Ana María')
+  expect(limpiarAlias('x'.repeat(50))).toHaveLength(12)
+})

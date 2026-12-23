@@ -6,7 +6,7 @@ import css from './paneles.module.css'
 
 interface Props {
   valor: Recursos
-  /** Máximo de cada recurso. */
+  /** Máximo de cada recurso. `Infinity` si no hay. */
   tope: Recursos
   /** Máximo entre todos. */
   total: number
@@ -25,11 +25,11 @@ export function Cantidades({ valor, tope, total, alCambiar }: Props) {
             data-recurso={r}
             data-vacia={tope[r] === 0}
             disabled={lleno || valor[r] >= tope[r]}
-            aria-label={`Sumar ${r}: ${valor[r]} de ${tope[r]}`}
+            aria-label={`Sumar ${r}: ${valor[r]}${tope[r] === Infinity ? '' : ` de ${tope[r]}`}`}
             onClick={() => alCambiar({ ...valor, [r]: valor[r] + 1 })}
           >
             <IconoRecurso de={r} size={30} />
-            <b>{valor[r]}/{tope[r]}</b>
+            <b>{valor[r]}{tope[r] !== Infinity && `/${tope[r]}`}</b>
             <span>{r}</span>
           </button>
           <button

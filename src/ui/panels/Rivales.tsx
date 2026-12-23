@@ -1,4 +1,5 @@
-import type { JugadorId, PlayerView } from '../../engine/index.ts'
+import type { JugadorId } from '../../engine/index.ts'
+import type { Mesa } from '../../store/mesa.ts'
 import { Icono, Insignia } from '../dibujos.tsx'
 import { cartas, puntosTexto } from '../textos.ts'
 import css from './paneles.module.css'
@@ -6,7 +7,7 @@ import css from './paneles.module.css'
 const numero = (n: number, que: string) => `${n} ${que}`
 
 /** Los demás jugadores, todos a la vista: primero quien tiene el turno y después en orden. Tocar abre el detalle. */
-export function Rivales({ vista, nombres, alTocar }: { vista: PlayerView; nombres: readonly string[]; alTocar(): void }) {
+export function Rivales({ mesa: { vista, nombres, enLinea }, alTocar }: { mesa: Mesa; alTocar(): void }) {
   const { jugadores, turno, premios, yo } = vista
   const n = jugadores.length
   const orden = jugadores.map((_, i): JugadorId => (turno.activo + i) % n).filter((i) => i !== yo.id)
@@ -23,12 +24,12 @@ export function Rivales({ vista, nombres, alTocar }: { vista: PlayerView; nombre
                   <span className={css.nombre}>{nombres[i]}</span>
                   <b aria-label={puntosTexto(j.puntos)}>{j.puntos}</b>
                 </span>
-                <span className={css.cuentas}>
+                {enLinea?.ausentes.includes(i) ? <span className={css.ausente}>Sin conexión</span> : <span className={css.cuentas}>
                   <span role="img" aria-label={cartas(j.cartas)}><Icono de="mano" size={16} />{j.cartas}</span>
                   <span role="img" aria-label={numero(j.desarrollo, 'de desarrollo')}><Icono de="desarrollo" size={16} />{j.desarrollo}</span>
                   <span role="img" aria-label={numero(j.caballeros, 'caballeros')} data-premio={premios.ejercito === i}><Icono de="caballero" size={16} />{j.caballeros}</span>
                   <span role="img" aria-label={`ruta de ${j.ruta}`} data-premio={premios.ruta === i}><Icono de="ruta" size={16} />{j.ruta}</span>
-                </span>
+                </span>}
               </button>
             </li>
           )

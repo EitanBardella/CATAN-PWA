@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { fijarSemilla, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, fijarSemilla, tocarSuelto } from './ayuda.ts'
 
 /** Ningún doble toque puede mostrar otra mano ni terminar un turno. */
 
@@ -13,7 +13,7 @@ const pase = (page: Page) => page.getByLabel('Cambio de jugador')
 /** Con esta semilla empieza el jugador 3 y saca 4. */
 async function abrir(page: Page) {
   await fijarSemilla(page, 1)
-  await page.goto('./')
+  await abrirLocal(page)
   await boton(page, 'Empezar partida').click()
   await expect(pase(page)).toBeVisible()
 }

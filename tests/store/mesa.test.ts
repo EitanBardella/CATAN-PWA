@@ -87,3 +87,45 @@ test('cada uno ve en el registro solo lo que puede saber, en partidas enteras', 
   }
   expect(Math.min(pases, descartes, robosAjenos)).toBeGreaterThan(0)
 })
+
+/** Llega a la fase de acción con el tablero inicial, donde todos tienen cartas. */
+function hastaAccion(): void {
+  empezar(4, 'inicial')
+  while (mesa().vista.fase.tipo !== 'accion') {
+    if (mesa().tapada) useMesa.getState().destapar()
+    if (mesa().pistas.descartar > 0) descartar()
+    else enviar(mesa().pistas.acciones.find((a) => a.tipo === 'tirar' || a.tipo === 'mover-ladron')!)
+  }
+}
+const rec = (r: Partial<Recursos>): Recursos => ({ madera: 0, ladrillo: 0, lana: 0, trigo: 0, mineral: 0, ...r })
+
+test('en un solo celular se cierra un trato hablado, y no si el otro no tiene las cartas', () => {
+  hastaAccion()
+  const { acordar } = useMesa.getState()
+  const { yo } = mesa().vista
+  const doy = RECURSOS.find((r) => yo.mano[r] > 0)!
+  const otros = [0, 1, 2, 3].filter((i) => i !== yo.id)
+  expect(acordar(otros[0]!)).toBe(false) // todavía no ofreció nada
+
+  // Nadie tiene tantas.
+  const pido = RECURSOS.find((r) => r !== doy)!
+  expect(enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [pido]: 15 }) })).toBe(true)
+  expect(mesa().vista.yo.id).toBe(yo.id) // no hay que pasar el celular
+  for (const con of otros) {
+    expect(acordar(con)).toBe(false)
+    expect(useMesa.getState().aviso).toBe(`${NOMBRES[con]} no puede: no tiene esas cartas.`)
+  }
+  expect(mesa().vista.yo.mano).toEqual(yo.mano)
+
+  const cerrado = RECURSOS.filter((r) => r !== doy).some((r) => {
+    enviar({ tipo: 'ofrecer', doy: rec({ [doy]: 1 }), pido: rec({ [r]: 1 }) })
+    const con = otros.find(acordar)
+    if (con === undefined) return false
+    expect(mesa().vista.yo.mano).toEqual({ ...yo.mano, [doy]: yo.mano[doy] - 1, [r]: yo.mano[r] + 1 })
+    expect(mesa().vista.eventos).toEqual([
+      { tipo: 'comercio', jugador: yo.id, con, entrega: rec({ [doy]: 1 }), recibe: rec({ [r]: 1 }) },
+    ])
+    return true
+  })
+  expect(cerrado).toBe(true)
+})

@@ -6,7 +6,7 @@ import paneles from '../panels/paneles.module.css'
 import { puntosTexto } from '../textos.ts'
 
 /** El tablero queda a la vista arriba. */
-export function Final({ mesa: { vista, nombres }, ganador }: { mesa: Mesa; ganador: JugadorId }) {
+export function Final({ mesa: { vista, nombres, enLinea }, ganador }: { mesa: Mesa; ganador: JugadorId }) {
   const revancha = useMesa((s) => s.revancha)
   const salir = useMesa((s) => s.salir)
   // El ganador va primero: otro puede tener más puntos fuera de su turno (VIC-2).
@@ -28,7 +28,11 @@ export function Final({ mesa: { vista, nombres }, ganador }: { mesa: Mesa; ganad
           </li>
         ))}
       </ol>
-      <button className={paneles.principal} onClick={revancha}>Jugar la revancha</button>
+      {enLinea && !enLinea.soyAnfitrion ? (
+        <p>Para la revancha, esperá a que {nombres[0]} vuelva a la sala.</p>
+      ) : (
+        <button className={paneles.principal} onClick={revancha}>{enLinea ? 'Volver a la sala para la revancha' : 'Jugar la revancha'}</button>
+      )}
       <button onClick={salir}>Volver al inicio</button>
     </section>
   )

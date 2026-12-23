@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 2 (juego local) terminada: partidas completas de 3, 4 y 6 jugadas desde la pantalla en un mismo celular. Falta que la prueben personas. Sigue la Fase 3 (online). No quedan dudas de reglas abiertas.
+**Estado:** Fase 3 (online) hecha: salas de 3 a 6 por PeerJS, comercio entre jugadores y puntos para ganar. Se jugaron partidas enteras con 4 y 6 navegadores en una misma PC, también con el PeerServer público. Para cerrarla falta su criterio: partidas de 4 y de 6 entre redes distintas. Sigue la Fase 4 (robustez). No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 
@@ -28,8 +28,12 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
   - Cada acción tiene `candidatas`, `validar` y `aplicar`. `legalActions` usa el mismo `validar` que `apply`: una regla se escribe una sola vez.
   - `apply` copia el estado en `borrador`. Un campo nuevo que se modifique en el lugar se agrega ahí.
   - Lo secreto de un evento va en `secreto`. A un jugador se le mandan los eventos de su vista, nunca los que devuelve `apply`.
-- `src/net/`: transporte, protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
-- `src/store/`: puente entre red e interfaz. `mesa.ts` guarda el estado completo y publica solo la vista y las acciones de quien tiene el celular.
+- `src/net/`: transporte (memoria y PeerJS), protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
+  - Un campo nuevo de `PlayerView`, `Action` o `Evento` se agrega también en `protocolo.ts`: si no, se pierde en el camino. Lo controla `tests/net/privacidad.ts`.
+  - Si cambian los mensajes o las reglas, se sube `VERSION`.
+  - Quien hospeda también juega a través de un `Invitado`, enlazado a su propio anfitrión: su pantalla solo recibe su vista.
+- `src/store/`: puente entre red e interfaz. `mesa.ts` tiene lo que ve la interfaz y la partida en un solo celular; `sala.ts`, la online. `mesa.enLinea` falta si se juega en un solo celular.
+  - Online, `enviar` devuelve si se mandó, no si se aceptó: el motivo de un rechazo llega después, como aviso.
 - `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones (`enviar`) y muestra el motivo que devuelve el motor si no se puede.
   - `board/geometria.ts` calcula posiciones y zoom, sin dibujar. `dibujos.tsx` tiene el arte y `textos.ts`, cómo se nombra cada cosa.
   - Tocar el tablero elige el lugar más cercano al dedo y un botón lo confirma: los vértices están a menos de 44 px.
@@ -58,7 +62,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm test` | Vitest, con las 10.000 partidas (unos 2 minutos con 12 núcleos). Corta: variable de entorno `PARTIDAS=100` |
 | `npm run build` | Genera `dist/` |
-| `npm run test:e2e` | Playwright sobre el build (correr `build` antes), con tres partidas enteras. `CAPTURAS=carpeta` guarda imágenes de cada pantalla |
+| `npm run test:e2e` | Playwright sobre el build (correr `build` antes), con cinco partidas enteras, dos de ellas online. `PEER_REAL=1` usa el PeerServer público y un navegador por jugador. `CAPTURAS=carpeta` guarda imágenes de cada pantalla |
 
 Antes de dar algo por terminado tienen que pasar los cinco últimos.
 

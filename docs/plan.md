@@ -138,12 +138,14 @@ flowchart LR
 | Mensaje | Sentido | Contenido |
 | --- | --- | --- |
 | `hello` | invitado → anfitrión | alias, token de jugador, versión del protocolo |
-| `welcome` / `reject` | anfitrión → invitado | asiento, o motivo (sala llena, versión vieja) |
-| `lobby` | anfitrión → todos | jugadores, colores, opciones, quién está listo |
+| `reject` | anfitrión → invitado | motivo (sala llena, partida empezada, otra versión) |
+| `lobby` | anfitrión → todos | asiento propio, jugadores, colores, opciones, quién está listo y quién conectado |
+| `ready` | invitado → anfitrión | color elegido, si está listo |
 | `intent` | invitado → anfitrión | `actionId`, `baseVersion`, acción |
-| `view` | anfitrión → cada uno | `version`, vista filtrada, eventos para animar |
+| `view` | anfitrión → cada uno | `version`, vista filtrada con sus eventos, acciones posibles, último `actionId` resuelto; al volver, también el registro |
 | `error` | anfitrión → invitado | `actionId`, motivo |
-| `emote`, `ping`, `pong`, `bye` | ambos | reacciones, latido, salida |
+| `ping`, `pong`, `bye` | ambos | latido, salida |
+| `emote` | ambos | reacciones (sin hacer: Fase 5) |
 
 Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errores de sincronizar diferencias. El anfitrión descarta `actionId` repetidos y rechaza intenciones con `baseVersion` vieja cuando la acción ya no es válida. Todo mensaje entrante se valida con un esquema.
 
@@ -158,7 +160,7 @@ Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errore
 
 Primero se prueba con los servidores por defecto de PeerJS. Para algo confiable, [Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/faq/) da 1.000 GB gratis por mes y luego cobra US$0,05/GB. Sus claves [deben quedar del lado servidor](https://developers.cloudflare.com/realtime/turn/generate-credentials/): un Cloudflare Worker mínimo entrega credenciales temporales.
 
-El transporte va detrás de una interfaz (`Transport`) con tres versiones: memoria (pruebas), `BroadcastChannel` (varias pestañas en desarrollo) y PeerJS. Si el P2P molesta, se puede mover el mismo motor a un Durable Object sin tocar la interfaz.
+El transporte va detrás de una interfaz (`Transporte`) con dos versiones: memoria (pruebas) y PeerJS. La de `BroadcastChannel` no hizo falta: con PeerJS se prueban varias pestañas. Si el P2P molesta, se puede mover el mismo motor a un Durable Object sin tocar la interfaz.
 
 ## Tecnologías y estructura del repo
 
@@ -312,8 +314,10 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 
 **Pendientes anotados al cerrar cada fase:**
 
-- Fase 3: elegir los puntos para ganar al crear la sala. Hoy el motor usa siempre 10.
-- Fase 3: comercio entre jugadores. El motor ya lo tiene; la pantalla de la Fase 2 solo comercia con el banco y los puertos.
+- Fase 3: falta su criterio, una partida de 4 y otra de 6 entre redes distintas, con personas. En una misma PC ya se jugaron con el PeerServer público.
+- Fase 4: **el TURN es indispensable.** Los que trae PeerJS (`eu-0` y `us-0.turn.peerjs.com`) no tenían dirección en el DNS el 23/12/2026: si dos redes no se dejan conectar directo, hoy no hay respaldo.
+- Fase 4: el token vive en la memoria de la página. Un corte se arregla con “Volver a conectarme”, pero recargar pierde el asiento, y si recarga el anfitrión se pierde la partida.
+- Fase 5: reacciones, temporizador de turno y aviso de turno (vibración, sonido y título de la pestaña).
 - Fase 5: lo que quedó de la prueba de la Fase 2 en celular (23/12/2026):
   - Monopolio y Abundancia: elegir el recurso sin contadores del tipo “0/24”.
   - Comerciar: confirmar con un mensaje que el cambio se hizo.

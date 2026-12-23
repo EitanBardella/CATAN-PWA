@@ -35,6 +35,8 @@ export interface GameConfig {
   escenario: 'inicial' | 'variable'
   /** Color de cada asiento. Si falta, los asigna el motor. */
   colores?: readonly Color[]
+  /** Si falta, los del escenario (VIC-4). */
+  puntosParaGanar?: number
 }
 
 /** `jugador: null` es un poblado del color ausente (D5). */

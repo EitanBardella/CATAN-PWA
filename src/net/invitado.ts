@@ -1,0 +1,134 @@
+// Lo que corre en el dispositivo de cada jugador. Quien hospeda también usa uno, enlazado a su propio anfitrión.
+import type { Action, ActionHints, Color, Evento, PlayerView } from '../engine/index.ts'
+import { leerDeAnfitrion, VERSION } from './protocolo.ts'
+import type { DeInvitado, Lobby, Rechazo } from './protocolo.ts'
+import { latir, SILENCIO } from './transporte.ts'
+import type { Conexion } from './transporte.ts'
+
+export interface EstadoInvitado {
+  lobby: Lobby | null
+  partida: { version: number; vista: PlayerView; pistas: ActionHints; registro: readonly Evento[] } | null
+  /** Mandó algo y todavía no le contestaron. */
+  esperando: boolean
+  /** Por qué no está conectado, o `null` si lo está. */
+  cortada: string | null
+}
+
+export interface Invitado {
+  /** Se presenta por esa conexión. Sirve también para volver: conserva el asiento. */
+  conectar(c: Conexion): void
+  /** Devuelve si se mandó y era de un tipo que se podía hacer. El motivo de un rechazo llega por `alAvisar`. */
+  enviar(accion: Action): boolean
+  preparar(que: { color?: Color; listo?: boolean }): void
+  salir(): void
+}
+
+const RECHAZO: Record<Rechazo, string> = {
+  llena: 'La sala está llena.',
+  empezada: 'Esa partida ya empezó.',
+  version: 'Quien creó la sala tiene otra versión de la app. Recarguen la página los dos y prueben de nuevo.',
+}
+export const SE_CORTO = 'Se cortó la conexión con quien creó la sala.'
+export const SE_CERRO = 'Quien creó la sala la cerró.'
+
+/** Identifica a este jugador ante el anfitrión. No se le muestra a nadie más. */
+const tokenNuevo = () => crypto.getRandomValues(new Uint32Array(4)).join('-').padEnd(16, '-')
+
+export function crearInvitado(alias: string, alCambiar: (e: EstadoInvitado) => void, alAvisar: (motivo: string) => void): Invitado {
+  const token = tokenNuevo()
+  let estado: EstadoInvitado = { lobby: null, partida: null, esperando: false, cortada: null }
+  let conexion: Conexion | null = null
+  let ultimaSenal = 0
+  let ultimaAccion = 0
+  let pararLatidos: (() => void) | undefined
+
+  const cambiar = (e: Partial<EstadoInvitado>) => {
+    estado = { ...estado, ...e }
+    alCambiar(estado)
+  }
+  const mandar = (m: DeInvitado) => conexion?.enviar(JSON.stringify(m))
+
+  function soltar(motivo: string): void {
+    const c = conexion
+    if (!c) return
+    conexion = null
+    pararLatidos?.()
+    c.cerrar()
+    cambiar({ cortada: motivo, esperando: false })
+  }
+
+  function recibir(texto: string): void {
+    const m = leerDeAnfitrion(texto)
+    if (!m) return
+    ultimaSenal = Date.now()
+    switch (m.tipo) {
+      case 'ping':
+        return mandar({ tipo: 'pong' })
+      case 'reject':
+        return soltar(RECHAZO[m.motivo])
+      case 'bye':
+        return soltar(SE_CERRO)
+      case 'lobby': {
+        const { tipo: _, ...lobby } = m
+        return cambiar({ lobby, ...(!lobby.enPartida && { partida: null, esperando: false }) })
+      }
+      case 'error':
+        if (m.actionId === ultimaAccion) cambiar({ esperando: false })
+        return alAvisar(m.motivo)
+      case 'view': {
+        const { version, vista, pistas, recibida } = m
+        const { partida } = estado
+        // Una vista repetida o vieja no pisa a la nueva. Al volver puede ser la misma, pero trae el registro.
+        if (partida && version <= partida.version && !m.registro) return
+        const registro = m.registro ?? [...(partida?.registro ?? []), ...vista.eventos]
+        return cambiar({ partida: { version, vista, pistas, registro }, esperando: recibida < ultimaAccion })
+      }
+    }
+  }
+
+  return {
+    conectar(c) {
+      conexion = c
+      ultimaSenal = Date.now()
+      c.alRecibir = (texto) => {
+        if (conexion === c) recibir(texto)
+      }
+      c.alCerrar = () => {
+        if (conexion === c) soltar(SE_CORTO)
+      }
+      pararLatidos?.()
+      pararLatidos = latir(
+        () => {
+          if (Date.now() - ultimaSenal > SILENCIO) soltar(SE_CORTO)
+        },
+        () => (ultimaSenal = Date.now()),
+      )
+      mandar({ tipo: 'hello', version: VERSION, alias, token })
+      cambiar({ cortada: null })
+    },
+
+    enviar(accion) {
+      const { partida, esperando } = estado
+      if (!partida || esperando || !conexion) return false
+      mandar({ tipo: 'intent', actionId: ++ultimaAccion, baseVersion: partida.version, accion })
+      cambiar({ esperando: true })
+      const { acciones, descartar, ofrecer } = partida.pistas
+      return (
+        (accion.tipo === 'descartar' && descartar > 0) ||
+        (accion.tipo === 'ofrecer' && ofrecer) ||
+        acciones.some((a) => a.tipo === accion.tipo)
+      )
+    },
+
+    preparar: (que) => mandar({ tipo: 'ready', ...que }),
+
+    salir() {
+      mandar({ tipo: 'bye' })
+      const c = conexion
+      conexion = null
+      pararLatidos?.()
+      // Un respiro para que el aviso llegue antes que el corte.
+      setTimeout(() => c?.cerrar(), 300)
+    },
+  }
+}

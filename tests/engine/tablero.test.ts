@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createGame, PRODUCE, RECURSOS } from '../../src/engine/index.ts'
+import { coloresElegibles, createGame, PRODUCE, RECURSOS } from '../../src/engine/index.ts'
 import type { Color, GameConfig, GameState, Material, Terreno } from '../../src/engine/index.ts'
 import { MATERIAL_5_6, MATERIAL_BASE } from '../../src/engine/constantes.ts'
 import { armarHexes, esquinasDe, espiral, ponerFichas, topologia } from '../../src/engine/tablero.ts'
@@ -204,6 +204,22 @@ test('D5: con 5 se sortea el color ausente y quedan sus poblados, sin caminos', 
     expect(s.jugadores.map((j) => total(j.mano))).toEqual([3, 3, 3, 3, 3])
   }
   expect(ausentes.size).toBe(6)
+})
+
+test('Colores: los elegibles son justo los que acepta la partida', () => {
+  for (const jugadores of [3, 4, 5, 6]) {
+    for (const escenario of ['inicial', 'variable'] as const) {
+      const elegibles = coloresElegibles({ jugadores, escenario })
+      const sorteo = jugadores === 5 && escenario === 'inicial'
+      expect(elegibles.length === 0).toBe(sorteo)
+      if (sorteo) continue
+      expect(elegibles.length).toBeGreaterThanOrEqual(jugadores)
+      for (let i = 0; i < elegibles.length; i++) {
+        const colores = [...elegibles.slice(i), ...elegibles.slice(0, i)].slice(0, jugadores)
+        expect(createGame({ jugadores, escenario, colores }, 'a').jugadores.map((j) => j.color)).toEqual(colores)
+      }
+    }
+  }
 })
 
 test('Colores: se respetan los pedidos y se rechazan los imposibles', () => {

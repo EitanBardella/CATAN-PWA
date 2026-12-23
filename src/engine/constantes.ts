@@ -33,6 +33,8 @@ export type Pieza = keyof typeof PIEZAS
 
 export const PUNTOS = { poblado: 1, ciudad: 2, carta: 1, ruta: 2, ejercito: 2 } as const
 export const PUNTOS_PARA_GANAR = 10
+/** Lo que se puede elegir al crear la partida (VIC-4). Más de 10 no: puede no haber lugar para llegar (D9). */
+export const PUNTOS_ELEGIBLES = [6, 8, PUNTOS_PARA_GANAR] as const
 export const RUTA_MINIMA = 5
 export const EJERCITO_MINIMO = 3
 export const LIMITE_MANO = 7

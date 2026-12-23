@@ -16,6 +16,7 @@ const SIN_LUGAR: Record<Pieza, string> = {
 export function porQueNo(que: keyof typeof COSTOS, vista: PlayerView, pistas: ActionHints): string | null {
   const tipo = que === 'desarrollo' ? 'comprar-carta' : (`construir-${que}` as const)
   if (pistas.acciones.some((a) => a.tipo === tipo)) return null
+  if (vista.turno.activo !== vista.yo.id) return 'Esperá a tu turno.'
   if (vista.fase.tipo === 'tirar') return 'Primero hay que tirar los dados.'
   if (que === 'desarrollo') {
     if (vista.mazo === 0) return 'No quedan cartas de desarrollo.'

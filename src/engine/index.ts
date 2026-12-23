@@ -4,7 +4,7 @@ import type { Azar } from './azar.ts'
 import { base } from './base.ts'
 import { cincoSeis } from './cinco-seis.ts'
 import { cantidad, cobrarVertice, fallo, jugador, medirRutas, sinRecursos } from './comun.ts'
-import { CARTAS, COLORES, PIEZAS, RECURSOS } from './constantes.ts'
+import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS } from './constantes.ts'
 import type { Carta, Color } from './constantes.ts'
 import { aristaEn, crearTablero, verticeEn } from './tablero.ts'
 import type {
@@ -36,19 +36,33 @@ const modulosDe = (s: GameState) => MODULOS.filter((m) => s.modulos.includes(m.i
 
 // --- Creación ---
 
-function elegirColores(config: GameConfig, { id, material }: Scenario, azar: Azar): Color[] {
+function escenarioDe({ jugadores: n, escenario: id }: GameConfig): Scenario {
+  const escenario = modulosPara(n).flatMap((m) => m.boards(n)).findLast((e) => e.id === id)
+  if (!escenario) throw new Error(`No hay tablero ${id} para ${n} jugadores`)
+  return escenario
+}
+
+/** Los que tienen piezas puestas en el tablero inicial. */
+const coloresConSalida = (n: number, { material }: Scenario): Color[] =>
+  COLORES.filter((c) => material.salidas[c] && !(n === 3 && c === 'blanco')) // B25
+
+/** Los que se pueden pedir en `config.colores`. Vacío si se sortean: con 5 en el tablero inicial falta uno al azar. */
+export function coloresElegibles(config: GameConfig): readonly Color[] {
+  if (config.escenario === 'variable') return COLORES
+  return config.jugadores === 5 ? [] : coloresConSalida(config.jugadores, escenarioDe(config))
+}
+
+function elegirColores(config: GameConfig, escenario: Scenario, azar: Azar): Color[] {
   const { jugadores: n, colores } = config
-  let posibles = COLORES.filter((c) => material.salidas[c])
-  if (n === 3) posibles = posibles.filter((c) => c !== 'blanco') // B25
   if (colores) {
-    // Con 5 en el tablero inicial, el color ausente se sortea.
-    if (id === 'inicial' && n === 5) throw new Error('Con 5 jugadores y tablero inicial, los colores se sortean')
-    const permitidos: readonly Color[] = id === 'inicial' ? posibles : COLORES
+    const permitidos = coloresElegibles(config)
+    if (permitidos.length === 0) throw new Error('Con 5 jugadores y tablero inicial, los colores se sortean')
     if (colores.length !== n || new Set(colores).size !== n || !colores.every((c) => permitidos.includes(c))) {
       throw new Error(`Colores inválidos: ${colores.join(', ')}`)
     }
     return [...colores]
   }
+  const posibles = coloresConSalida(n, escenario)
   if (n === 5) posibles.splice(entero(azar, posibles.length), 1)
   return posibles
 }
@@ -69,9 +83,10 @@ const sinCartas = (): Record<Carta, number> => ({ caballero: 0, punto: 0, camino
 export function createGame(config: GameConfig, semilla: string): GameState {
   const { jugadores: n } = config
   const modulos = modulosPara(n)
-  const escenario = modulos.flatMap((m) => m.boards(n)).findLast((e) => e.id === config.escenario)
-  if (!escenario) throw new Error(`No hay tablero ${config.escenario} para ${n} jugadores`)
+  const escenario = escenarioDe(config)
   const { material } = escenario
+  const { puntosParaGanar = escenario.puntosParaGanar } = config
+  if (!PUNTOS_ELEGIBLES.some((p) => p === puntosParaGanar)) throw new Error(`No se puede jugar a ${puntosParaGanar} puntos`)
   const variable = escenario.id === 'variable'
 
   const azar = crearAzar(semilla)
@@ -106,7 +121,7 @@ export function createGame(config: GameConfig, semilla: string): GameState {
     banco,
     mazo,
     premios: { ruta: null, ejercito: null },
-    puntosParaGanar: escenario.puntosParaGanar,
+    puntosParaGanar,
     tiradaInicial: tiradas,
     dados: null,
     turno: { numero: 0, de: inicial, activo: inicial, cartaJugada: false },

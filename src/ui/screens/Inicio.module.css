@@ -21,11 +21,6 @@
   gap: 20px;
 }
 
-.bajada {
-  font-size: 1.0625rem;
-  line-height: 1.4;
-}
-
 .inicio legend {
   padding: 0;
   margin-bottom: 8px;
@@ -34,7 +29,8 @@
 
 .cantidades {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
 }
 
@@ -66,7 +62,12 @@
   box-shadow: inset 0 0 0 3px var(--laton);
 }
 
-.inicio label:has(:focus-visible) {
+.inicio label:has(:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inicio label:has([type='radio']:focus-visible) {
   outline: 3px solid var(--laton);
   outline-offset: 2px;
 }
@@ -78,7 +79,9 @@
   gap: 8px;
 }
 
-.nombres input {
+.nombres input,
+.alias input,
+.codigo input {
   box-sizing: border-box;
   width: 100%;
   height: 48px;
@@ -91,7 +94,7 @@
   font-size: 1rem;
 }
 
-.nombres input::placeholder {
+.inicio input::placeholder {
   color: #d3bfa4;
 }
 
@@ -114,4 +117,75 @@
   font-size: 0.8125rem;
   line-height: 1.4;
   color: #d3bfa4;
+}
+
+.alias {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.codigo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, auto);
+  gap: 8px;
+}
+
+.enlace {
+  display: grid;
+  gap: 8px;
+}
+
+.enlace p {
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 0.875rem;
+}
+
+.inicio h2 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.asientos {
+  display: grid;
+  gap: 6px;
+}
+
+.asientos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 2px 12px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.asientos [data-libre] {
+  background: none;
+  border: 2px dashed #8a6448;
+  min-height: 36px;
+  color: #d3bfa4;
+}
+
+.colores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.colores button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+
+.colores [aria-pressed='true'] {
+  background: var(--papel);
+  box-shadow: inset 0 0 0 3px var(--laton);
+}
+
+.colores [aria-disabled='true'] {
+  opacity: 0.35;
 }

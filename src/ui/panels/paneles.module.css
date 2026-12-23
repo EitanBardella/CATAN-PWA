@@ -535,3 +535,50 @@ button.carta:disabled {
     min-height: 28px;
   }
 }
+
+/* --- Comercio entre jugadores --- */
+
+.pestañas,
+.dos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+.pestañas [aria-pressed='true'] {
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 3px var(--laton);
+}
+
+.oferta {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.3);
+}
+
+.respuesta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.respuesta button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.ausente {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--laton);
+}
+
+.salir .ancho {
+  grid-column: 1 / -1;
+}

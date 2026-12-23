@@ -1,11 +1,35 @@
 import { useState } from 'react'
 import { RECURSOS, tasa } from '../../engine/index.ts'
-import type { PlayerView, Recurso } from '../../engine/index.ts'
+import type { Oferta, PlayerView, Recurso, Recursos } from '../../engine/index.ts'
+import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { IconoRecurso } from '../dibujos.tsx'
-import { contar } from '../textos.ts'
+import { cantidadDe } from '../cuentas.ts'
+import { IconoRecurso, Insignia } from '../dibujos.tsx'
+import { contar, listar } from '../textos.ts'
+import { Cantidades } from './Cantidades.tsx'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
+
+type ConQuien = 'jugadores' | 'banco'
+
+export function Comerciar({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
+  const { vista, pistas } = mesa
+  const [con, setCon] = useState<ConQuien>(pistas.ofrecer || vista.ofertas.length > 0 ? 'jugadores' : 'banco')
+  const pestaña = (cual: ConQuien, nombre: string) => (
+    <button aria-pressed={con === cual} onClick={() => setCon(cual)}>{nombre}</button>
+  )
+  return (
+    <Hoja titulo="Comerciar" alCerrar={alCerrar}>
+      <div className={css.pestañas}>
+        {pestaña('jugadores', 'Con jugadores')}
+        {pestaña('banco', 'Banco y puertos')}
+      </div>
+      {con === 'banco' ? <ConBanco vista={vista} /> : <ConJugadores mesa={mesa} alCerrar={alCerrar} />}
+    </Hoja>
+  )
+}
+
+// --- Banco y puertos ---
 
 interface PropsFila {
   nombre: string
@@ -43,8 +67,8 @@ function Fila({ nombre, elegido, elegir, tasa: pide, hay, sirve }: PropsFila) {
   )
 }
 
-/** Banco y puertos, con la mejor tasa ya aplicada. */
-export function Comerciar({ vista, alCerrar }: { vista: PlayerView; alCerrar(): void }) {
+/** Con la mejor tasa ya aplicada. */
+function ConBanco({ vista }: { vista: PlayerView }) {
   const enviar = useMesa((s) => s.enviar)
   const avisar = useMesa((s) => s.avisar)
   const [doy, setDoy] = useState<Recurso | null>(null)
@@ -53,7 +77,7 @@ export function Comerciar({ vista, alCerrar }: { vista: PlayerView; alCerrar(): 
   const pide = (r: Recurso) => tasa(vista, id, r)
 
   return (
-    <Hoja titulo="Comerciar con el banco" alCerrar={alCerrar}>
+    <>
       <Fila nombre="Doy" elegido={doy} elegir={setDoy} tasa={pide} hay={(r) => `tenés ${mano[r]}`} sirve={(r) => mano[r] >= pide(r)} />
       <Fila
         nombre="Recibo"
@@ -71,6 +95,144 @@ export function Comerciar({ vista, alCerrar }: { vista: PlayerView; alCerrar(): 
       >
         {doy && pido ? `Cambiar ${contar(pide(doy), doy)} por 1 ${pido}` : 'Cambiar'}
       </button>
-    </Hoja>
+    </>
+  )
+}
+
+// --- Entre jugadores ---
+
+const NADA: Recursos = { madera: 0, ladrillo: 0, lana: 0, trigo: 0, mineral: 0 }
+const porRecurso = (f: (r: Recurso) => number) => Object.fromEntries(RECURSOS.map((r) => [r, f(r)])) as Recursos
+
+function ConJugadores({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
+  const { vista, pistas, nombres, enLinea } = mesa
+  const { ofertas, turno, fase, jugadores, yo } = vista
+  const enviar = useMesa((s) => s.enviar)
+  const acordar = useMesa((s) => s.acordar)
+  const [doy, setDoy] = useState(NADA)
+  const [pido, setPido] = useState(NADA)
+
+  const miTurno = turno.activo === yo.id
+  const activo = nombres[turno.activo]
+  const mia = ofertas.find((o) => o.de === yo.id)
+  // Solo se comercia con quien está en su turno (COM-1): entre los demás no se ven.
+  const ajenas = ofertas.filter((o) => o.de !== yo.id && (miTurno || o.de === turno.activo))
+  const cerrar = (oferta: number, con: number) => {
+    if (enviar({ tipo: 'cerrar-trato', oferta, con })) alCerrar()
+  }
+  const sePuedeCerrar = (oferta: number, con: number) =>
+    pistas.acciones.some((a) => a.tipo === 'cerrar-trato' && a.oferta === oferta && a.con === con)
+
+  if (fase.tipo !== 'accion') {
+    return (
+      <p>
+        {fase.tipo === 'accion-emparejada'
+          ? 'En la segunda parte del turno no se comercia con otros jugadores.'
+          : `Se puede comerciar después de que ${miTurno ? 'tires' : `${activo} tire`} los dados.`}
+      </p>
+    )
+  }
+
+  const ajena = (o: Oferta) => {
+    const respuesta = o.respuestas[yo.id]
+    const responder = (acepta: boolean) => enviar({ tipo: 'responder-oferta', oferta: o.id, acepta })
+    const puede = pistas.acciones.some((a) => a.tipo === 'responder-oferta' && a.oferta === o.id && a.acepta)
+    return (
+      <li key={o.id} className={css.oferta} aria-label={`Oferta de ${nombres[o.de]}`}>
+        <p className={css.quien}>
+          <Insignia color={jugadores[o.de]!.color} />
+          <span><b>{nombres[o.de]}</b> te da {listar(o.doy)} y pide {listar(o.pido)}.</span>
+        </p>
+        {miTurno ? (
+          <button className={css.principal} aria-disabled={!sePuedeCerrar(o.id, o.de)} onClick={() => cerrar(o.id, o.de)}>
+            Cambiar con {nombres[o.de]}
+          </button>
+        ) : (
+          <>
+            {respuesta === true && <p>Aceptaste. {activo} elige con quién cambia.</p>}
+            {respuesta === false && <p>Dijiste que no.</p>}
+            <div className={css.dos}>
+              {respuesta !== false && <button onClick={() => responder(false)}>{respuesta ? 'Me arrepentí' : 'No, gracias'}</button>}
+              {respuesta !== true && (
+                <button className={css.principal} aria-disabled={!puede} onClick={() => responder(true)}>Aceptar</button>
+              )}
+            </div>
+          </>
+        )}
+      </li>
+    )
+  }
+
+  const propia = (o: Oferta) => (
+    <section className={css.oferta} aria-label="Tu oferta">
+      <p><b>Tu oferta:</b> das {listar(o.doy)} por {listar(o.pido)}.</p>
+      {!miTurno && <p>Falta que {activo} la acepte.</p>}
+      {miTurno && !enLinea && <p>Preguntá en voz alta y tocá con quién cerrás.</p>}
+      {miTurno && (
+        <ul className={css.opciones}>
+          {jugadores.map((j, i) => {
+            if (i === yo.id) return null
+            const acepto = o.respuestas[i]
+            return (
+              <li key={j.color} className={css.respuesta}>
+                <Insignia color={j.color} />
+                {!enLinea || acepto ? (
+                  <button
+                    className={css.principal}
+                    aria-disabled={enLinea && !sePuedeCerrar(o.id, i)}
+                    onClick={() => {
+                      if (enLinea) cerrar(o.id, i)
+                      else if (acordar(i)) alCerrar()
+                    }}
+                  >
+                    Cambiar con {nombres[i]}
+                  </button>
+                ) : (
+                  <span>
+                    {nombres[i]}: {enLinea.ausentes.includes(i) ? 'sin conexión' : acepto === false ? 'no quiere' : 'está pensando…'}
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <button onClick={() => enviar({ tipo: 'retirar-oferta' })}>Retirar la oferta</button>
+    </section>
+  )
+
+  const falta = cantidadDe(doy) === 0 || cantidadDe(pido) === 0
+  return (
+    <>
+      {ajenas.length > 0 && <ul className={css.opciones}>{ajenas.map(ajena)}</ul>}
+      {mia && propia(mia)}
+      {!mia && !pistas.ofrecer && <p>No tenés cartas para ofrecer.</p>}
+      {!mia && pistas.ofrecer && (
+        <>
+          {!miTurno && ajenas.length > 0 && <h3>O proponé otra cosa</h3>}
+          {/* Un recurso no puede estar en los dos lados (COM-4). */}
+          <fieldset className={css.fila}>
+            <legend>Doy</legend>
+            <Cantidades valor={doy} tope={porRecurso((r) => (pido[r] > 0 ? 0 : yo.mano[r]))} total={Infinity} alCambiar={setDoy} />
+          </fieldset>
+          <fieldset className={css.fila}>
+            <legend>Pido</legend>
+            <Cantidades valor={pido} tope={porRecurso((r) => (doy[r] > 0 ? 0 : Infinity))} total={Infinity} alCambiar={setPido} />
+          </fieldset>
+          <button
+            className={css.principal}
+            aria-disabled={falta}
+            onClick={() => {
+              if (falta) return useMesa.getState().avisar('Elegí qué das y qué pedís: los dos tienen que entregar algo.')
+              if (!enviar({ tipo: 'ofrecer', doy, pido })) return
+              setDoy(NADA)
+              setPido(NADA)
+            }}
+          >
+            {miTurno ? 'Ofrecer a todos' : `Proponerle a ${activo}`}
+          </button>
+        </>
+      )}
+    </>
   )
 }
