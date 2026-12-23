@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 0 (base). Sigue la Fase 1 (motor), cuando la página esté publicada. No quedan dudas de reglas abiertas.
+**Estado:** Fase 0 (base) terminada: página publicada y CI en verde. Sigue la Fase 1 (motor). No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 
@@ -12,6 +12,14 @@ PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan
 - Un bug se reproduce primero con una prueba (semilla + lista de acciones).
 - Al cerrar una fase se actualizan este archivo y el estado de arriba.
 - Las dependencias se instalan en la fase que las usa, con versión exacta.
+
+## Ponytail
+
+El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail) (en `.claude/settings.json`): la solución más chica que resuelva todo el pedido.
+
+- Al terminar cada prompt, además de lo que se hizo, la respuesta cierra con un apartado **“Con ponytail”**: qué se consiguió al aplicarlo (qué se reutilizó, qué código o dependencia se evitó, qué se simplificó o borró) y qué se omitió.
+- Solo hechos comprobables. No se inventan porcentajes ni líneas o tokens “ahorrados”: no hay versión sin ponytail para comparar. Si no aportó nada, se dice.
+- Si choca con este archivo o con `docs/reglas.md`, mandan estos. En particular, no recorta las pruebas del motor ni los casos de reglas.
 
 ## Arquitectura
 
