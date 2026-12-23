@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 0 (base). Sigue la Fase 1 (motor), cuando la página esté publicada y se resuelva la duda D5 de `docs/reglas.md`.
+**Estado:** Fase 0 (base). Sigue la Fase 1 (motor), cuando la página esté publicada. No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 

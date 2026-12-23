@@ -15,7 +15,7 @@ Cada regla tiene un código (`PROD-3`) para citarla en las pruebas.
 | X20 | [CATAN 5-6, 2020](https://www.catan.com/sites/default/files/2021-08/catan_5-6_basegame_rules.pdf) | Solo la secuencia de fichas. Su fase especial de construcción quedó reemplazada |
 | FAQ | [Preguntas frecuentes oficiales](https://www.catan.com/faq/catan) | Casos raros. Las respuestas sobre la fase especial de construcción están viejas |
 
-Lo marcado **[D1]**, **[D2]**… no lo resuelve ningún documento o admite más de una opción: ver [Decisiones propias](#decisiones-propias) y [Duda pendiente](#duda-pendiente).
+Lo marcado **[D1]**, **[D2]**… no lo resuelve ningún documento o admite más de una opción: ver [Decisiones propias](#decisiones-propias).
 
 ## Componentes
 
@@ -115,7 +115,7 @@ Fuente: X25, pág. 2.
 | Azul | 4.4 / 4.5 / 5.4 (4.4-4.5) | 4.6 / 5.5 / costa (4.6-5.5) | mineral, lana, ladrillo |
 | Violeta | 5.3 / 5.4 / 6.3 (5.4-6.3) | 6.4 / 7.3 / costa (6.4-7.3) | lana, ladrillo, madera |
 
-Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el tablero, sin caminos. **[D5, pendiente]**
+Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el tablero, sin caminos: ocupan lugar, aplican la regla de distancia y cortan rutas, pero no cobran ni se les roba. **[D5]**
 
 ### Tablero variable
 
@@ -232,9 +232,6 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | D2 | Ladrón inicial con dos desiertos | X22: en cualquiera. No dice quién elige | En uno al azar |
 | D3 | Jugador inicial | Tirada más alta; no trata empates | Sorteo con la semilla, mostrado como tirada |
 | D4 | Paquetes mixtos con un recurso repetido (1 mineral + 1 madera por 1 mineral) | Prohíben cambiar iguales; no tratan paquetes mixtos | Prohibido: ningún recurso en los dos lados |
+| D5 | Tablero fijo con 5: poblados del color ausente | X25 manda dejarlos, sin caminos; X22 explica que mantiene parejo el armado. No detallan su efecto | Se dejan, como dice el reglamento. Ocupan lugar, aplican distancia y cortan rutas; no cobran ni se les roba |
 | D6 | Construcción de caminos cuando solo se puede colocar 1 | No lo tratan | Se coloca 1 y el otro se pierde. Si no se puede colocar ninguno, la carta no se puede jugar |
 | D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Si el banco está vacío, la carta no se puede jugar |
-
-## Duda pendiente
-
-**D5. Tablero fijo con 5 jugadores: ¿se colocan los poblados del color ausente?** El reglamento **exige dejarlos**: X25 (pág. 2) manda poner sus dos poblados sin caminos, y X22 (pág. 5) explica que es para que el armado inicial siga siendo parejo. La preferencia es no colocar nada de ese color, lo que sería una regla de la casa. Falta confirmarlo; hasta entonces figura la regla oficial. Solo afecta al tablero fijo con 5.
