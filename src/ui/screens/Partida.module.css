@@ -96,7 +96,12 @@ p.renglon {
 
 .botones button {
   flex: 1 1 0;
+  min-width: min-content;
   min-height: 54px;
+}
+
+.botones button:not(:only-child) {
+  padding: 4px;
 }
 
 .conIcono {

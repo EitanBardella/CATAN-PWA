@@ -15,10 +15,11 @@ const lugares = (page: Page) => page.locator('[data-lugar]')
 const tablero = async (page: Page) => (await page.getByRole('group', { name: 'Tablero' }).boundingBox())!
 const NOMBRES = ['Maximiliano', 'Bernardita', 'Caro', 'Dani', 'Euge', 'Fede']
 
-async function abrir(page: Page, jugadores: number, semilla: number) {
+async function abrir(page: Page, jugadores: number, semilla: number, letraAncha = false) {
   await fijarSemilla(page, semilla)
   await tocarSinEsperar(page)
   await page.goto('./')
+  if (letraAncha) await page.addStyleTag({ content: "body, button { font-family: 'DejaVu Sans', Verdana !important }" })
   await page.getByText(String(jugadores), { exact: true }).click()
   for (let i = 0; i < jugadores; i++) await page.getByLabel(`Nombre del jugador ${i + 1}`).fill(NOMBRES[i]!)
   await page.getByText('Al azar', { exact: true }).click()
@@ -66,13 +67,16 @@ const TAMAÑOS = [
   { nombre: 'apaisado-chico', width: 640, height: 360, minimo: 230 },
   { nombre: '360x640', width: 360, height: 640, minimo: 260 },
   { nombre: 'pixel7', width: 412, height: 839, minimo: 390 },
+  // Cada celular trae su tipografía: con una más ancha, los botones tampoco se cortan.
+  { nombre: 'apaisado-letra-ancha', width: 863, height: 360, minimo: 300, letraAncha: true },
+  { nombre: '360x640-letra-ancha', width: 360, height: 640, minimo: 240, letraAncha: true },
 ]
 
-for (const { nombre, width, height, minimo } of TAMAÑOS) {
+for (const { nombre, width, height, minimo, letraAncha } of TAMAÑOS) {
   for (const jugadores of [4, 5, 6]) {
     test(`${nombre} con ${jugadores}: el tablero se ve grande y entra todo`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await abrir(page, jugadores, 5)
+      await abrir(page, jugadores, 5, letraAncha)
       await foto(page, `${nombre}-${jugadores}-empieza`)
       await boton(page, /^Soy /).click()
       await elegir(page, 2)
