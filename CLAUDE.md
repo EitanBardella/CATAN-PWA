@@ -2,7 +2,7 @@
 
 PWA para partidas privadas de 3 a 6 amigos, P2P y sin servidor de juego. El plan está en `docs/plan.md`, las reglas del juego en `docs/reglas.md` y los prompts de cada fase en `docs/prompts.md`.
 
-**Estado:** Fase 0 (base) terminada: página publicada y CI en verde. Sigue la Fase 1 (motor). No quedan dudas de reglas abiertas.
+**Estado:** Fase 1 (motor) terminada: reglas de 3 a 6 jugadores y 10.000 partidas al azar sin errores. Sigue la Fase 2 (juego local). No quedan dudas de reglas abiertas.
 
 ## Cómo se trabaja
 
@@ -24,6 +24,10 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 ## Arquitectura
 
 - `src/engine/`: funciones puras. No importa nada del resto ni paquetes externos. Sin reloj, red, DOM ni `Math.random`: el azar sale del generador con semilla guardado en el estado. Lo controlan `.oxlintrc.json` y `tsconfig.engine.json`; no se desactivan esas reglas.
+  - `index.ts` es la única entrada (`createGame`, `apply`, `viewFor`, `legalActions`). `base.ts` y `cinco-seis.ts` son módulos (`RuleModule` en `tipos.ts`); el posterior reemplaza acciones y fases del anterior.
+  - Cada acción tiene `candidatas`, `validar` y `aplicar`. `legalActions` usa el mismo `validar` que `apply`: una regla se escribe una sola vez.
+  - `apply` copia el estado en `borrador`. Un campo nuevo que se modifique en el lugar se agrega ahí.
+  - Lo secreto de un evento va en `secreto`. A un jugador se le mandan los eventos de su vista, nunca los que devuelve `apply`.
 - `src/net/`: transporte, protocolo, anfitrión e invitado. Todo mensaje entrante se valida.
 - `src/store/`: puente entre red e interfaz.
 - `src/ui/`: React. Nunca modifica el estado del juego, solo envía intenciones.
@@ -48,7 +52,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
 | `npm run dev` | Desarrollo |
 | `npm run typecheck` | Tipos (motor aparte, sin DOM) |
 | `npm run lint` | oxlint; las advertencias también fallan |
-| `npm test` | Vitest |
+| `npm test` | Vitest, con las 10.000 partidas (unos 2 minutos con 12 núcleos). Corta: variable de entorno `PARTIDAS=100` |
 | `npm run build` | Genera `dist/` |
 | `npm run test:e2e` | Playwright sobre el build (correr `build` antes) |
 

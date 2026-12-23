@@ -173,7 +173,7 @@ Todo es gratuito y el resultado es un sitio estático en GitHub Pages. GridLab e
 | Red | [PeerJS](https://www.npmjs.com/package/peerjs) | 1.5.5 |
 | Validación de mensajes | [Zod](https://www.npmjs.com/package/zod) | 4.6.7 |
 | PWA | [vite-plugin-pwa](https://www.npmjs.com/package/vite-plugin-pwa) | 2.0.0 |
-| Pruebas unitarias | [Vitest](https://www.npmjs.com/package/vitest) + fast-check | 5.1.2 |
+| Pruebas unitarias | [Vitest](https://www.npmjs.com/package/vitest) | 5.1.2 |
 | Pruebas de punta a punta | [Playwright](https://www.npmjs.com/package/@playwright/test) | 1.66.1 |
 | Estilos | CSS Modules y variables CSS | sin librería |
 | Animaciones | CSS y Web Animations API | sin librería |
@@ -309,6 +309,11 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 | 7. Ciudades y Caballeros | Módulo y capítulo del manual | Partida completa a 13 puntos |
 | 8. Mercaderes y Bárbaros | Módulo, escenarios y capítulo | Cada escenario se juega entero |
 | 9. Exploradores y Piratas | Módulo, escenarios y capítulo | Cada escenario se juega entero |
+
+**Pendientes anotados al cerrar la Fase 1:**
+
+- Fase 3: elegir los puntos para ganar al crear la sala. Hoy el motor usa siempre 10.
+- Fase 5: las estadísticas de la pantalla final (desglose de puntos, histograma de dados y recursos producidos por jugador).
 
 **Más adelante, a elección:** vista isométrica, combinaciones de expansiones, bots para reemplazar ausentes, traspaso de anfitrión y estadísticas históricas.
 

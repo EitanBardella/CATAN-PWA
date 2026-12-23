@@ -11,5 +11,8 @@ export default defineConfig({
       transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME),
     },
   ],
-  test: { include: ['tests/**/*.test.{ts,tsx}'] },
+  test: {
+    include: ['tests/**/*.test.{ts,tsx}'],
+    disableConsoleIntercept: true, // que se vea el resumen de las partidas simuladas
+  },
 })

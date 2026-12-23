@@ -10,6 +10,7 @@
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
   },
   "overrides": [
+    { "files": ["tests/**"], "rules": { "unicorn/consistent-function-scoping": "off" } },
     {
       "files": ["src/engine/**"],
       "rules": {
