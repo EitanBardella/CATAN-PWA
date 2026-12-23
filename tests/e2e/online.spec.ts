@@ -19,10 +19,11 @@ interface Config {
   tablero: 'Inicial' | 'Al azar'
   puntos: number
   semilla: number
+  sorteados?: boolean
 }
 
 /** Uno crea la sala, los demás entran por el enlace, y empiezan. */
-async function empezarOnline(playwright: Playwright, browser: Browser, { jugadores, tablero, puntos, semilla }: Config) {
+async function empezarOnline(playwright: Playwright, browser: Browser, { jugadores, tablero, puntos, semilla, sorteados }: Config) {
   const { paginas, cerrar } = await abrirNavegadores(playwright, browser, jugadores)
   const [ana, ...invitados] = paginas as [Page, ...Page[]]
   const errores: string[] = []
@@ -40,6 +41,7 @@ async function empezarOnline(playwright: Playwright, browser: Browser, { jugador
   const enlace = await ana.getByText(/#sala=/).innerText()
   await elegirCuantos(ana, jugadores)
   await ana.getByText(tablero, { exact: true }).click()
+  if (sorteados) await ana.getByText('Sorteados', { exact: true }).click()
   await ana.getByRole('group', { name: 'Puntos para ganar' }).getByText(String(puntos), { exact: true }).click()
 
   for (const [i, p] of invitados.entries()) {
@@ -49,6 +51,7 @@ async function empezarOnline(playwright: Playwright, browser: Browser, { jugador
     await expect(p.getByRole('heading', { name: /^Sala / })).toBeVisible({ timeout: 30_000 })
     await boton(p, 'Estoy listo').click()
   }
+  if (sorteados) await expect(invitados[0]!.getByText(/^Juegan/)).toContainText('números sorteados')
   await expect(ana.getByText('✓ Listo')).toHaveCount(jugadores - 1)
   await foto(ana, `online-${jugadores}-sala-anfitrion`)
   await foto(invitados[0]!, `online-${jugadores}-sala-invitado`)
@@ -59,7 +62,7 @@ async function empezarOnline(playwright: Playwright, browser: Browser, { jugador
 
 for (const config of [
   { jugadores: 4, tablero: 'Inicial', puntos: 10, semilla: 3 },
-  { jugadores: 6, tablero: 'Al azar', puntos: 10, semilla: 6 },
+  { jugadores: 6, tablero: 'Al azar', puntos: 10, semilla: 6, sorteados: true },
 ] as const) {
   test(`partida online completa con ${config.jugadores} navegadores`, async ({ playwright, browser }) => {
     test.setTimeout(480_000)

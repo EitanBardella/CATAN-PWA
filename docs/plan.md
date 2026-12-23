@@ -221,7 +221,7 @@ Boceto de la partida en celular, de arriba hacia abajo:
 ### Pantallas
 
 1. **Inicio:** alias, crear sala, unirse con código, continuar partida, cómo jugar.
-2. **Sala:** enlace para compartir, asientos, color, opciones (tablero aleatorio o inicial, puntos para ganar, temporizador), botón Empezar.
+2. **Sala:** enlace para compartir, asientos, color, opciones (tablero aleatorio o inicial, números en espiral o sorteados, puntos para ganar, temporizador), botón Empezar.
 3. **Partida:** la del boceto, con hojas deslizables para construir, comerciar, cartas y registro.
 4. **Final:** ganador, desglose de puntos, histograma de dados, recursos producidos por jugador, revancha.
 

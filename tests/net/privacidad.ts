@@ -44,7 +44,7 @@ function elegir({ estado }: Jugador, azar: ReturnType<typeof crearAzar>): Action
 export function jugarEnRed(jugadores: number, escenario: 'inicial' | 'variable'): void {
   test(`partida online de ${jugadores} (${escenario}): a cada uno le llega su vista y nada más`, { timeout: 120_000 }, async () => {
     const sala = abrirSala()
-    await sala.completar({ jugadores, escenario, puntosParaGanar: 10 })
+    await sala.completar({ jugadores, escenario, puntosParaGanar: 10, ...(escenario === 'variable' && { numeros: 'sorteados' }) })
     const js = sala.jugadores
     const azar = crearAzar(`red-${jugadores}-${escenario}`)
 

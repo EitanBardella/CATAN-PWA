@@ -126,6 +126,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 - **TAB-3.** Con ese método un 6 y un 8 (o dos iguales de ellos) nunca quedan vecinos. Se comprobó por enumeración: las 114 combinaciones de esquina y desierto del base y las 2.610 de 5-6. La Fase 1 lo incluye como prueba.
 - **TAB-4.** Los puertos conservan sus posiciones y se sortean los tipos. **[D1]**
 - **TAB-5.** El ladrón empieza en el desierto. Con dos desiertos, en uno al azar. **[D2]**
+- **TAB-6 (regla de la casa).** Al crear la partida se puede elegir que las fichas se sorteen en vez de ir en espiral. Son las mismas fichas, una por hexágono salvo los desiertos, y se mantiene lo que asegura TAB-3: ningún 6 ni 8 queda vecino de otro 6 u 8. Todas las distribuciones que lo cumplen son igual de probables. Solo vale para el tablero variable; si no se elige nada, rige TAB-2. **[D10]**
 
 ## Preparación
 
@@ -238,3 +239,4 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Si el banco está vacío, la carta no se puede jugar |
 | D8 | Si se sabe qué cartas descarta cada uno con un 7 | B20: las pilas del banco van boca arriba y los descartes vuelven ahí. No dice si hay que mostrarlos | El banco es público, con la cantidad exacta de cada recurso, así que se puede deducir qué se descartó. El aviso solo dice cuántas cartas fueron |
 | D9 | Puntos para ganar | B25 y X25: siempre 10 | Opción de la app: 6 u 8 para una partida corta. Sin elegir nada, son 10. Más no se ofrece: a 12 puntos con 5 o 6 jugadores, unas 10 de 500 partidas al azar quedaron trabadas, con el tablero lleno, el mazo vacío y nadie en condiciones de llegar |
+| D10 | Números en el tablero variable | El reglamento los pone en espiral (TAB-2). En el base quedan solo 114 distribuciones, y el centro es siempre 11 si no es el desierto | Regla de la casa, del 23/12/2026: opción de sortearlos sin 6 ni 8 vecinos (TAB-6). La espiral queda por defecto |

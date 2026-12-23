@@ -91,7 +91,7 @@ export function createGame(config: GameConfig, semilla: string): GameState {
 
   const azar = crearAzar(semilla)
   const colores = elegirColores(config, escenario, azar)
-  const tablero = crearTablero(material, variable, azar)
+  const tablero = crearTablero(material, variable, azar, config.numeros)
   const desiertos = tablero.hexes.flatMap((h, i) => (h.terreno === 'desierto' ? [i] : []))
   const ladron = desiertos[entero(azar, desiertos.length)]!
   const mazo = barajar(azar, CARTAS.flatMap((c) => Array.from({ length: material.mazo[c] }, () => c)))

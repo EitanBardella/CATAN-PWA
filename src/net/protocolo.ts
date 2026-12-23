@@ -4,7 +4,7 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. */
-export const VERSION = 2
+export const VERSION = 3
 
 export const LARGO_ALIAS = 12
 
@@ -77,6 +77,7 @@ const opciones = z.object({
   jugadores: z.int().min(3).max(6),
   escenario: z.enum(['inicial', 'variable']),
   puntosParaGanar: z.literal(PUNTOS_ELEGIBLES),
+  numeros: z.enum(['espiral', 'sorteados']).exactOptional(),
 })
 
 /** Un campo nuevo de la vista que no se agregue acá se pierde en el camino: lo controla `tests/net/privacidad.ts`. */

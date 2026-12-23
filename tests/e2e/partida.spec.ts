@@ -9,12 +9,14 @@ import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
 test.describe.configure({ mode: 'parallel' })
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-async function empezar(page: Page, jugadores: number, tablero: 'Inicial' | 'Al azar') {
+async function empezar(page: Page, jugadores: number, tablero: 'Inicial' | 'Al azar', sorteados = false) {
   await abrirLocal(page)
   await elegirCuantos(page, jugadores)
   const nombres = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
   for (let i = 0; i < jugadores; i++) await page.getByLabel(`Nombre del jugador ${i + 1}`).fill(nombres[i]!)
   await page.getByText(tablero, { exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Números' })).toHaveCount(tablero === 'Inicial' ? 0 : 1)
+  if (sorteados) await page.getByText('Sorteados', { exact: true }).click()
   await foto(page, `${jugadores}-inicio`)
   await page.getByRole('button', { name: 'Empezar partida' }).click()
   await foto(page, `${jugadores}-quien-empieza`)
@@ -42,7 +44,7 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
     page.on('console', (m) => m.type() === 'error' && errores.push(m.text()))
     await fijarSemilla(page, semilla)
     await tocarSinEsperar(page)
-    await empezar(page, jugadores, tablero)
+    await empezar(page, jugadores, tablero, jugadores === 4)
     const turnos = await jugarHastaGanar([page], String(jugadores))
     await foto(page, `${jugadores}-final`)
     await expect(page.getByRole('heading', { name: /Ganó / })).toBeVisible()

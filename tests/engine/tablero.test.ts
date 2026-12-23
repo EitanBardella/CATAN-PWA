@@ -127,6 +127,39 @@ test('TAB-5: el ladrón empieza en un desierto, y con dos puede ser cualquiera',
   expect(new Set(semillas(20).map((x) => crear(6, 'inicial', x).ladron)).size).toBe(2)
 })
 
+/** Distribuciones de números de muchas partidas, con el tablero de cada una. */
+const conNumeros = (jugadores: number, numeros?: GameConfig['numeros'], cuantas = 500) =>
+  semillas(cuantas).map((x) => createGame({ jugadores, escenario: 'variable', ...(numeros && { numeros }) }, x).tablero)
+
+test.each([4, 6])('TAB-6: con números sorteados ningún 6 ni 8 queda vecino de otro, y están todas las fichas (%i)', (n) => {
+  const { secuencia } = n === 4 ? MATERIAL_BASE : MATERIAL_5_6
+  for (const { hexes } of conNumeros(n, 'sorteados')) {
+    const roja = (i: number) => hexes[i]!.ficha === 6 || hexes[i]!.ficha === 8
+    topologia(armarHexes((n === 4 ? MATERIAL_BASE : MATERIAL_5_6).filas)).hexes.forEach(({ vecinos }, i) => {
+      if (roja(i)) expect(vecinos.some((v) => v !== null && roja(v))).toBe(false)
+    })
+    expect(cuenta(hexes.flatMap((h) => h.ficha ?? []))).toEqual(cuenta(secuencia))
+    for (const h of hexes) expect(h.ficha === null).toBe(h.terreno === 'desierto')
+  }
+})
+
+test('TAB-6: sorteados, varían mucho más que en espiral y se repiten con la misma semilla', () => {
+  const distintos = (numeros: 'espiral' | 'sorteados') =>
+    new Set(conNumeros(4, numeros).map((t) => t.hexes.map((h) => h.ficha).join())).size
+  expect(distintos('espiral')).toBeLessThanOrEqual(114)
+  expect(distintos('sorteados')).toBe(500)
+  // En espiral, el centro es 11 o el desierto.
+  const centro = (numeros: 'espiral' | 'sorteados') => new Set(conNumeros(4, numeros).map((t) => t.hexes[9]!.ficha))
+  expect(centro('espiral')).toEqual(new Set([11, null]))
+  expect(centro('sorteados').size).toBe(11)
+  expect(conNumeros(6, 'sorteados', 5)).toEqual(conNumeros(6, 'sorteados', 5))
+})
+
+test('TAB-6: sin elegir nada van en espiral, y el tablero inicial no cambia', () => {
+  expect(conNumeros(4, undefined, 20)).toEqual(conNumeros(4, 'espiral', 20))
+  expect(createGame({ jugadores: 4, escenario: 'inicial', numeros: 'sorteados' }, 'a').tablero).toEqual(crear(4, 'inicial').tablero)
+})
+
 test('PREP-1: empieza quien sacó la tirada más alta, sin empate', () => {
   const inician = new Set<number>()
   for (const x of semillas(80)) {

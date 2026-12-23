@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createGame } from '../../src/engine/index.ts'
 import type { Action } from '../../src/engine/index.ts'
 import { SE_CERRO, SE_CORTO } from '../../src/net/invitado.ts'
 import { limpiarAlias, VERSION } from '../../src/net/protocolo.ts'
@@ -68,6 +69,16 @@ test('no empieza hasta que estén todos y listos, y explica qué falta', async (
   await llegar()
   for (const j of [ana, beto, caro]) expect(vista(j).puntosParaGanar).toBe(8)
   expect(vista(ana).jugadores.map((j) => j.color)).toEqual(lobby(ana).jugadores.map((j) => j.color))
+})
+
+test('TAB-6: los números sorteados se eligen en la sala, los ven todos y valen en la partida', async () => {
+  const { completar, jugadores } = abrirSala()
+  await completar({ ...CUATRO, escenario: 'variable', numeros: 'sorteados' })
+  for (const j of jugadores) {
+    expect(lobby(j).opciones.numeros).toBe('sorteados')
+    expect(vista(j).config.numeros).toBe('sorteados')
+    expect(vista(j).tablero).toEqual(createGame({ jugadores: 4, escenario: 'variable', numeros: 'sorteados', colores: vista(j).config.colores! }, SEMILLA).tablero)
+  }
 })
 
 test('no se puede bajar la cantidad por debajo de los que ya entraron', async () => {

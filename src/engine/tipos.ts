@@ -37,6 +37,8 @@ export interface GameConfig {
   colores?: readonly Color[]
   /** Si falta, los del escenario (VIC-4). */
   puntosParaGanar?: number
+  /** Cómo se reparten las fichas del tablero variable: en espiral (TAB-2), si falta, o sorteadas (TAB-6). */
+  numeros?: 'espiral' | 'sorteados'
 }
 
 /** `jugador: null` es un poblado del color ausente (D5). */

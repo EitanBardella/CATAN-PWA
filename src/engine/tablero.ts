@@ -2,7 +2,7 @@ import { barajar, entero } from './azar.ts'
 import type { Azar } from './azar.ts'
 import { LADOS } from './constantes.ts'
 import type { Material, Terreno } from './constantes.ts'
-import type { AristaId, HexId, Tablero, VerticeId } from './tipos.ts'
+import type { AristaId, GameConfig, HexId, Tablero, VerticeId } from './tipos.ts'
 
 /** Coordenadas axiales, con un vértice arriba: +q va al este y +r al sudeste. */
 export interface Coordenada {
@@ -148,14 +148,28 @@ export function ponerFichas(
   return fichas
 }
 
-export function crearTablero(material: Material, variable: boolean, azar: Azar): Tablero {
+/** Sortea hasta que ningún 6 ni 8 quede vecino de otro (TAB-6). Así todas las distribuciones válidas son igual de probables. */
+function sortearFichas(hexes: readonly Coordenada[], terrenos: readonly Terreno[], secuencia: readonly number[], azar: Azar) {
+  const { aristas } = topologia(hexes)
+  for (;;) {
+    const mezcla = barajar(azar, secuencia)
+    const fichas = terrenos.map((t) => (t === 'desierto' ? null : mezcla.pop()!))
+    const roja = (h: HexId) => fichas[h] === 6 || fichas[h] === 8
+    if (!aristas.some((a) => a.hexes.length === 2 && a.hexes.every(roja))) return fichas
+  }
+}
+
+export function crearTablero(material: Material, variable: boolean, azar: Azar, numeros: GameConfig['numeros'] = 'espiral'): Tablero {
   const coordenadas = armarHexes(material.filas)
   let { terrenos, fichas } = material
   let tipos = material.puertos.map((p) => p.tipo)
   if (variable) {
     const esquinas = esquinasDe(coordenadas)
     terrenos = barajar(azar, terrenos)
-    fichas = ponerFichas(coordenadas, terrenos, material.secuencia, esquinas[entero(azar, esquinas.length)]!)
+    fichas =
+      numeros === 'sorteados'
+        ? sortearFichas(coordenadas, terrenos, material.secuencia, azar)
+        : ponerFichas(coordenadas, terrenos, material.secuencia, esquinas[entero(azar, esquinas.length)]!)
     tipos = barajar(azar, tipos)
   }
   const { hexes } = topologia(coordenadas)

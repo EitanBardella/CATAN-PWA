@@ -137,7 +137,9 @@ export function simular(jugadores: number, escenario: GameConfig['escenario']): 
     let turnos = 0
     for (let i = 0; i < cuantas; i++) {
       // Una de cada 12 se juega a fondo: estado congelado y vistas comparadas en cada acción.
-      const { final, historial } = jugar(config, `${jugadores}-${escenario}-${i}`, i % 12 === 0)
+      // Con tablero variable, la mitad se juega con los números sorteados (TAB-6).
+      const numeros = escenario === 'variable' && i % 2 === 1 ? 'sorteados' : 'espiral'
+      const { final, historial } = jugar({ ...config, numeros }, `${jugadores}-${escenario}-${i}`, i % 12 === 0)
       if (final.fase.tipo === 'fin') ganadas++
       acciones += historial.length
       turnos += final.turno.numero

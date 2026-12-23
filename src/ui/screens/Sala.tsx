@@ -84,7 +84,8 @@ export function Sala({ sala }: { sala: Datos }) {
             <Opciones valor={opciones} minimo={jugadores.length} alCambiar={cambiarOpciones} />
           ) : (
             <p>
-              Juegan {opciones.jugadores}, con el tablero {TABLEROS.find((t) => t.id === opciones.escenario)!.nombre.toLowerCase()} y hasta{' '}
+              Juegan {opciones.jugadores}, con el tablero {TABLEROS.find((t) => t.id === opciones.escenario)!.nombre.toLowerCase()}
+              {opciones.escenario === 'variable' && opciones.numeros === 'sorteados' && ' (números sorteados, sin 6 ni 8 vecinos)'} y hasta{' '}
               {opciones.puntosParaGanar} puntos. Lo elige {jugadores[0]?.nombre}.
             </p>
           )}
