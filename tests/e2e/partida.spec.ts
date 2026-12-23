@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { COSTOS, RECURSOS } from '../../src/engine/index.ts'
 import type { Recursos } from '../../src/engine/index.ts'
+import { fijarSemilla, tocarSinEsperar } from './ayuda.ts'
 
 /** Criterio de la Fase 2: una partida entera, solo tocando la pantalla. */
 
@@ -10,15 +11,6 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 /** Carpeta donde guardar capturas de cada pantalla. Sin la variable no se sacan. */
 const CAPTURAS = process.env['CAPTURAS']
-
-/** Fija el azar de la semilla para que la partida sea siempre la misma. */
-const fijarSemilla = (page: Page, n: number) =>
-  page.addInitScript((valor) => {
-    crypto.getRandomValues = (a) => {
-      if (a instanceof Uint32Array) a.fill(valor)
-      return a
-    }
-  }, n)
 
 async function foto(page: Page, nombre: string) {
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/${nombre}.png`, animations: 'disabled' })
@@ -177,6 +169,7 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
     page.on('pageerror', (e) => errores.push(e.message))
     page.on('console', (m) => m.type() === 'error' && errores.push(m.text()))
     await fijarSemilla(page, semilla)
+    await tocarSinEsperar(page)
     await empezar(page, jugadores, tablero)
     const turnos = await jugarHastaGanar(page, String(jugadores))
     await foto(page, `${jugadores}-final`)

@@ -153,7 +153,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 ## El 7 y el ladrón
 
 - **LAD-1.** Con un 7 no produce nadie.
-- **LAD-2.** Todo jugador con más de 7 cartas de recurso descarta la mitad, redondeada hacia abajo. Elige cuáles y lo hace una sola vez, aunque siga con más de 7. Las cartas de desarrollo no cuentan.
+- **LAD-2.** Todo jugador con más de 7 cartas de recurso descarta la mitad, redondeada hacia abajo. Elige cuáles y lo hace una sola vez, aunque siga con más de 7. Las cartas de desarrollo no cuentan. Lo descartado vuelve al banco, que es público. **[D8]**
 - **LAD-3.** Primero terminan los descartes; después quien tiró mueve el ladrón; al final roba. No se puede comerciar en el medio.
 - **LAD-4.** El ladrón tiene que cambiar de hexágono. Puede ir al desierto.
 - **LAD-5.** Se roba 1 carta de recurso al azar a un rival con poblado o ciudad en el hexágono nuevo. Si hay varios, elige quien movió. Si hay alguno, robar es obligatorio.
@@ -235,3 +235,4 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | D5 | Tablero fijo con 5: poblados del color ausente | X25 manda dejarlos, sin caminos; X22 explica que mantiene parejo el armado. No detallan su efecto | Se dejan, como dice el reglamento. Ocupan lugar, aplican distancia y cortan rutas; no cobran ni se les roba |
 | D6 | Construcción de caminos cuando solo se puede colocar 1 | No lo tratan | Se coloca 1 y el otro se pierde. Si no se puede colocar ninguno, la carta no se puede jugar |
 | D7 | Abundancia con el banco casi vacío | No lo tratan | Se toma lo que haya. Si el banco está vacío, la carta no se puede jugar |
+| D8 | Si se sabe qué cartas descarta cada uno con un 7 | B20: las pilas del banco van boca arriba y los descartes vuelven ahí. No dice si hay que mostrarlos | El banco es público, con la cantidad exacta de cada recurso, así que se puede deducir qué se descartó. El aviso solo dice cuántas cartas fueron |

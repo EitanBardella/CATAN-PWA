@@ -161,6 +161,17 @@ describe('Vistas y pureza', () => {
     expect([0, 1, 2, 3].map((j) => ve(compra, j))).toEqual([true, false, false, false])
   })
 
+  test('LAD-2 y D8: el evento dice cuántas se descartaron; cuáles se ve en el banco, que es público', () => {
+    const s = vacio()
+    dar(s, 0, { madera: 2, trigo: 3, mineral: 3 })
+    s.fase = { tipo: 'descartar', pendientes: { 0: 4 } }
+    const t = hacer(s, 0, { tipo: 'descartar', cartas: rec({ madera: 1, mineral: 3 }) })
+    for (const j of [0, 1, 2, 3]) {
+      expect(viewFor(t, j).eventos).toEqual([{ tipo: 'descarte', jugador: 0, cantidad: 4 }])
+      expect(viewFor(t, j).banco).toEqual(rec({ madera: 18, ladrillo: 19, lana: 19, trigo: 16, mineral: 19 }))
+    }
+  })
+
   test('El estado sobrevive a JSON y da la misma continuación', () => {
     const s = enAccion()
     s.fase = { tipo: 'tirar' }

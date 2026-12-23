@@ -1,6 +1,7 @@
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { Dado, Insignia } from '../dibujos.tsx'
+import { siEsSuelto } from '../toques.ts'
 import css from './paneles.module.css'
 
 const PARA_QUE: Partial<Record<Mesa['vista']['fase']['tipo'], string>> = {
@@ -36,7 +37,7 @@ export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
         {tapada === 'inicio' ? `Empieza ${nombre}` : `Pasale el celular a ${nombre}`}
       </h2>
       {tapada === 'pase' && <p>{PARA_QUE[fase.tipo]}</p>}
-      <button className={css.principal} onClick={destapar}>
+      <button className={css.principal} onClick={siEsSuelto(destapar)}>
         Soy {nombre}, mostrar mis cartas
       </button>
     </section>

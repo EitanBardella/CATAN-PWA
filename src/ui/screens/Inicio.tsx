@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { APP_NAME, AVISO_NO_OFICIAL } from '../../config'
 import type { GameConfig } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
+import { Aviso } from '../panels/Aviso.tsx'
 import paneles from '../panels/paneles.module.css'
 import css from './Inicio.module.css'
 
@@ -13,6 +14,7 @@ const TABLEROS: { id: GameConfig['escenario']; nombre: string; texto: string }[]
 
 export function Inicio() {
   const empezar = useMesa((s) => s.empezar)
+  const avisar = useMesa((s) => s.avisar)
   const [jugadores, setJugadores] = useState(4)
   const [escenario, setEscenario] = useState<GameConfig['escenario']>('inicial')
   const [nombres, setNombres] = useState<string[]>(() => Array.from({ length: 6 }, () => ''))
@@ -23,10 +25,12 @@ export function Inicio() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          empezar(
-            { jugadores, escenario },
-            nombres.slice(0, jugadores).map((n, i) => n.trim() || `Jugador ${i + 1}`),
-          )
+          const elegidos = nombres.slice(0, jugadores).map((n, i) => n.trim() || `Jugador ${i + 1}`)
+          // Con dos iguales no se sabe a quién pasarle el celular.
+          const iguales = elegidos.map((n) => n.toLowerCase())
+          const repetido = elegidos.find((_, i) => iguales.indexOf(iguales[i]!) !== i)
+          if (repetido) avisar(`Hay dos jugadores que se llaman ${repetido}. Cambiá uno de los nombres.`)
+          else empezar({ jugadores, escenario }, elegidos)
         }}
       >
         <p className={css.bajada}>Una partida en este dispositivo: se lo van pasando en cada turno.</p>
@@ -71,6 +75,7 @@ export function Inicio() {
             ))}
           </div>
         </fieldset>
+        <Aviso />
         <button className={paneles.principal}>Empezar partida</button>
       </form>
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>

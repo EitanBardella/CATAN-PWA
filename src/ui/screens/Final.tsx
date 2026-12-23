@@ -9,7 +9,10 @@ import { puntosTexto } from '../textos.ts'
 export function Final({ mesa: { vista, nombres }, ganador }: { mesa: Mesa; ganador: JugadorId }) {
   const revancha = useMesa((s) => s.revancha)
   const salir = useMesa((s) => s.salir)
-  const orden = vista.jugadores.map((j, i) => ({ ...j, i })).toSorted((a, b) => b.puntos - a.puntos)
+  // El ganador va primero: otro puede tener más puntos fuera de su turno (VIC-2).
+  const orden = vista.jugadores
+    .map((j, i) => ({ ...j, i }))
+    .toSorted((a, b) => Number(b.i === ganador) - Number(a.i === ganador) || b.puntos - a.puntos)
   return (
     <section className={paneles.zona} aria-label="Final de la partida">
       <h2 className={paneles.pasale}>

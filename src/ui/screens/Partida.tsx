@@ -18,6 +18,7 @@ import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
 import { cartas, describirHex, narrar } from '../textos.ts'
+import { siEsSuelto } from '../toques.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
 
@@ -138,10 +139,11 @@ export function Partida({ mesa }: { mesa: Mesa }) {
             <button className={css.conIcono} onClick={() => setHoja('construir')}><Icono de="construir" />Construir</button>
             <button className={css.conIcono} onClick={() => setHoja('comerciar')}><Icono de="comerciar" />Comerciar</button>
             <button className={css.conIcono} onClick={() => setHoja('cartas')}><Icono de="desarrollo" />Cartas ({cartasEnMano(vista)})</button>
+            {/* Con `key` son dos botones distintos: si no, el foco pasa de uno al otro y Enter apretado termina el turno. */}
             {fase.tipo === 'tirar' ? (
-              <button className={paneles.principal} onClick={() => enviar({ tipo: 'tirar' })}>Tirar dados</button>
+              <button key="tirar" className={paneles.principal} onClick={() => enviar({ tipo: 'tirar' })}>Tirar dados</button>
             ) : (
-              <button className={paneles.principal} onClick={() => enviar({ tipo: 'terminar-turno' })}>Terminar</button>
+              <button key="terminar" className={paneles.principal} onClick={siEsSuelto(() => enviar({ tipo: 'terminar-turno' }))}>Terminar</button>
             )}
           </div>
         )}

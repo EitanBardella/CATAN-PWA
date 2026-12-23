@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { tocarSuelto } from './ayuda.ts'
 
 const CAPTURAS = process.env['CAPTURAS']
 const foto = async (page: Page, nombre: string) => {
@@ -10,7 +11,7 @@ const foto = async (page: Page, nombre: string) => {
 async function abrir(page: Page) {
   await page.goto('./')
   await page.getByRole('button', { name: 'Empezar partida' }).click()
-  await page.getByRole('button', { name: /^Soy / }).click()
+  await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
 }
 
 /** Toca la ficha o el lugar que esté a esa distancia del centro, en lados de hexágono. */
