@@ -1,6 +1,6 @@
 import { COLORES } from '../../engine/index.ts'
 import { geometria } from '../board/geometria.ts'
-import { Isla } from '../board/Isla.tsx'
+import { Fichas, Isla } from '../board/Isla.tsx'
 import { mover, Piezas } from '../board/Piezas.tsx'
 import { DIAGRAMAS } from './diagramas.ts'
 import type { NombreDiagrama } from './diagramas.ts'
@@ -15,6 +15,7 @@ export function Escena({ de, descripcion }: { de: NombreDiagrama; descripcion: s
   return (
     <svg viewBox={`${x - MARGEN} ${y - MARGEN} ${w + 2 * MARGEN} ${h + 2 * MARGEN}`} role="img" aria-label={descripcion}>
       <Isla tablero={tablero} geo={geo} fija />
+      <Fichas tablero={tablero} geo={geo} />
       <Piezas geo={geo} {...piezas} colorDe={(j) => COLORES[j ?? 0]!} />
       {marcas.map(({ en, id, puede }) => (
         <g key={`${en}-${id}`} transform={mover(en === 'vertices' ? geo.vertices[id]! : geo.aristas[id]!.medio)}>

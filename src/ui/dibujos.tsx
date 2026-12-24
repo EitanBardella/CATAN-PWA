@@ -173,7 +173,7 @@ export function Dado({ n, size = 44 }: { n: number; size?: number }) {
   )
 }
 
-/** Una cara del dado que rueda por la mesa. Los puntos, en los mismos lugares que en `Dado`. */
+/** Una cara de los dados que deja el cubilete. Los puntos, en los mismos lugares que en `Dado`. */
 export function CaraDado({ n }: { n: number }) {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -181,6 +181,48 @@ export function CaraDado({ n }: { n: number }) {
       {(PUNTOS_DADO[n] ?? []).map((i) => (
         <circle key={i} cx={10 + (i % 3) * 10} cy={10 + Math.floor(i / 3) * 10} r="3.6" fill={TINTA} />
       ))}
+    </svg>
+  )
+}
+
+const CUERO = { claro: '#a8622f', medio: '#8a4a21', oscuro: '#54290f', hilo: '#ecc98a' }
+const Costura = ({ d }: { d: string }) => (
+  <path d={d} fill="none" stroke={CUERO.hilo} strokeWidth="1.8" strokeDasharray="5 4" strokeLinecap="round" />
+)
+
+/** El cubilete parado, visto un poco desde arriba. Los dados asoman por la boca, detrás del borde de adelante. */
+export function CubileteBocaArriba({ className, claseDado }: { className?: string | undefined; claseDado?: string | undefined }) {
+  return (
+    <svg className={className} viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="60" cy="20" rx="54" ry="14" fill={CUERO.claro} stroke={TINTA} strokeWidth="2" />
+      <ellipse cx="60" cy="20" rx="47" ry="10" fill="#241005" />
+      {[[30, 2], [57, 5]].map(([x, n]) => (
+        <g key={n} transform={`translate(${x} -4)`}>
+          <g className={claseDado}>
+            <g transform="scale(.27)"><CaraDado n={n!} /></g>
+          </g>
+        </g>
+      ))}
+      <path d="M6 20A54 14 0 0 0 114 20L100 100A40 10 0 0 1 20 100z" fill={CUERO.medio} stroke={TINTA} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M22 30 34 107 48 109 40 33z" fill={CUERO.claro} opacity=".8" />
+      <path d="M114 20 100 100A40 10 0 0 1 78 109L88 32Q108 28 114 20z" fill={CUERO.oscuro} opacity=".65" />
+      <Costura d="M9 30Q22 43 60 43T111 30" />
+      <Costura d="M20 91Q32 100 60 100T100 91" />
+    </svg>
+  )
+}
+
+/** El mismo cubilete apoyado boca abajo: arriba queda el fondo. */
+export function CubileteBocaAbajo({ className }: { className?: string | undefined }) {
+  return (
+    <svg className={className} viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M20 20 6 100A54 14 0 0 0 114 100L100 20z" fill={CUERO.medio} stroke={TINTA} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M34 27 22 110 40 113 48 29z" fill={CUERO.claro} opacity=".8" />
+      <path d="M100 20 114 100Q108 109 88 112L78 29Q96 27 100 20z" fill={CUERO.oscuro} opacity=".65" />
+      <ellipse cx="60" cy="20" rx="40" ry="10" fill={CUERO.claro} stroke={TINTA} strokeWidth="2" />
+      <ellipse cx="60" cy="20" rx="32" ry="6.5" fill="none" stroke={CUERO.hilo} strokeWidth="1.8" strokeDasharray="5 4" strokeLinecap="round" />
+      <Costura d="M9 91Q22 104 60 104T111 91" />
+      <Costura d="M19 32Q32 40 60 40T101 32" />
     </svg>
   )
 }

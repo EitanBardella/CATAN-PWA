@@ -947,3 +947,24 @@ button.carta:disabled {
     font-size: 1.75rem;
   }
 }
+
+/* Con muchos rivales en una pantalla baja, tarjetas más juntas: deja lugar para los dados. */
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 880px) {
+  .tira:has(li:nth-child(4)) {
+    gap: 6px;
+    padding: 10px 12px 4px;
+  }
+
+  .tira:has(li:nth-child(4)) .rivales {
+    gap: 6px;
+  }
+
+  .tira:has(li:nth-child(4)) .rival {
+    gap: 2px;
+    padding: 4px 12px;
+  }
+
+  .tira:has(li:nth-child(4)) .rival .quien b {
+    font-size: 1.5rem;
+  }
+}

@@ -49,11 +49,12 @@ export function llamadoDe({ vista, pistas, enLinea }: Mesa): string | null {
   return fase.tipo === 'accion' && ofertas.some((o) => o.de !== yo.id && o.respuestas[yo.id] === undefined) ? 'Te ofrecen un cambio' : null
 }
 
-export function useAvisos(mesa: Mesa): void {
+/** `mostrada` es lo que se ve: mientras se sacude el cubilete, ni el título ni la vibración adelantan qué salió. */
+export function useAvisos(mesa: Mesa, mostrada: Mesa): void {
   const { vista, registro } = mesa
   const conSonido = useMesa((s) => s.sonido)
-  const llamado = llamadoDe(mesa)
-  const miTurno = vista.turno.activo === vista.yo.id && vista.fase.tipo !== 'sorteo'
+  const llamado = llamadoDe(mostrada)
+  const miTurno = mostrada.vista.turno.activo === vista.yo.id && mostrada.vista.fase.tipo !== 'sorteo'
   // Lo que ya estaba al abrir no suena.
   const antes = useRef({ registro: registro.length, miTurno: false, llamado: null as string | null })
 

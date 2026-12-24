@@ -340,3 +340,17 @@ test('chat: avisa lo que falta leer, no mueve el tablero, tiene límites y se pu
   expect(errores).toEqual([])
   await cerrar()
 })
+
+test('el cubilete se ve moverse en todas las pantallas, en el sorteo y en la partida', async ({ playwright, browser }) => {
+  const { paginas, ana, errores, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 1 }, false)
+  for (const p of paginas) await p.emulateMedia({ reducedMotion: 'no-preference' })
+  const seSacude = () => Promise.all(paginas.map((p) => expect(p.locator('[data-paso=agitando]')).toBeVisible()))
+  await boton(ana, 'Empezar partida').click()
+  await Promise.all([seSacude(), boton(ana, 'Tirar los dados').click()])
+  await foto(ana, 'cubilete-sorteo')
+  await sortear(...paginas)
+  for (const p of paginas) await expect(p.locator('[data-paso]')).toHaveCount(0)
+  await Promise.all([seSacude(), tirar(paginas)])
+  expect(errores).toEqual([])
+  await cerrar()
+})

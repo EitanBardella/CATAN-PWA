@@ -3,12 +3,12 @@ import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Color, PlayerView } from '../../engine/index.ts'
 import { Camino, Edificio } from '../dibujos.tsx'
 import { describirHex } from '../textos.ts'
-import { Dados } from './Dados.tsx'
 import { Detalle } from './Detalle.tsx'
 import type { Objeto } from './Detalle.tsx'
 import { aPantalla, aTablero, geometria, masCercano } from './geometria.ts'
 import type { Punto } from './geometria.ts'
-import { Isla } from './Isla.tsx'
+import type { Salida } from '../salio.ts'
+import { Fichas, Isla } from './Isla.tsx'
 import { HEX, LADRON, mover, Piezas } from './Piezas.tsx'
 import css from './Tablero.module.css'
 import { cajaDe, useZoom } from './useZoom.ts'
@@ -27,16 +27,16 @@ interface Props {
   /** Si hay, tocar elige un lugar. Si no, muestra el detalle de lo que se toca. */
   lugares: Lugares | null
   onElegir(id: number): void
-  /** Los dados del sorteo, que se ven rodar antes de que haya turnos. `numero` cambia en cada tirada. */
-  sorteo?: { dados: [number, number]; numero: number } | undefined
+  /** Los terrenos de la última tirada: quedan marcados hasta la siguiente. */
+  salida: Salida | null
   /** Lo que flota sobre las esquinas, donde no hay isla. */
   children?: ReactNode
 }
 
 const RADIO_TOQUE = 0.85
 
-export function Tablero({ vista, nombres, lugares, onElegir, sorteo, children }: Props) {
-  const { tablero, edificios, caminos, ladron, jugadores, dados } = vista
+export function Tablero({ vista, nombres, lugares, onElegir, salida, children }: Props) {
+  const { tablero, edificios, caminos, ladron, jugadores } = vista
   const geo = useMemo(() => geometria(tablero), [tablero])
   const { caja, acercado, alejar, fueArrastre, eventos } = useZoom(geo.total)
   const [detalle, setDetalle] = useState<{ objeto: Objeto; en: Punto; ancho: number; alto: number } | null>(null)
@@ -85,7 +85,7 @@ export function Tablero({ vista, nombres, lugares, onElegir, sorteo, children }:
     lugares?.en === 'hexes' ? describirHex(vista, id) : `Lugar ${id + 1} para ${lugares?.pieza}`
 
   return (
-    <div className={css.mesa}>
+    <div className={css.mesa} data-mesa>
       <svg
         className={css.tablero}
         viewBox={`${caja.x} ${caja.y} ${caja.w} ${caja.h}`}
@@ -106,12 +106,14 @@ export function Tablero({ vista, nombres, lugares, onElegir, sorteo, children }:
         onClick={tocar}
       >
         <Isla tablero={tablero} geo={geo} />
-        {/* Los terrenos que acaban de producir. */}
-        {vista.eventos.some((e) => e.tipo === 'produccion') && dados && tablero.hexes.map(({ ficha }, i) =>
-          ficha !== dados[0] + dados[1] || i === ladron ? null : (
-            <polygon key={i} points={HEX} transform={mover(geo.centros[i]!, ' scale(.94)')} className={css.produce} />
-          ),
-        )}
+        {/* Al elegir un terreno para el ladrón brillan todos: ahí se confundirían. */}
+        {lugares?.en !== 'hexes' && salida?.hexes.map(({ hex, frenado }) => (
+          <g key={hex} transform={mover(geo.centros[hex]!, ' scale(.86)')} className={css.salio} data-salio={hex} data-frenado={frenado}>
+            <polygon points={HEX} />
+            <polygon points={HEX} />
+          </g>
+        ))}
+        <Fichas tablero={tablero} geo={geo} salida={salida} />
         <Piezas
           geo={geo}
           edificios={edificios}
@@ -163,8 +165,6 @@ export function Tablero({ vista, nombres, lugares, onElegir, sorteo, children }:
         )}
       </svg>
 
-      {dados && <Dados de={dados} />}
-      {!dados && sorteo && <Dados key={sorteo.numero} de={sorteo.dados} nombre="Tirada para ver quién empieza" />}
       {acercado && (
         <button className={css.alejar} onClick={alejar}>
           Ver todo

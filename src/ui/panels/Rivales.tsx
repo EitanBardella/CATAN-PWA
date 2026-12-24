@@ -17,7 +17,7 @@ export function Rivales({ mesa: { vista, nombres, enLinea }, alTocar }: { mesa: 
         {orden.map((i) => {
           const j = jugadores[i]!
           return (
-            <li key={i}>
+            <li key={i} data-rival={i}>
               <button className={css.rival} data-activo={i === turno.activo && fase.tipo !== 'sorteo'} onClick={alTocar}>
                 <span className={css.quien}>
                   <Insignia color={j.color} size={20} />

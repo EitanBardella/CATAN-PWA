@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, empezarPartida, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, elegirCuantos, empezarPartida, fijarSemilla, tocarSuelto } from './ayuda.ts'
 
 const CAPTURAS = process.env['CAPTURAS']
 const foto = async (page: Page, nombre: string) => {
@@ -94,24 +94,144 @@ for (const [nombre, width, height] of [['celular-chico', 360, 640], ['pc', 1280,
   })
 }
 
-test('los dados ruedan por la mesa sin frenar nada: mientras, el tablero y los botones responden', async ({ page }) => {
-  await abrir(page)
-  await page.getByRole('button', { name: 'Tirar dados' }).click()
-  const dados = page.getByRole('img', { name: /^Dados: \d y \d$/ })
-  await expect(dados).toBeVisible()
-  // Se congelan a mitad de camino, encima de la isla.
-  const rodando = await dados.evaluate((d) => {
-    const suyas = d.getAnimations({ subtree: true })
-    for (const a of suyas) {
+const dados = (page: Page) => page.getByRole('img', { name: /^Dados: \d y \d$/ })
+const cubilete = (page: Page) => page.locator('[data-paso=agitando], [data-paso=levantando]')
+
+/** Congela el cubilete en ese momento de la animación, en milisegundos. */
+const congelar = (page: Page, en: number) =>
+  cubilete(page).evaluate((d, t) => {
+    for (const a of d.getAnimations({ subtree: true })) {
       a.pause()
-      a.currentTime = 250
+      a.currentTime = t
     }
-    return suyas.length
-  })
-  expect(rodando).toBe(4)
-  await foto(page, 'dados-rodando')
+  }, en)
+
+/** Con el reloj parado, el cubilete espera: la prueba no depende de lo rápida que sea la máquina. */
+async function pararReloj(page: Page) {
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 60_000)
+}
+
+test('el cubilete no frena nada: mientras se sacude, el tablero responde y ese toque lo saltea', async ({ page }) => {
+  await fijarSemilla(page, 1) // no sale 7
+  await abrir(page)
+  await pararReloj(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  await expect(cubilete(page)).toBeVisible()
+  await page.clock.runFor(550) // un toque pegado al que tiró no cuenta
   await tocar(page, 0, 0.3)
   await expect(page.getByRole('tooltip')).toContainText('Colina, número 12')
-  await page.getByRole('button', { name: /^Cartas/ }).click()
+  await expect(cubilete(page)).toHaveCount(0, { timeout: 300 })
+  await expect(dados(page)).toBeVisible()
+  // En el celular se van solos.
+  await page.clock.runFor(2100)
+  await expect(dados(page)).toHaveCount(0)
+})
+
+test('lo que trajo la tirada se ve recién al levantar el cubilete, y mientras tanto no se puede jugar', async ({ page }) => {
+  await fijarSemilla(page, 1) // no sale 7
+  await abrir(page)
+  const estado = page.getByRole('status')
+  const cartas = () => page.getByLabel(/^Mano de|^Rivales/).allInnerTexts()
+  const antes = [await estado.innerText(), await cartas()]
+  await pararReloj(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  await expect(cubilete(page)).toBeVisible()
+  await page.clock.runFor(1100)
+  expect([await estado.innerText(), await cartas()]).toEqual(antes)
+  await expect(page.getByText(/ sacó \d+\./)).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Tirando los dados' })).toBeVisible()
+  // Los botones siguen dibujados, pero ni el dedo ni el teclado llegan.
+  const llega = await page.evaluate(() =>
+    [...document.querySelectorAll('main > div:nth-child(3) button')].filter((b) => {
+      const { x, y, width, height } = b.getBoundingClientRect()
+      ;(b as HTMLElement).focus()
+      return b.contains(document.elementFromPoint(x + width / 2, y + height / 2)) || document.activeElement === b
+    }).length,
+  )
+  expect(llega).toBe(0)
+  await page.clock.runFor(150)
+  await expect(estado).toContainText(/ sacó \d+\./)
+  await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
+  await page.getByRole('button', { name: 'Construir' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('un toque sobre un botón bloqueado solo saltea: muestra el resultado y no hace nada más', async ({ page }) => {
+  await fijarSemilla(page, 1)
+  await abrir(page)
+  await pararReloj(page)
+  const construir = (await page.getByRole('button', { name: 'Construir' }).boundingBox())!
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  await page.clock.runFor(550)
+  await page.touchscreen.tap(construir.x + 20, construir.y + 20)
+  await expect(cubilete(page)).toHaveCount(0, { timeout: 300 })
+  await expect(page.getByRole('status')).toContainText(/ sacó \d+\./)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('el doble toque en “Tirar dados” no saltea el cubilete', async ({ page }) => {
+  await abrir(page)
+  await pararReloj(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).dblclick()
+  await page.waitForTimeout(300)
+  await expect(cubilete(page)).toBeVisible()
+})
+
+test('con “reducir movimiento” se ve directamente el resultado, y también se va solo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await abrir(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  await expect(dados(page)).toBeVisible()
+  await expect(cubilete(page)).toHaveCount(0, { timeout: 1 })
+  await expect(dados(page)).toHaveCount(0)
+})
+
+for (const [width, height] of [[1280, 800], [1280, 640], [900, 600], [1920, 1080]] as const) {
+  test(`en PC los dados quedan debajo de los jugadores hasta la tirada siguiente: ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await abrirLocal(page)
+    await elegirCuantos(page, 6)
+    await empezarPartida(page)
+    await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
+    const sorteo = page.getByRole('img', { name: /^Tirada para ver quién empieza/ })
+    await expect(sorteo).toBeVisible()
+    const { x, y, width: w, height: h } = (await sorteo.boundingBox())!
+    const rivales = (await page.getByLabel('Rivales').boundingBox())!
+    const tablero = (await page.getByRole('group', { name: 'Tablero' }).boundingBox())!
+    expect(y).toBeGreaterThanOrEqual(rivales.y + 100)
+    expect(x + w).toBeLessThanOrEqual(tablero.x + 1)
+    expect(y + h).toBeLessThanOrEqual(height)
+    await foto(page, `cubilete-pc-${width}x${height}`)
+  })
+}
+
+test('en PC, la tirada de un turno sigue a la vista en el turno siguiente', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await fijarSemilla(page, 1) // no sale 7
+  await abrir(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  await expect(cubilete(page)).toHaveCount(0)
+  const nombre = await dados(page).getAttribute('aria-label')
+  await tocarSuelto(page.getByRole('button', { name: 'Terminar' }))
+  await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
+  await expect(page.getByRole('button', { name: 'Tirar dados' })).toBeVisible()
+  await expect(dados(page)).toHaveAttribute('aria-label', nombre!)
+  await expect(cubilete(page)).toHaveCount(0)
+})
+
+for (const [nombre, width, height] of [['celular', 412, 839], ['pc', 1280, 800]] as const) {
+  test(`secuencia del cubilete para mirar: ${nombre}`, async ({ page }) => {
+    test.skip(!CAPTURAS, 'solo guarda imágenes')
+    await page.setViewportSize({ width, height })
+    await abrir(page)
+    await pararReloj(page)
+    await page.getByRole('button', { name: 'Tirar dados' }).click()
+    for (const en of [100, 200, 300, 760, 930, 1100, 1300, 1420]) {
+      await congelar(page, en)
+      await page.screenshot({ path: `${CAPTURAS}/cubilete-${nombre}-${String(en).padStart(4, '0')}.png` })
+    }
+    await page.clock.runFor(1600)
+    await page.screenshot({ path: `${CAPTURAS}/cubilete-${nombre}-1500.png` })
+  })
+}

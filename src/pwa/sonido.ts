@@ -3,6 +3,10 @@
 export type Sonido = 'dados' | 'cobro' | 'construir' | 'ladron' | 'carta' | 'comercio' | 'turno' | 'victoria' | 'chat'
 
 let audio: AudioContext | null = null
+/** El cubilete que está sonando y lo que va después. */
+let tirada: { salida: GainNode; espera: ReturnType<typeof setTimeout>; siguen: readonly Sonido[] } | null = null
+/** Cuándo se levanta el cubilete, en segundos: recién ahí suena y se muestra lo que trajo la tirada. */
+export const SE_LEVANTA = 1.2
 
 /** El navegador solo deja sonar después de un toque: se llama en el primero. */
 export function despertarSonido(): void {
@@ -31,7 +35,7 @@ function nota(a: AudioContext, frecuencia: number, en: number, dura: number, vol
 }
 
 /** Ruido corto alrededor de un tono: un golpe seco o un roce. */
-function ruido(a: AudioContext, tono: number, en: number, dura: number, volumen: number): void {
+function ruido(a: AudioContext, tono: number, en: number, dura: number, volumen: number, salida: AudioNode = a.destination): void {
   const muestra = a.createBuffer(1, Math.ceil(a.sampleRate * dura), a.sampleRate)
   const datos = muestra.getChannelData(0)
   for (let i = 0; i < datos.length; i++) datos[i] = (Math.random() * 2 - 1) * (1 - i / datos.length) ** 3
@@ -42,14 +46,11 @@ function ruido(a: AudioContext, tono: number, en: number, dura: number, volumen:
   filtro.type = 'bandpass'
   filtro.frequency.value = tono
   g.gain.value = volumen
-  fuente.connect(filtro).connect(g).connect(a.destination)
+  fuente.connect(filtro).connect(g).connect(salida)
   fuente.start(a.currentTime + en)
 }
 
-const TOCAR: Record<Sonido, (a: AudioContext, en: number) => void> = {
-  dados(a, en) {
-    for (const [i, t] of [0, 0.12, 0.24, 0.38, 0.52, 0.7].entries()) ruido(a, 1500 + (i % 3) * 500, en + t, 0.06, 0.9 - i * 0.1)
-  },
+const TOCAR: Record<Exclude<Sonido, 'dados'>, (a: AudioContext, en: number) => void> = {
   cobro(a, en) {
     nota(a, 660, en, 0.18, 0.16)
     nota(a, 880, en + 0.08, 0.25, 0.16)
@@ -84,8 +85,42 @@ const TOCAR: Record<Sonido, (a: AudioContext, en: number) => void> = {
   },
 }
 
-/** Uno detrás del otro. */
+/** Los dados contra el cuero mientras se sacude, el golpe al apoyarlo y los dados que quedan sueltos. */
+function cubilete(a: AudioContext, salida: AudioNode): void {
+  for (let i = 0; i < 12; i++) {
+    ruido(a, 1300 + (i % 3) * 450, 0.05 + i * 0.055, 0.05, i % 2 ? 0.45 : 0.75, salida)
+    if (i % 2 === 0) ruido(a, 380, 0.05 + i * 0.055, 0.09, 0.6, salida)
+  }
+  ruido(a, 210, 0.93, 0.2, 2.2, salida)
+  ruido(a, 1700, 0.95, 0.05, 0.6, salida)
+  ruido(a, 900, SE_LEVANTA, 0.14, 0.3, salida)
+}
+
+/** Corta el cubilete y pasa a lo que iba después. */
+export function saltarDados(): void {
+  if (!tirada) return
+  const { salida, espera, siguen } = tirada
+  tirada = null
+  clearTimeout(espera)
+  salida.disconnect()
+  sonar(siguen)
+}
+
+/** Uno detrás del otro. Los dados van siempre primero, y lo demás espera a que se levante el cubilete. */
 export function sonar(sonidos: readonly Sonido[]): void {
   if (audio?.state !== 'running') return
-  for (const [i, s] of sonidos.entries()) TOCAR[s](audio, i * 0.55)
+  if (sonidos[0] === 'dados') {
+    saltarDados()
+    const salida = audio.createGain()
+    salida.connect(audio.destination)
+    cubilete(audio, salida)
+    const siguen = sonidos.slice(1)
+    const espera = setTimeout(() => {
+      tirada = null
+      sonar(siguen)
+    }, SE_LEVANTA * 1000)
+    tirada = { salida, espera, siguen }
+    return
+  }
+  for (const [i, s] of sonidos.entries()) if (s !== 'dados') TOCAR[s](audio, i * 0.55)
 }

@@ -164,8 +164,7 @@ test('el 7 explica qué pasa, y los dados viejos no quedan para el siguiente', a
 
   const dados = page.getByRole('img', { name: /^Dados:/ })
   await boton(page, 'Terminar').click()
-  await boton(page, /^Soy /).click() // segunda parte: los dados siguen
-  await expect(dados).toBeVisible()
+  await boton(page, /^Soy /).click() // segunda parte
   await boton(page, 'Terminar').click()
   await expect(dados).toHaveCount(0)
   await boton(page, /^Soy /).click()

@@ -39,7 +39,7 @@ export async function sortear(...paginas: Page[]) {
       // Desde adentro: entre mirar y tocar, el botón puede haber pasado al que sigue.
       await p.evaluate(() => {
         if (document.querySelector('main[aria-busy=true]')) return
-        ;[...document.querySelectorAll('button')].find((b) => /tirar los dados$/i.test(b.innerText))?.click()
+        ;[...document.querySelectorAll('button')].find((b) => /tirar los dados$/i.test(b.innerText) && !b.closest('[inert]'))?.click()
       })
     }
     for (const p of paginas) expect(await termino(p).count()).toBe(1)
@@ -50,7 +50,11 @@ export async function sortear(...paginas: Page[]) {
   }
 }
 
+/** Empieza y sortea sin esperar el cubilete de cada uno. El sorteo animado lo prueba `online.spec.ts`. */
 export async function empezarPartida(page: Page) {
+  const seMueve = await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches)
+  if (seMueve) await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('button', { name: 'Empezar partida' }).click()
   await sortear(page)
+  if (seMueve) await page.emulateMedia({ reducedMotion: 'no-preference' })
 }

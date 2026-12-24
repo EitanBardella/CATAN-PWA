@@ -9,6 +9,14 @@
   overscroll-behavior: none;
 }
 
+/* Los rivales y, en PC, los dados debajo. */
+.costado {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .abajo {
   position: relative;
   display: grid;
@@ -18,6 +26,16 @@
   min-height: 246px;
   align-content: end;
   padding: 0 10px 10px;
+}
+
+/* Solo para bloquear lo de adentro: no cambia cómo se acomoda. */
+.zona {
+  display: contents;
+}
+
+/* Sin esto, en un iPhone un toque sobre lo bloqueado no llega a saltear el cubilete. */
+.abajo:has(> [inert]) {
+  cursor: pointer;
 }
 
 .renglon {
@@ -179,7 +197,7 @@ p.renglon {
   }
 }
 
-/* Botones de la esquina libre de la izquierda; en la derecha van los dados. */
+/* Botones de la esquina libre de la izquierda. */
 .esquina {
   position: absolute;
   left: 6px;

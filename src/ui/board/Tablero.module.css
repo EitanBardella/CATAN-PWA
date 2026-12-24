@@ -78,18 +78,45 @@
   transition: transform 0.6s ease-in-out;
 }
 
-/* Se enciende y se apaga cuando los dados terminan de rodar: queda invisible. */
-.produce {
-  fill: #fff6c2;
-  opacity: 0;
+/* Lo que salió: solo el borde, para que el terreno se siga viendo igual. El de abajo lo separa de los colores claros. */
+.salio {
   pointer-events: none;
-  animation: producir 1.6s 1s ease-in-out;
 }
 
-@keyframes producir {
-  25%,
-  60% {
-    opacity: 0.6;
+.salio polygon {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 0.23;
+  stroke-linejoin: round;
+}
+
+.salio polygon + polygon {
+  stroke: #ffd21f;
+  stroke-width: 0.14;
+}
+
+/* Con el ladrón, además de rojo va cortado, como una valla: no depende del color. */
+.salio[data-frenado='true'] polygon {
+  stroke: #fff6e0;
+}
+
+.salio[data-frenado='true'] polygon + polygon {
+  stroke: #f0200c;
+  stroke-width: 0.17;
+  stroke-dasharray: 0.24 0.093;
+}
+
+.salta {
+  animation: saltar 0.55s cubic-bezier(0.3, 0, 0.6, 1) 2;
+}
+
+@keyframes saltar {
+  45% {
+    transform: translateY(-0.32px) scale(1.4);
+  }
+
+  85% {
+    transform: scale(1.08, 0.92);
   }
 }
 

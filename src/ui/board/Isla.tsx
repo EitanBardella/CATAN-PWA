@@ -1,9 +1,11 @@
-// Lo que no cambia en toda la partida: el paisaje, las fichas y los puertos.
+// Lo que no cambia en toda la partida: el paisaje, los puertos y las fichas.
 import { memo, useEffect, useState } from 'react'
 import type { Tablero } from '../../engine/index.ts'
 import { Barco, Ficha } from '../dibujos.tsx'
+import type { Salida } from '../salio.ts'
 import type { Geometria } from './geometria.ts'
 import { paisaje } from './paisaje.ts'
+import css from './Tablero.module.css'
 
 /** Ancho de la imagen, en píxeles. Más grande se ve mejor de cerca, pero tarda más en prepararse. */
 const nitidez = () => Math.round(Math.min(2400, Math.max(1200, Math.min(innerWidth, innerHeight) * devicePixelRatio * 1.4)))
@@ -58,13 +60,20 @@ export const Isla = memo(function Isla({ tablero, geo, fija = false }: { tablero
           <Barco tipo={tipo} />
         </g>
       ))}
-      {tablero.hexes.map(({ ficha }, i) =>
-        ficha === null ? null : (
-          <g key={i} transform={`translate(${geo.centros[i]!.x} ${geo.centros[i]!.y + 0.3})`}>
-            <Ficha n={ficha} />
-          </g>
-        ),
-      )}
     </>
   )
+})
+
+/** Aparte del paisaje: las que salen en una tirada saltan. */
+export const Fichas = memo(function Fichas({ tablero, geo, salida = null }: { tablero: Tablero; geo: Geometria; salida?: Salida | null }) {
+  return tablero.hexes.map(({ ficha }, i) => {
+    const salta = salida?.hexes.some((h) => h.hex === i && !h.frenado)
+    return ficha === null ? null : (
+      <g key={i} transform={`translate(${geo.centros[i]!.x} ${geo.centros[i]!.y + 0.3})`}>
+        <g key={salta ? salida?.vez : 'quieta'} className={salta ? css.salta : undefined}>
+          <Ficha n={ficha} />
+        </g>
+      </g>
+    )
+  })
 })

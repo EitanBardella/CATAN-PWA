@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AccionDe, Fase, Pieza } from '../../engine/index.ts'
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
+import { Cobros } from '../board/Cobros.tsx'
+import { Cubilete } from '../board/Cubilete.tsx'
 import { alrededor } from '../board/Detalle.tsx'
 import { Tablero } from '../board/Tablero.tsx'
 import type { Lugares } from '../board/Tablero.tsx'
@@ -24,9 +26,11 @@ import { Globo, Tiempo } from '../panels/Reacciones.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
 import { Sorteo } from '../panels/Sorteo.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
+import { salidaDe } from '../salio.ts'
 import { siEsSuelto } from '../toques.ts'
 import { llamadoDe, useAvisos } from '../avisos.ts'
 import { usePc } from '../usePc.ts'
+import { useTirada } from '../useTirada.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
 
@@ -50,7 +54,11 @@ const lugarDe = (a: Colocacion) => ('hex' in a ? a.hex : 'arista' in a ? a.arist
 
 type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
 
-export function Partida({ mesa }: { mesa: Mesa }) {
+export function Partida({ mesa: real }: { mesa: Mesa }) {
+  const { mostrada: mesa, clave, paso, recien } = useTirada(real)
+  const agitando = paso === 'agitando'
+  const { registro } = mesa
+  const salida = useMemo(() => salidaDe(mesa.vista, registro), [mesa.vista, registro])
   const { vista, pistas, nombres, tapada, enLinea } = mesa
   const { fase, yo, turno } = vista
   const miTurno = turno.activo === yo.id && fase.tipo !== 'sorteo'
@@ -65,8 +73,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   // Online, el resultado del sorteo queda a la vista hasta que se toca Seguir o alguien juega.
   const [vioQuienEmpieza, setVioQuienEmpieza] = useState(false)
   const sorteando = fase.tipo === 'sorteo' || (!!enLinea && !vioQuienEmpieza && vista.eventos.some((e) => e.tipo === 'empieza'))
-  const tirada = sorteando || tapada === 'inicio' ? vista.eventos.findLast((e) => e.tipo === 'tirada-inicial') : undefined
-  useAvisos(mesa)
+  useAvisos(real, mesa)
 
   // El chat va en el panel de abajo y no encima del tablero. En PC se suma; en un celular reemplaza lo demás.
   const pc = usePc()
@@ -287,15 +294,19 @@ export function Partida({ mesa }: { mesa: Mesa }) {
 
   return (
     <main className={css.partida} aria-busy={enLinea?.esperando ?? false}>
-      <Rivales mesa={mesa} alTocar={() => setHoja('jugadores')} />
+      <div className={css.costado}>
+        <Rivales mesa={mesa} alTocar={() => setHoja('jugadores')} />
+        {pc && <Cubilete mesa={real} clave={clave} paso={paso} fijo />}
+      </div>
       <Tablero
         key={vista.tablero.hexes.map((h) => h.terreno + h.ficha).join()}
         vista={vista}
         nombres={nombres}
         lugares={lugares}
         onElegir={setElegido}
-        sorteo={tirada && { dados: tirada.dados, numero: vista.tiradaInicial.flat().length }}
+        salida={salida}
       >
+        {!pc && <Cubilete mesa={real} clave={clave} paso={paso} fijo={false} />}
         {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
         <div className={css.esquina}>
@@ -308,8 +319,10 @@ export function Partida({ mesa }: { mesa: Mesa }) {
           )}
         </div>
       </Tablero>
+      {recien && !agitando && <Cobros key={clave} mesa={mesa} />}
       <div className={css.abajo}>
-        {(pc || !chat) && zona()}
+        {/* Lo que se ve es de antes de la tirada: no se puede jugar con eso. */}
+        {(pc || !chat) && <div className={css.zona} inert={agitando}>{zona()}</div>}
         {chat && enLinea && (
           <Chat
             mesa={mesa}
@@ -321,21 +334,23 @@ export function Partida({ mesa }: { mesa: Mesa }) {
           />
         )}
       </div>
-      {hoja === 'construir' && (
-        <Construir
-          vista={vista}
-          pistas={pistas}
-          alCerrar={cerrarHoja}
-          alElegir={(p) => {
-            setPieza(p)
-            cerrarHoja()
-          }}
-        />
-      )}
-      {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
-      {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
-      {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
-      {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
+      <div className={css.zona} inert={agitando}>
+        {hoja === 'construir' && (
+          <Construir
+            vista={vista}
+            pistas={pistas}
+            alCerrar={cerrarHoja}
+            alElegir={(p) => {
+              setPieza(p)
+              cerrarHoja()
+            }}
+          />
+        )}
+        {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
+        {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
+        {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
+        {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
+      </div>
     </main>
   )
 }
