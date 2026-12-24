@@ -93,3 +93,25 @@ for (const [nombre, width, height] of [['celular-chico', 360, 640], ['pc', 1280,
     expect((await page.getByRole('group', { name: 'Tablero' }).boundingBox())!.height).toBeGreaterThan(250)
   })
 }
+
+test('los dados ruedan por la mesa sin frenar nada: mientras, el tablero y los botones responden', async ({ page }) => {
+  await abrir(page)
+  await page.getByRole('button', { name: 'Tirar dados' }).click()
+  const dados = page.getByRole('img', { name: /^Dados: \d y \d$/ })
+  await expect(dados).toBeVisible()
+  // Se congelan a mitad de camino, encima de la isla.
+  const rodando = await dados.evaluate((d) => {
+    const suyas = d.getAnimations({ subtree: true })
+    for (const a of suyas) {
+      a.pause()
+      a.currentTime = 250
+    }
+    return suyas.length
+  })
+  expect(rodando).toBe(4)
+  await foto(page, 'dados-rodando')
+  await tocar(page, 0, 0.3)
+  await expect(page.getByRole('tooltip')).toContainText('Colina, número 12')
+  await page.getByRole('button', { name: /^Cartas/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})

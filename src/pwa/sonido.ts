@@ -48,7 +48,7 @@ function ruido(a: AudioContext, tono: number, en: number, dura: number, volumen:
 
 const TOCAR: Record<Sonido, (a: AudioContext, en: number) => void> = {
   dados(a, en) {
-    for (const [i, t] of [0, 0.07, 0.13, 0.22, 0.3, 0.42].entries()) ruido(a, 1500 + (i % 3) * 500, en + t, 0.06, 0.9 - i * 0.1)
+    for (const [i, t] of [0, 0.12, 0.24, 0.38, 0.52, 0.7].entries()) ruido(a, 1500 + (i % 3) * 500, en + t, 0.06, 0.9 - i * 0.1)
   },
   cobro(a, en) {
     nota(a, 660, en, 0.18, 0.16)

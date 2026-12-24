@@ -172,3 +172,15 @@ export function Dado({ n, size = 44 }: { n: number; size?: number }) {
     </svg>
   )
 }
+
+/** Una cara del dado que rueda por la mesa. Los puntos, en los mismos lugares que en `Dado`. */
+export function CaraDado({ n }: { n: number }) {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <rect x=".75" y=".75" width="38.5" height="38.5" rx="7" fill="#fbf1d8" stroke={TINTA} strokeWidth="1.5" />
+      {(PUNTOS_DADO[n] ?? []).map((i) => (
+        <circle key={i} cx={10 + (i % 3) * 10} cy={10 + Math.floor(i / 3) * 10} r="3.6" fill={TINTA} />
+      ))}
+    </svg>
+  )
+}

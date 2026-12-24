@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Color, PlayerView } from '../../engine/index.ts'
-import { Camino, Dado, Edificio } from '../dibujos.tsx'
+import { Camino, Edificio } from '../dibujos.tsx'
 import { describirHex } from '../textos.ts'
+import { Dados } from './Dados.tsx'
 import { Detalle } from './Detalle.tsx'
 import type { Objeto } from './Detalle.tsx'
 import { aPantalla, aTablero, geometria, masCercano } from './geometria.ts'
@@ -160,12 +161,7 @@ export function Tablero({ vista, nombres, lugares, onElegir, children }: Props) 
         )}
       </svg>
 
-      {dados && (
-        <div className={css.dados} role="img" aria-label={`Dados: ${dados[0]} y ${dados[1]}`}>
-          <Dado n={dados[0]} size={38} />
-          <Dado n={dados[1]} size={38} />
-        </div>
-      )}
+      {dados && <Dados de={dados} />}
       {acercado && (
         <button className={css.alejar} onClick={alejar}>
           Ver todo
