@@ -17,7 +17,7 @@ async function abrir(page: Page) {
 /** Toca la ficha o el lugar que esté a esa distancia del centro, en lados de hexágono. */
 async function tocar(page: Page, x: number, y: number) {
   const caja = (await page.getByRole('group', { name: 'Tablero' }).boundingBox())!
-  const lado = caja.width / (5 * Math.sqrt(3) + 2 * 0.98)
+  const lado = caja.width / (5 * Math.sqrt(3) + 2 * 1.3)
   await page.touchscreen.tap(caja.x + caja.width / 2 + x * lado, caja.y + caja.height / 2 + y * lado)
 }
 
@@ -42,7 +42,7 @@ test('tocar un hexágono, un poblado o un puerto muestra su detalle', async ({ p
   await expect(detalle).toContainText('Campo 8 (trigo), Pastura 11 (lana) y Bosque 4 (madera)')
   await foto(page, 'detalle-poblado')
 
-  await tocar(page, 2.82 * Math.sqrt(3), 0) // puerto del este
+  await tocar(page, 2.5 * Math.sqrt(3) + 0.84, 0) // puerto del este
   await expect(detalle).toContainText('Puerto 3:1')
 })
 

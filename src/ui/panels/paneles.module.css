@@ -40,12 +40,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 6px 8px;
-  background: rgb(0 0 0 / 0.35);
   text-align: left;
 }
 
 .rival[data-activo='true'] {
-  box-shadow: inset 0 0 0 2px var(--laton);
+  border-color: var(--laton);
+  box-shadow: 0 0 0 2px var(--laton);
 }
 
 .quien {
@@ -75,7 +75,7 @@
   justify-content: space-between;
   gap: 4px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .cuentas > span {
@@ -118,6 +118,25 @@
       flex: 0 0 100%;
       font-size: 0.8125rem;
     }
+  }
+}
+
+/* Celular apaisado: que entren cinco rivales en la columna. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tira {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .rivales {
+    gap: 3px;
+  }
+
+  .rival {
+    gap: 0;
+    padding: 1px 4px;
+    border-width: 1px;
+    line-height: 1.15;
   }
 }
 
@@ -177,7 +196,7 @@
 .mano {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 
 .carta {
@@ -188,12 +207,14 @@
   justify-items: center;
   align-content: center;
   padding: 4px 2px;
+  border: 2px solid var(--canto);
+  border-bottom: 5px solid var(--recurso);
   border-radius: 8px;
   background: var(--papel);
   color: var(--tinta);
-  border-bottom: 5px solid var(--recurso);
   font-size: 0.75rem;
-  font-weight: 500;
+  letter-spacing: -0.06em;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -206,7 +227,7 @@ button.carta b {
 }
 
 .carta[data-vacia='true'] {
-  background: #b9a78c;
+  background: #d3c096;
 }
 
 .carta[data-vacia='true'] svg {
@@ -243,24 +264,29 @@ button.carta:disabled {
 
 .principal {
   min-height: 54px;
-  background: var(--laton);
-  color: var(--tinta);
-  font-weight: 800;
+  border-color: #1b4431;
+  background: var(--verde);
+  color: #fff8e6;
 }
 
-/* Sin el dorado: solo más tenue parecía que se podía tocar. */
-.principal[aria-disabled='true'] {
+/* Sin el verde: solo más tenue parecía que se podía tocar. */
+.principal[aria-disabled='true'],
+.principal:disabled {
   opacity: 1;
-  background: rgb(0 0 0 / 0.22);
-  color: rgb(253 243 220 / 0.6);
+  border-color: #b39a6b;
+  background: #cdb78f;
+  color: #5a4020;
+  box-shadow: none;
 }
 
 .zona {
   display: grid;
   gap: 12px;
   padding: 14px;
+  border: 2px solid var(--canto);
   border-radius: 14px;
-  background: rgb(0 0 0 / 0.4);
+  background: var(--pergamino);
+  color: var(--tinta);
 }
 
 .zona h2 {
@@ -301,7 +327,7 @@ button.carta:disabled {
 .sorteo [data-gana='true'],
 .posiciones li:first-child {
   background: var(--papel);
-  color: var(--tinta);
+  box-shadow: inset 0 0 0 2px var(--laton);
   font-weight: 700;
 }
 
@@ -319,7 +345,7 @@ button.carta:disabled {
   border-radius: 10px;
   background: #ffe2d6;
   color: #6b1505;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -334,8 +360,8 @@ button.carta:disabled {
   padding: 0;
   border: 0;
   border-radius: 18px 18px 0 0;
-  background: #4d3322;
-  color: inherit;
+  background: var(--pergamino);
+  color: var(--tinta);
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: subir 0.18s ease-out;
@@ -391,7 +417,9 @@ button.carta:disabled {
   display: grid;
   place-content: center;
   padding: 0;
+  border: 0;
   background: none;
+  box-shadow: none;
 }
 
 .opciones {
@@ -408,8 +436,9 @@ button.carta:disabled {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
+  border: 2px solid var(--canto);
   border-radius: 10px;
-  background: #6a4730;
+  background: var(--papel);
   text-align: left;
 }
 
@@ -420,7 +449,8 @@ button.carta:disabled {
 /* Se atenúa el dibujo y no el texto: el motivo se tiene que poder leer. */
 .opcion[aria-disabled='true'] {
   opacity: 1;
-  background: rgb(0 0 0 / 0.22);
+  background: #e4d2a4;
+  box-shadow: none;
 }
 
 .opcion[aria-disabled='true'] svg {
@@ -435,7 +465,7 @@ button.carta:disabled {
 
 .texto small {
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.35;
 }
 
@@ -447,12 +477,13 @@ button.carta:disabled {
 }
 
 .desarrollo button {
-  background: var(--laton);
-  color: var(--tinta);
+  border-color: #1b4431;
+  background: var(--verde);
+  color: #fff8e6;
 }
 
 .nueva {
-  color: var(--laton);
+  color: #8f3a12;
 }
 
 .fila legend {
@@ -480,7 +511,7 @@ button.carta:disabled {
 }
 
 .tabla tbody tr {
-  border-top: 1px solid rgb(255 255 255 / 0.18);
+  border-top: 1px solid rgb(58 36 18 / 0.25);
 }
 
 .banco {
@@ -505,7 +536,7 @@ button.carta:disabled {
 
 .registro [data-turno='true'] {
   padding-bottom: 6px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.25);
+  border-bottom: 1px solid rgb(58 36 18 / 0.3);
   font-weight: 700;
 }
 
@@ -520,7 +551,9 @@ button.carta:disabled {
 }
 
 .peligro {
+  border-color: #6b0f08;
   background: #b3190f;
+  color: #fff;
 }
 
 /* Que el final y el sorteo de 6 jugadores entren enteros en un celular apaisado. */
@@ -554,8 +587,8 @@ button.carta:disabled {
 }
 
 .pestañas [aria-pressed='true'] {
-  background: var(--papel);
-  color: var(--tinta);
+  background: var(--verde);
+  color: #fff8e6;
   box-shadow: inset 0 0 0 3px var(--laton);
 }
 
@@ -563,8 +596,9 @@ button.carta:disabled {
   display: grid;
   gap: 10px;
   padding: 10px 12px;
+  border: 2px solid var(--canto);
   border-radius: 10px;
-  background: rgb(0 0 0 / 0.3);
+  background: var(--papel);
 }
 
 .respuesta {
@@ -583,7 +617,7 @@ button.carta:disabled {
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--laton);
+  color: #a02c10;
 }
 
 .salir .ancho {

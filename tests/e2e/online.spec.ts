@@ -7,7 +7,6 @@ import { abrirNavegadores, aislar, cortar, dejarSinInternet, leLlego, perderLoQu
 
 /** Criterio de la Fase 3: cada jugador en su navegador, conectados por WebRTC. */
 
-test.describe.configure({ mode: 'parallel' })
 
 const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 const estado = (page: Page) => page.getByRole('status')

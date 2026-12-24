@@ -233,7 +233,9 @@ export function Partida({ mesa }: { mesa: Mesa }) {
           <div className={css.botones}>
             <button className={css.conIcono} onClick={() => setHoja('construir')}><Icono de="construir" />Construir</button>
             <button className={css.conIcono} onClick={() => setHoja('comerciar')}><Icono de="comerciar" />Comerciar</button>
-            <button className={css.conIcono} onClick={() => setHoja('cartas')}><Icono de="desarrollo" />Cartas ({cartasEnMano(vista)})</button>
+            <button className={css.conIcono} aria-label={`Cartas (${cartasEnMano(vista)})`} onClick={() => setHoja('cartas')}>
+              <span className={css.cuantas}><Icono de="desarrollo" />{cartasEnMano(vista)}</span>Cartas
+            </button>
             {/* Con `key` son dos botones distintos: si no, el foco pasa de uno al otro y Enter apretado termina el turno. */}
             {!miTurno || fase.tipo === 'descartar' ? (
               <button

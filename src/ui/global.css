@@ -1,18 +1,24 @@
 :root {
-  --mesa: #3d2718;
-  --papel: #fbf3dc;
-  --tinta: #22160e;
+  --mesa: #6b4427;
+  --papel: #fbf1d8;
+  /* Papel gastado: hojas y paneles. */
+  --pergamino: #f3e2b8;
+  --tinta: #3a2412;
+  --canto: #a98348;
+  --verde: #2b6549;
   --laton: #ffc93c;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
   color: var(--papel);
-  font-family: ui-rounded, 'Avenir Next', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, 'Roboto Mono', monospace;
+  /* Las monoespaciadas son anchas: un poco más juntas entra lo mismo y se leen igual. */
+  letter-spacing: -0.03em;
   /* La mesa: tablones de madera. */
   background: var(--mesa)
-    repeating-linear-gradient(90deg, transparent 0 78px, rgb(0 0 0 / 0.28) 78px 80px, rgb(255 220 170 / 0.05) 80px 158px, rgb(0 0 0 / 0.28) 158px 160px)
+    repeating-linear-gradient(90deg, transparent 0 78px, rgb(42 21 8 / 0.4) 78px 80px, rgb(255 217 160 / 0.05) 80px 158px, rgb(42 21 8 / 0.4) 158px 160px)
     fixed;
 }
 
@@ -37,19 +43,23 @@ button {
   min-width: 44px;
   min-height: 44px;
   padding: 6px 12px;
-  border: 0;
+  border: 2px solid var(--canto);
   border-radius: 10px;
-  background: #6a4730;
-  color: inherit;
+  background: var(--papel);
+  color: var(--tinta);
+  /* El canto, como una ficha de madera. */
+  box-shadow: 0 2px 0 rgb(58 36 18 / 0.55);
   font: inherit;
-  font-weight: 600;
+  letter-spacing: inherit;
+  font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 button:active {
-  filter: brightness(1.15);
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
 button:disabled,
@@ -60,4 +70,5 @@ button[aria-disabled='true'] {
 :focus-visible {
   outline: 3px solid var(--laton);
   outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--tinta);
 }

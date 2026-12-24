@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14405c"/><path d="M32 10 51 21v22L32 54 13 43V21z" fill="#e2b04a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="mar" x2="0" y2="1"><stop stop-color="#90d5ee"/><stop offset="1" stop-color="#2f86b4"/></linearGradient>
+    <linearGradient id="bosque" x2="0" y2="1"><stop stop-color="#5e9a45"/><stop offset="1" stop-color="#234d25"/></linearGradient>
+    <linearGradient id="campo" x2="0" y2="1"><stop stop-color="#ffd768"/><stop offset="1" stop-color="#d1911f"/></linearGradient>
+    <linearGradient id="colina" x2="0" y2="1"><stop stop-color="#e98f5c"/><stop offset="1" stop-color="#a5431f"/></linearGradient>
+  </defs>
+  <path fill="url(#mar)" d="M0 0h64v64H0z"/>
+  <path d="M5 13q2.5-3 5 0t5 0M49 10q2.5-3 5 0t5 0M4 53q2.5-3 5 0t5 0M50 54q2.5-3 5 0t5 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+  <path d="M32 9.5 51.5 20.750V43.250L32 54.5 12.5 43.250V20.750z" fill="#1d5674" stroke="#1d5674" stroke-width="7" stroke-linejoin="round" opacity=".35" transform="translate(1 2.5)"/>
+  <path d="M32 9.5 51.5 20.750V43.250L32 54.5 12.5 43.250V20.750z" fill="#f3dfad" stroke="#f3dfad" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M32 9.5 51.5 20.75 32 32 12.5 20.750z" fill="url(#campo)"/>
+  <path d="M12.5 20.75 32 32V54.500L12.5 43.250z" fill="url(#bosque)"/>
+  <path d="M51.5 20.750V43.250L32 54.500V32z" fill="url(#colina)"/>
+  <path d="M32 32V54.500M32 32 12.5 20.750M32 32 51.5 20.75" stroke="#f3dfad" stroke-width="1.8"/>
+  <g transform="translate(32 33) scale(42)" stroke-linejoin="round">
+    <ellipse cx=".08" cy=".25" rx=".36" ry=".1" fill="#1e0f04" opacity=".5"/>
+    <path d="M-.29.25V-.03L-.09-.27.09-.36.3-.12V.15L.11.25z" fill="#fffaf0" stroke="#fffaf0" stroke-width=".12"/>
+    <path d="M-.29.25V-.03L-.09-.27.11-.03V.25zM-.09-.27.09-.36.3-.12.11-.03zM.11-.03.3-.12V.15L.11.25z" fill="#cf2f2b" stroke="#3a2412" stroke-width=".035"/>
+    <path d="M-.09-.27.09-.36.3-.12.11-.03z" fill="#fff" opacity=".35"/>
+    <path d="M.11-.03.3-.12V.15L.11.25z" fill="#1a0a00" opacity=".38"/>
+    <path d="M-.16.25V.08a.07.07 0 0 1 .14 0V.25z" fill="#fbefcf"/>
+  </g>
+</svg>

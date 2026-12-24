@@ -6,7 +6,6 @@ import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
 
 /** Criterio de la Fase 2: una partida entera, solo tocando la pantalla. */
 
-test.describe.configure({ mode: 'parallel' })
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 async function empezar(page: Page, jugadores: number, tablero: 'Inicial' | 'Al azar', sorteados = false) {

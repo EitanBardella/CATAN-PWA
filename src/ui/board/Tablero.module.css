@@ -71,10 +71,11 @@
 
 .dados {
   position: absolute;
-  right: 12px;
-  bottom: 8px;
-  display: flex;
-  gap: 6px;
+  /* Uno sobre otro entran en la esquina que deja la isla, sin tapar ningún puerto. */
+  right: 6px;
+  bottom: 4px;
+  display: grid;
+  gap: 2px;
   pointer-events: none;
 }
 
@@ -83,7 +84,7 @@
 }
 
 .dados svg:last-child {
-  transform: rotate(6deg) translateY(-3px);
+  transform: rotate(6deg);
 }
 
 .alejar {
@@ -98,6 +99,7 @@
   box-sizing: border-box;
   padding: 10px 12px;
   border-radius: 10px;
+  border: 2px solid var(--canto);
   background: var(--papel);
   color: var(--tinta);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);

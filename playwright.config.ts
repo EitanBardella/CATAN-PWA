@@ -4,6 +4,7 @@ const url = 'http://localhost:4173/CATAN-PWA/'
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  fullyParallel: true, // cada prueba abre su propio navegador y no comparte nada
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { baseURL: url, actionTimeout: 5_000 },

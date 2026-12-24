@@ -40,7 +40,7 @@ export function Rivales({ mesa: { vista, nombres, enLinea }, alTocar }: { mesa: 
         <span><Icono de="desarrollo" size={14} />desarrollo</span>
         <span><Icono de="caballero" size={14} />caballeros</span>
         <span><Icono de="ruta" size={14} />ruta</span>
-        <span>Tocá: ver más</span>
+        <span>Tocá: más</span>
       </p>
     </div>
   )

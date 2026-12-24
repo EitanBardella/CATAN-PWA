@@ -1,68 +1,25 @@
-// Arte propio, en SVG plano. Los recursos y símbolos se usan igual en el tablero y en los paneles.
-import type { ReactNode } from 'react'
-import type { Color, Pieza, Recurso } from '../engine/index.ts'
+// Arte propio. Los recursos, las piezas y los símbolos se usan igual en el tablero, en los paneles y en el manual.
+import type { Color, Pieza, Recurso, TipoPuerto } from '../engine/index.ts'
+import { barco, LADRON, RECURSO, TINTA } from './arte.ts'
+import { combinaciones } from './cuentas.ts'
 
-export const TINTA = '#22160e'
+export { TINTA }
+
+/** Lo que viene de `arte.ts`. Son constantes de la app: nunca texto de otra persona. */
+const Dibujo = ({ de }: { de: string }) => <g dangerouslySetInnerHTML={{ __html: de }} />
 
 /** `sobre`: color del símbolo que va encima. Cada color tiene su forma para no depender del color. */
 export const JUGADOR: Record<Color, { fondo: string; sobre: string; forma: string }> = {
-  rojo: { fondo: '#cf2e2e', sobre: '#fff', forma: 'M-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0z' },
-  naranja: { fondo: '#f58a1f', sobre: TINTA, forma: 'M0-1.05 1.05.85H-1.05z' },
-  blanco: { fondo: '#f7f4ec', sobre: TINTA, forma: 'M-.85-.85H.85V.85H-.85z' },
-  azul: { fondo: '#2560c9', sobre: '#fff', forma: 'M0-1.15 1 0 0 1.15-1 0z' },
-  verde: { fondo: '#17804a', sobre: '#fff', forma: 'M-.35-1H.35V-.35H1V.35H.35V1H-.35V.35H-1V-.35H-.35z' },
+  rojo: { fondo: '#cf2f2b', sobre: '#fff', forma: 'M-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0z' },
+  naranja: { fondo: '#f08a1d', sobre: '#22160e', forma: 'M0-1.05 1.05.85H-1.05z' },
+  blanco: { fondo: '#fbf6ea', sobre: '#22160e', forma: 'M-.85-.85H.85V.85H-.85z' },
+  azul: { fondo: '#2a62c8', sobre: '#fff', forma: 'M0-1.15 1 0 0 1.15-1 0z' },
+  verde: { fondo: '#1c8a4c', sobre: '#fff', forma: 'M-.35-1H.35V-.35H1V.35H.35V1H-.35V.35H-1V-.35H-.35z' },
   violeta: {
-    fondo: '#7b3bb5',
+    fondo: '#8040b8',
     sobre: '#fff',
     forma: 'M0-1.1.32-.38 1.05-.34.5.15.68.9 0 .5-.68.9-.5.15-1.05-.34-.32-.38z',
   },
-}
-
-/** Dibujos en una caja de 24 × 24 centrada en el origen. */
-export const RECURSO: Record<Recurso, ReactNode> = {
-  madera: (
-    <g stroke={TINTA} strokeWidth="1">
-      <rect x="-6" y="-8" width="16" height="7" rx="3.5" fill="#8a5a2b" />
-      <circle cx="-6" cy="-4.5" r="3.5" fill="#e3b778" />
-      <rect x="-8" y="0" width="17" height="7.5" rx="3.7" fill="#a06a35" />
-      <circle cx="-7" cy="3.7" r="3.8" fill="#e3b778" />
-      <circle cx="-7" cy="3.7" r="1.4" fill="none" />
-    </g>
-  ),
-  ladrillo: (
-    <g stroke={TINTA} strokeWidth="1" fill="#c4532d">
-      <rect x="-10" y="1" width="9.5" height="6.5" rx="1" />
-      <rect x=".5" y="1" width="9.5" height="6.5" rx="1" fill="#a9421f" />
-      <rect x="-5" y="-6.5" width="10" height="6.5" rx="1" fill="#dc6a41" />
-    </g>
-  ),
-  lana: (
-    <g stroke={TINTA} strokeWidth="1">
-      <path d="M-4 4v5M3.5 4v5" strokeWidth="2" />
-      <path
-        d="M-7 5a3.6 3.6 0 0 1-2-6.5a3.8 3.8 0 0 1 4-4.5a4.3 4.3 0 0 1 7.5 0a3.8 3.8 0 0 1 3.5 5a3.4 3.4 0 0 1-2 6z"
-        fill="#fbf8ef"
-      />
-      <ellipse cx="7.5" cy="-2.5" rx="3" ry="3.9" fill="#3d342e" />
-    </g>
-  ),
-  trigo: (
-    <g stroke={TINTA} strokeWidth=".9" fill="#ffd75e">
-      <path d="M0 10.5V-5" strokeWidth="1.6" />
-      <ellipse cx="0" cy="-7.5" rx="2.3" ry="3.5" />
-      <ellipse cx="-3.7" cy="-3.3" rx="2" ry="3.5" transform="rotate(-32-3.7-3.3)" />
-      <ellipse cx="3.7" cy="-3.3" rx="2" ry="3.5" transform="rotate(32 3.7-3.3)" />
-      <ellipse cx="-3.7" cy="2" rx="2" ry="3.5" transform="rotate(-32-3.7 2)" />
-      <ellipse cx="3.7" cy="2" rx="2" ry="3.5" transform="rotate(32 3.7 2)" />
-    </g>
-  ),
-  mineral: (
-    <g stroke={TINTA} strokeWidth="1" strokeLinejoin="round">
-      <path d="M-10 6-6.5-4 0-8.5 7-5 10 6z" fill="#7b8798" />
-      <path d="M-6.5-4 0-8.5 1.5-1.5-3 1z" fill="#c3ccd8" />
-      <path d="M1.5-1.5 7-5 10 6H2z" fill="#58647a" />
-    </g>
-  ),
 }
 
 /** Íconos de un trazo, en una caja de 24 × 24. */
@@ -87,8 +44,8 @@ export function Icono({ de, size = 24 }: { de: keyof typeof ICONO; size?: number
 
 export function IconoRecurso({ de, size = 24 }: { de: Recurso; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden="true">
-      {RECURSO[de]}
+    <svg width={size} height={size} viewBox="-.66 -.64 1.32 1.32" aria-hidden="true">
+      <Dibujo de={RECURSO[de]} />
     </svg>
   )
 }
@@ -97,46 +54,100 @@ export function Insignia({ color, size = 24 }: { color: Color; size?: number }) 
   const { fondo, sobre, forma } = JUGADOR[color]
   return (
     <svg width={size} height={size} viewBox="-12 -12 24 24" role="img" aria-label={color}>
-      <rect x="-11" y="-11" width="22" height="22" rx="6" fill={fondo} stroke={TINTA} strokeWidth="1.5" />
-      <path d={forma} fill={sobre} transform="scale(5.5)" />
+      <rect x="-11" y="-9.5" width="22" height="21" rx="6" fill={TINTA} />
+      <rect x="-11" y="-11" width="22" height="20.5" rx="6" fill={fondo} stroke={TINTA} strokeWidth="1.5" />
+      <path d="M-6.5-8.8H6.5" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".5" />
+      <path d={forma} fill={sobre} transform="translate(0 -.4) scale(5.3)" />
     </svg>
   )
 }
 
+/** Caras de cada pieza: el frente, los techos (con luz) y los costados (en sombra). */
 const CASA = {
-  poblado: { d: 'M-.26.24V-.06L0-.32.26-.06V.24z', y: 0.05, k: 0.12 },
-  ciudad: { d: 'M-.38.3V-.18L-.17-.42.04-.18V-.06H.38V.3z', y: 0.1, k: 0.14 },
+  poblado: {
+    frente: 'M-.29.25V-.03L-.09-.27.11-.03V.25z',
+    techo: 'M-.09-.27.09-.36.3-.12.11-.03z',
+    costado: 'M.11-.03.3-.12V.15L.11.25z',
+    todo: 'M-.29.25V-.03L-.09-.27.09-.36.3-.12V.15L.11.25z',
+    simbolo: 'translate(-.09 .09) scale(.11)',
+    piso: { cy: 0.25, rx: 0.36 },
+  },
+  ciudad: {
+    frente: 'M-.41.31V-.13L-.22-.38-.03-.13V-.04H.24V.31z',
+    techo: 'M-.22-.38-.06-.47.14-.22-.03-.13zM-.03-.04.14-.13H.41L.24-.04z',
+    costado: 'M-.03-.13.14-.22V-.13L-.03-.04zM.24-.04.41-.13V.21L.24.31z',
+    todo: 'M-.41.31V-.13L-.22-.38-.06-.47.14-.22V-.13H.41V.21L.24.31z',
+    simbolo: 'translate(-.2 .1) scale(.135)',
+    piso: { cy: 0.31, rx: 0.47 },
+  },
 }
 
-/** Poblado o ciudad centrados en el origen, en unidades del tablero. `null` es el color ausente (D5). */
+/** Poblado o ciudad centrados en el origen, en unidades del tablero. */
 export function Edificio({ tipo, color }: { tipo: 'poblado' | 'ciudad'; color: Color }) {
   const { fondo, sobre, forma } = JUGADOR[color]
-  const { d, y, k } = CASA[tipo]
+  const { frente, techo, costado, todo, simbolo, piso } = CASA[tipo]
   return (
     <>
-      <path d={d} fill="#fff" stroke="#fff" strokeWidth=".17" strokeLinejoin="round" />
-      <path d={d} fill={fondo} stroke={TINTA} strokeWidth=".07" strokeLinejoin="round" />
-      <path d={forma} fill={sobre} transform={`translate(0 ${y}) scale(${k})`} />
+      <ellipse cx=".08" ry=".1" {...piso} fill="#1e0f04" opacity=".5" />
+      <path d={todo} fill="#fffaf0" stroke="#fffaf0" strokeWidth=".13" strokeLinejoin="round" />
+      <path d={frente + techo + costado} fill={fondo} stroke={TINTA} strokeWidth=".035" strokeLinejoin="round" />
+      <path d={techo} fill="#fff" opacity=".38" />
+      <path d={costado} fill="#1a0a00" opacity=".38" />
+      <path d={forma} fill={sobre} transform={simbolo} />
     </>
   )
 }
 
-/** Camino acostado y centrado en el origen, en unidades del tablero. */
-export function Camino({ color, giro = 0 }: { color: Color; giro?: number }) {
+/** Un listón centrado en el origen y girado `angulo` grados, en unidades del tablero. El espesor siempre queda abajo. */
+export function Camino({ color, angulo = 0 }: { color: Color; angulo?: number }) {
   const { fondo, sobre, forma } = JUGADOR[color]
+  const liston = (baja: number, alto: number, resto: React.SVGProps<SVGRectElement>) => (
+    <rect x="-.33" y={-alto / 2} width=".66" height={alto} rx=".05" transform={`translate(0 ${baja}) rotate(${angulo})`} {...resto} />
+  )
   return (
     <>
-      <rect x="-.36" y="-.13" width=".72" height=".26" rx=".07" fill="#fff" />
-      <rect x="-.33" y="-.1" width=".66" height=".2" rx=".05" fill={fondo} stroke={TINTA} strokeWidth=".05" />
-      <path d={forma} fill={sobre} transform={`rotate(${giro}) scale(.065)`} />
+      {liston(0.1, 0.2, { fill: '#1e0f04', opacity: 0.45 })}
+      {liston(0.02, 0.24, { fill: '#fffaf0', stroke: '#fffaf0', strokeWidth: 0.07 })}
+      {liston(0.045, 0.17, { fill: fondo, stroke: TINTA, strokeWidth: 0.035 })}
+      {liston(0.045, 0.17, { fill: '#1a0a00', opacity: 0.4 })}
+      {liston(-0.02, 0.17, { fill: fondo, stroke: TINTA, strokeWidth: 0.035 })}
+      <path d="M-.28-.05H.28" stroke="#fff" strokeWidth=".025" opacity=".55" transform={`translate(0 -.02) rotate(${angulo})`} />
+      <path d={forma} fill={sobre} transform="translate(0 -.02) scale(.064)" />
+    </>
+  )
+}
+
+export const Ladron = () => <Dibujo de={LADRON} />
+
+/** El barco de un puerto, centrado en el origen. */
+export const Barco = ({ tipo }: { tipo: TipoPuerto }) => <Dibujo de={barco(tipo)} />
+
+/** Ficha de madera clara. El 6 y el 8 llevan un aro rojo grueso, además del número en rojo. */
+export function Ficha({ n }: { n: number }) {
+  const fuerte = n === 6 || n === 8
+  const color = fuerte ? '#b3190f' : TINTA
+  const c = combinaciones(n)
+  return (
+    <>
+      <ellipse cx=".035" cy=".08" rx=".39" ry=".38" fill="#1e0f04" opacity=".45" />
+      <circle r=".39" fill="#a98348" />
+      <circle cy="-.018" r=".375" fill="#fbefcf" />
+      <circle cx="-.05" cy="-.07" r=".28" fill="#fffae8" />
+      <circle cy="-.018" r={fuerte ? 0.335 : 0.34} fill="none" stroke={fuerte ? '#cf1f14' : '#c2a064'} strokeWidth={fuerte ? 0.08 : 0.016} />
+      <text y=".08" textAnchor="middle" fontSize=".42" fontWeight="700" letterSpacing="-.03" fill={color}>
+        {n}
+      </text>
+      {Array.from({ length: c }, (_, i) => (
+        <circle key={i} cx={(i - (c - 1) / 2) * 0.08} cy=".185" r=".03" fill={color} />
+      ))}
     </>
   )
 }
 
 export function IconoPieza({ de, color, size = 40 }: { de: Pieza; color: Color; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="-.5 -.5 1 1" aria-hidden="true">
-      {de === 'camino' ? <Camino color={color} /> : <Edificio tipo={de} color={color} />}
+    <svg width={size} height={size} viewBox="-.52 -.55 1.04 1.04" aria-hidden="true">
+      {de === 'camino' ? <Camino color={color} angulo={-30} /> : <Edificio tipo={de} color={color} />}
     </svg>
   )
 }
@@ -146,10 +157,11 @@ const PUNTOS_DADO = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], 
 export function Dado({ n, size = 44 }: { n: number; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="2" y="4" width="36" height="35" rx="8" fill={TINTA} opacity=".45" />
-      <rect x="2" y="2" width="36" height="35" rx="8" fill="#fbf3dc" stroke={TINTA} strokeWidth="1.5" />
+      <rect x="2" y="4" width="36" height="35" rx="8" fill="#a98348" stroke={TINTA} strokeWidth="1.5" />
+      <rect x="2" y="1.5" width="36" height="34" rx="8" fill="#fbf1d8" stroke={TINTA} strokeWidth="1.5" />
+      <path d="M9 4.5H31" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
       {(PUNTOS_DADO[n] ?? []).map((i) => (
-        <circle key={i} cx={11 + (i % 3) * 9} cy={10.5 + Math.floor(i / 3) * 9} r="3.3" fill={TINTA} />
+        <circle key={i} cx={11 + (i % 3) * 9} cy={9.7 + Math.floor(i / 3) * 9} r="3.3" fill={TINTA} />
       ))}
     </svg>
   )

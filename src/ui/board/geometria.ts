@@ -26,14 +26,17 @@ export const ESQUINAS: readonly Punto[] = Array.from({ length: 6 }, (_, i) => {
   return { x: Math.sin(t), y: -Math.cos(t) }
 })
 /** Mar que rodea la isla. */
-export const MARCO = 0.98
-const PUERTO_A = 0.56
+export const MARCO = 1.2
+/** Lo que sobresalen del mar los barcos de los costados. */
+const BORDE = 1.3
+/** De la costa al centro del barco: lo justo para que una ciudad en el puerto no lo tape. */
+const PUERTO_A = 0.84
 
 export interface Geometria {
   centros: Punto[]
   vertices: Punto[]
   aristas: Tramo[]
-  /** Centro del cartel de cada puerto, sobre el mar. */
+  /** Centro del barco de cada puerto, sobre el mar. */
   puertos: Punto[]
   total: Caja
 }
@@ -55,7 +58,7 @@ export function geometria({ hexes, puertos }: Tablero): Geometria {
   })
   const xs = vertices.map((v) => v.x)
   const ys = vertices.map((v) => v.y)
-  const [x, y] = [Math.min(...xs) - MARCO, Math.min(...ys) - MARCO]
+  const [x, y] = [Math.min(...xs) - BORDE, Math.min(...ys) - BORDE]
   return {
     centros,
     vertices,
@@ -67,7 +70,7 @@ export function geometria({ hexes, puertos }: Tablero): Geometria {
       const k = PUERTO_A / (ANCHO / 2)
       return { x: m.x + (m.x - c.x) * k, y: m.y + (m.y - c.y) * k }
     }),
-    total: { x, y, w: Math.max(...xs) + MARCO - x, h: Math.max(...ys) + MARCO - y },
+    total: { x, y, w: Math.max(...xs) + BORDE - x, h: Math.max(...ys) + BORDE - y },
   }
 }
 

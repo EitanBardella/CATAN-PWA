@@ -71,8 +71,18 @@ test('en “Descartar” no muestra la mano del siguiente', async ({ page }) => 
 })
 
 test('al empezar la partida no destapa la primera mano, caiga donde caiga', async ({ page }) => {
-  await abrir(page)
-  await boton(page, /^Soy /).click() // enseguida después de “Empezar partida”
+  await fijarSemilla(page, 1)
+  await abrirLocal(page)
+  // Los dos toques salen de la página: desde afuera, con la máquina ocupada, el segundo puede llegar tarde y contar como suelto.
+  await page.evaluate(async () => {
+    const tocar = (texto: string) => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.innerText.startsWith(texto))
+      b?.click()
+      return b !== undefined
+    }
+    tocar('Empezar partida')
+    while (!tocar('Soy ')) await new Promise(requestAnimationFrame)
+  })
   await expect(pase(page)).toBeVisible()
   await expect(mano(page)).toHaveCount(0)
 })

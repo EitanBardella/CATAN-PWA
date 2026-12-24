@@ -8,7 +8,6 @@ import { abrirNavegadores } from './red.ts'
 
 /** Criterio de la Fase 4: recargar anfitrión o invitado no pierde nada. */
 
-test.describe.configure({ mode: 'parallel' })
 
 const TRES = { jugadores: 3, tablero: 'Inicial', puntos: 6, semilla: 4 } as const // empieza Caro y no saca 7
 const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
