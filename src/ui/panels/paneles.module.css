@@ -345,16 +345,21 @@ button.carta:disabled {
 
 /* --- Hojas --- */
 
+/*
+ * Un cuadro: cuatro listones de madera cortados a 45°, que se juntan en punta en cada esquina. La imagen se corta en 30:
+ * las esquinas quedan enteras y los lados se estiran, con la veta a lo largo.
+ */
 .hoja {
+  --marco: 8px;
   box-sizing: border-box;
   width: 100%;
   max-width: 480px;
   max-height: 85dvh;
   margin: auto auto 0;
   padding: 0;
-  border: 0;
-  border-radius: 18px 18px 0 0;
-  background: var(--pergamino);
+  border: var(--marco) solid #7d4d24;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cpath d='M0 0H90L60 30H30z' fill='%23b97f45'/%3E%3Cpath d='M90 0V90L60 60V30z' fill='%238a5628'/%3E%3Cpath d='M90 90H0L30 60H60z' fill='%23734319'/%3E%3Cpath d='M0 90V0L30 30V60z' fill='%23a56b35'/%3E%3Cg fill='none' stroke='%233a2412'%3E%3Cpath d='M6 6H84V84H6zM10 10H80V80H10zM17 17H73V73H17z' opacity='.35'/%3E%3Cpath d='M1 1H89V89H1zM29 29H61V61H29z' stroke-width='2'/%3E%3Cpath d='M0 0 30 30M90 0 60 30M90 90 60 60M0 90 30 60' stroke-width='1.6'/%3E%3C/g%3E%3Cpath d='M24.5 24.5H65.5V65.5H24.5z' fill='none' stroke='%23f0c46a' stroke-width='3'/%3E%3C/svg%3E") 30 / var(--marco);
+  background: var(--pergamino) padding-box;
   color: var(--tinta);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -372,19 +377,32 @@ button.carta:disabled {
   }
 }
 
-@media (min-width: 900px) {
-  .hoja {
-    margin: auto;
-    border-radius: 18px;
-  }
-}
-
+/* El marco sale del margen que ya había: en un celular el contenido mide lo mismo que sin marco. */
 .contenido {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+  padding: 2px 6px calc(8px + env(safe-area-inset-bottom));
   line-height: 1.4;
+}
+
+@media (min-width: 900px) {
+  .hoja {
+    margin: auto;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 501px) {
+  .hoja {
+    --marco: 26px;
+    max-width: 540px;
+    max-height: 90dvh;
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.6);
+  }
+
+  .contenido {
+    padding: 12px 16px 18px;
+  }
 }
 
 .contenido h3 {
