@@ -660,3 +660,49 @@ button.carta:disabled {
   font-size: 0.8125rem;
   white-space: nowrap;
 }
+
+/* --- Reacciones y temporizador --- */
+
+.reacciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.globo {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 2px solid var(--canto);
+  border-radius: 14px;
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+  animation: subir 0.18s ease-out;
+}
+
+.tiempo {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgb(58 36 18 / 0.8);
+  color: var(--papel);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.tiempo[data-poco='true'] {
+  background: #b3190f;
+}

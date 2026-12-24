@@ -8,6 +8,12 @@ export const VERSION = 6
 
 export const LARGO_ALIAS = 12
 
+/** Solo se elige de esta lista: nadie manda texto libre. */
+export const REACCIONES = ['bien', 'no', 'suerte', 'risa', 'gracias', 'dale'] as const
+export type Reaccion = (typeof REACCIONES)[number]
+/** Segundos por turno. Es un aviso y no una regla: cuando se acaba, nadie juega por nadie. */
+export const TEMPORIZADORES = [60, 120, 180] as const
+
 // --- Piezas del motor ---
 
 /** Asientos, lugares del tablero y cantidades. */
@@ -78,11 +84,13 @@ const opciones = z.object({
   escenario: z.enum(['inicial', 'variable']),
   puntosParaGanar: z.literal(PUNTOS_ELEGIBLES),
   numeros: z.enum(['espiral', 'sorteados']).exactOptional(),
+  /** Si falta, sin límite. */
+  temporizador: z.literal(TEMPORIZADORES).exactOptional(),
 })
 
 /** Un campo nuevo de la vista que no se agregue acá se pierde en el camino: lo controla `tests/net/privacidad.ts`. */
 const vista = z.object({
-  config: opciones.extend({ colores: z.array(color).readonly().exactOptional(), puntosParaGanar: n.exactOptional() }),
+  config: opciones.omit({ temporizador: true }).extend({ colores: z.array(color).readonly().exactOptional(), puntosParaGanar: n.exactOptional() }),
   modulos: z.array(z.string()),
   tablero: z.object({
     hexes: z.array(z.object({ q: z.int(), r: z.int(), terreno: z.enum(TERRENOS), ficha: n.nullable() })).readonly(),
@@ -126,6 +134,7 @@ const deInvitado = z.discriminatedUnion('tipo', [
   /** En la sala: elegir color o avisar que está listo. `revision`: la de las opciones que estaba mirando. */
   z.object({ ...tipo('ready'), revision: n, color: color.exactOptional(), listo: z.boolean().exactOptional() }),
   z.object({ ...tipo('intent'), actionId: n, baseVersion: n, accion }),
+  z.object({ ...tipo('emote'), cual: z.enum(REACCIONES) }),
   z.object(tipo('pong')),
   z.object(tipo('bye')),
 ])
@@ -149,10 +158,13 @@ const deAnfitrion = z.discriminatedUnion('tipo', [
     recibida: n,
     vista,
     pistas,
+    /** Segundos por turno y milisegundos que lleva este. */
+    reloj: z.object({ limite: n, lleva: n }).exactOptional(),
     /** Solo al entrar o volver: lo que pasó antes. */
     registro: z.array(evento).exactOptional(),
   }),
   z.object({ ...tipo('error'), actionId: n, motivo: z.string() }),
+  z.object({ ...tipo('emote'), de: n, cual: z.enum(REACCIONES) }),
   z.object(tipo('ping')),
   z.object(tipo('bye')),
 ])

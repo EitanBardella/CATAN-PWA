@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { apply, createGame, legalActions, viewFor } from '../engine/index.ts'
 import type { Action, ActionHints, Evento, GameConfig, GameState, JugadorId, PlayerView } from '../engine/index.ts'
 import { REGISTRO_MAXIMO, semillaNueva } from '../net/anfitrion.ts'
+import type { EstadoInvitado, Reloj } from '../net/invitado.ts'
 import type { Lobby } from '../net/protocolo.ts'
 import { borrar, guardar, guardarSonido, leerSonido } from './guardado.ts'
 import type { Guardado } from './guardado.ts'
@@ -25,6 +26,9 @@ export interface Mesa {
     esperando: boolean
     /** Por qué este dispositivo se quedó sin conexión. */
     cortada: string | null
+    /** Si la sala tiene temporizador. */
+    reloj?: Reloj | undefined
+    reaccion?: EstadoInvitado['reaccion']
   }
 }
 

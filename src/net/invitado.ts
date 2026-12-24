@@ -1,13 +1,21 @@
 // Lo que corre en el dispositivo de cada jugador. Quien hospeda también usa uno, enlazado a su propio anfitrión.
 import type { Action, ActionHints, Color, Evento, PlayerView } from '../engine/index.ts'
 import { leerDeAnfitrion, VERSION } from './protocolo.ts'
-import type { DeInvitado, Lobby, Rechazo } from './protocolo.ts'
+import type { DeInvitado, Lobby, Reaccion, Rechazo } from './protocolo.ts'
 import { latir, SILENCIO } from './transporte.ts'
 import type { Conexion } from './transporte.ts'
 
+/** Segundos por turno y cuándo empezó este, según el reloj de este dispositivo. */
+export interface Reloj {
+  limite: number
+  desde: number
+}
+
 export interface EstadoInvitado {
   lobby: Lobby | null
-  partida: { version: number; vista: PlayerView; pistas: ActionHints; registro: readonly Evento[] } | null
+  partida: { version: number; vista: PlayerView; pistas: ActionHints; registro: readonly Evento[]; reloj?: Reloj | undefined } | null
+  /** La última que llegó. `numero` cambia aunque sea la misma. */
+  reaccion: { de: number; cual: Reaccion; numero: number } | null
   /** Mandó algo y todavía no le contestaron. */
   esperando: boolean
   /** Por qué no está conectado, o `null` si lo está. */
@@ -20,6 +28,7 @@ export interface Invitado {
   /** Devuelve si se mandó y era de un tipo que se podía hacer. El motivo de un rechazo llega por `alAvisar`. */
   enviar(accion: Action): boolean
   preparar(que: { color?: Color; listo?: boolean }): void
+  reaccionar(cual: Reaccion): void
   salir(): void
 }
 
@@ -42,7 +51,7 @@ export function crearInvitado(
   alAvisar: (motivo: string) => void,
   token = tokenNuevo(),
 ): Invitado {
-  let estado: EstadoInvitado = { lobby: null, partida: null, esperando: false, cortada: null }
+  let estado: EstadoInvitado = { lobby: null, partida: null, reaccion: null, esperando: false, cortada: null }
   let conexion: Conexion | null = null
   let ultimaSenal = 0
   let ultimaAccion = 0
@@ -78,20 +87,23 @@ export function crearInvitado(
         return soltar(SE_CERRO)
       case 'lobby': {
         const { tipo: _, ...lobby } = m
-        return cambiar({ lobby, ...(!lobby.enPartida && { partida: null, esperando: false }) })
+        return cambiar({ lobby, ...(!lobby.enPartida && { partida: null, reaccion: null, esperando: false }) })
       }
+      case 'emote':
+        return cambiar({ reaccion: { de: m.de, cual: m.cual, numero: (estado.reaccion?.numero ?? 0) + 1 } })
       case 'error':
         if (m.actionId === ultimaAccion) cambiar({ esperando: false })
         return alAvisar(m.motivo)
       case 'view': {
         const { version, vista, pistas, recibida } = m
+        const reloj = m.reloj && { limite: m.reloj.limite, desde: Date.now() - m.reloj.lleva }
         const { partida } = estado
         // Si se recargó la página, sigue numerando desde donde iba: el anfitrión descarta los números repetidos.
         ultimaAccion = Math.max(ultimaAccion, recibida)
         // Una vista repetida o vieja no pisa a la nueva. Al volver puede ser la misma, pero trae el registro.
         if (partida && version <= partida.version && !m.registro) return
         const registro = m.registro ?? [...(partida?.registro ?? []), ...vista.eventos]
-        return cambiar({ partida: { version, vista, pistas, registro }, esperando: recibida < pendiente })
+        return cambiar({ partida: { version, vista, pistas, registro, reloj }, esperando: recibida < pendiente })
       }
     }
   }
@@ -133,6 +145,8 @@ export function crearInvitado(
     },
 
     preparar: (que) => mandar({ tipo: 'ready', revision: estado.lobby?.revision ?? 0, ...que }),
+
+    reaccionar: (cual) => mandar({ tipo: 'emote', cual }),
 
     salir() {
       mandar({ tipo: 'bye' })

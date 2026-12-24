@@ -1,4 +1,5 @@
 import { PUNTOS_ELEGIBLES } from '../../engine/index.ts'
+import { TEMPORIZADORES } from '../../net/protocolo.ts'
 import type { Opciones as Valor } from '../../net/protocolo.ts'
 import css from '../screens/Inicio.module.css'
 
@@ -21,11 +22,13 @@ interface Props {
   valor: Valor
   /** Los que ya entraron: no pueden jugar menos. */
   minimo?: number
+  /** El temporizador es solo de las salas online: en un solo celular se ven las caras. */
+  enSala?: boolean
   alCambiar(valor: Valor): void
 }
 
 /** Cómo va a ser la partida, online o en un solo celular. */
-export function Opciones({ valor, minimo = 0, alCambiar }: Props) {
+export function Opciones({ valor, minimo = 0, enSala = false, alCambiar }: Props) {
   const numeros = (nombre: string, clave: 'jugadores' | 'puntosParaGanar', posibles: readonly number[]) => (
     <fieldset>
       <legend>{nombre}</legend>
@@ -67,6 +70,28 @@ export function Opciones({ valor, minimo = 0, alCambiar }: Props) {
       {tarjetas('Tablero', 'escenario', TABLEROS, valor.escenario)}
       {valor.escenario === 'variable' && tarjetas('Números', 'numeros', NUMEROS, valor.numeros ?? 'espiral')}
       {numeros('Puntos para ganar', 'puntosParaGanar', PUNTOS_ELEGIBLES)}
+      {enSala && (
+        <fieldset>
+          <legend>Tiempo por turno</legend>
+          <div className={css.cantidades}>
+            {[undefined, ...TEMPORIZADORES].map((t) => (
+              <label key={t ?? 0}>
+                <input
+                  type="radio"
+                  name="temporizador"
+                  checked={valor.temporizador === t}
+                  onChange={() => {
+                    const { temporizador: _, ...resto } = valor
+                    alCambiar(t ? { ...resto, temporizador: t } : resto)
+                  }}
+                />
+                {t ? `${t / 60} min` : 'Libre'}
+              </label>
+            ))}
+          </div>
+          <p className={css.nota}>Solo avisa cuando se acaba: nadie pierde el turno.</p>
+        </fieldset>
+      )}
     </>
   )
 }

@@ -32,6 +32,8 @@ const ICONO = {
   comerciar: 'M4 8h14l-4-4M20 16H6l4 4',
   cerrar: 'M5 5l14 14M19 5L5 19',
   registro: 'M5 5h14M5 10h14M5 15h14M5 20h9',
+  reaccion: 'M4 5h16v11h-8l-5 4v-4H4zM9 9.5v.5M15 9.5v.5M9.5 12.5q2.5 1.5 5 0',
+  ayuda: 'M8.5 9a3.5 3.5 0 1 1 5 3.2q-1.5.8-1.5 2.3M12 18.5v.2',
   sonido: 'M4 9h4l5-4v14l-5-4H4zM16 9q2 3 0 6M19 6q4 6 0 12',
   silencio: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
 } as const

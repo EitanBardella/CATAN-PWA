@@ -18,6 +18,7 @@ import { cartasEnMano, Mano } from '../panels/Mano.tsx'
 import paneles from '../panels/paneles.module.css'
 import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
+import { Globo, Reaccionar, Tiempo } from '../panels/Reacciones.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
 import { siEsSuelto } from '../toques.ts'
@@ -43,7 +44,7 @@ const DONDE = {
 
 const lugarDe = (a: Colocacion) => ('hex' in a ? a.hex : 'arista' in a ? a.arista : a.vertice)
 
-type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
+type Abierta = 'reaccionar' | 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
 
 export function Partida({ mesa }: { mesa: Mesa }) {
   const { vista, pistas, nombres, tapada, enLinea } = mesa
@@ -265,7 +266,15 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   return (
     <main className={css.partida} aria-busy={enLinea?.esperando ?? false}>
       <Rivales mesa={mesa} alTocar={() => setHoja('jugadores')} />
-      <Tablero key={vista.tiradaInicial.join()} vista={vista} nombres={nombres} lugares={lugares} onElegir={setElegido} />
+      <Tablero key={vista.tiradaInicial.join()} vista={vista} nombres={nombres} lugares={lugares} onElegir={setElegido}>
+        {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
+        {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
+        {enLinea && !termino && (
+          <div className={css.esquina}>
+            <button aria-label="Reaccionar" onClick={() => setHoja('reaccionar')}><Icono de="reaccion" /></button>
+          </div>
+        )}
+      </Tablero>
       <div className={css.abajo}>
         {zona()}
       </div>
@@ -282,6 +291,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
       )}
       {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
       {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
+      {hoja === 'reaccionar' && <Reaccionar alCerrar={cerrarHoja} />}
       {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
       {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
     </main>

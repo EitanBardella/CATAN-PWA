@@ -5,7 +5,7 @@ import type { Anfitrion, Arbitro } from '../net/anfitrion.ts'
 import { crearInvitado, SE_CORTO, tokenNuevo } from '../net/invitado.ts'
 import type { EstadoInvitado, Invitado } from '../net/invitado.ts'
 import { porPeer } from '../net/peer.ts'
-import type { Opciones } from '../net/protocolo.ts'
+import type { Opciones, Reaccion } from '../net/protocolo.ts'
 import { enlazar, ErrorDeRed } from '../net/transporte.ts'
 import type { Conexion, Transporte } from '../net/transporte.ts'
 import { borrar, leer, miToken } from './guardado.ts'
@@ -37,7 +37,7 @@ const motivoDe = (e: unknown) => (e instanceof ErrorDeRed ? e.message : 'No se p
 
 const dormir = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms))
 
-function publicar(codigo: string, alias: string, { lobby, partida, esperando, cortada }: EstadoInvitado): void {
+function publicar(codigo: string, alias: string, { lobby, partida, reaccion, esperando, cortada }: EstadoInvitado): void {
   if (!lobby) {
     // No llegó a entrar.
     if (cortada) {
@@ -67,6 +67,8 @@ function publicar(codigo: string, alias: string, { lobby, partida, esperando, co
         ausentes: lobby.jugadores.flatMap((j, i) => (j.conectado ? [] : [i])),
         esperando,
         cortada,
+        reloj: partida.reloj,
+        reaccion,
       },
     },
     // Lo que se avisó sobre una situación que ya cambió.
@@ -218,6 +220,7 @@ export function alAbrir(enlace: string, red = porPeer): void {
 }
 
 export const elegirColor = (color: Color) => invitado?.preparar({ color })
+export const reaccionar = (cual: Reaccion) => invitado?.reaccionar(cual)
 export const avisarListo = (listo: boolean) => invitado?.preparar({ listo })
 export const cambiarOpciones = (o: Opciones) => anfitrion?.cambiarOpciones(o)
 export function empezarOnline(): void {

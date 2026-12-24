@@ -124,8 +124,9 @@
 
 .alejar {
   position: absolute;
-  left: 12px;
+  left: 50%;
   bottom: 8px;
+  translate: -50%;
 }
 
 .detalle {

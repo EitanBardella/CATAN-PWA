@@ -81,12 +81,12 @@ export function Sala({ sala }: { sala: Datos }) {
           )}
 
           {soyAnfitrion ? (
-            <Opciones valor={opciones} minimo={jugadores.length} alCambiar={cambiarOpciones} />
+            <Opciones valor={opciones} minimo={jugadores.length} enSala alCambiar={cambiarOpciones} />
           ) : (
             <p>
               Juegan {opciones.jugadores}, con el tablero {TABLEROS.find((t) => t.id === opciones.escenario)!.nombre.toLowerCase()}
               {opciones.escenario === 'variable' && opciones.numeros === 'sorteados' && ' (números sorteados, sin 6 ni 8 vecinos)'} y hasta{' '}
-              {opciones.puntosParaGanar} puntos. Lo elige {jugadores[0]?.nombre}.
+              {opciones.puntosParaGanar} puntos{opciones.temporizador && `, con ${opciones.temporizador / 60} min por turno`}. Lo elige {jugadores[0]?.nombre}.
             </p>
           )}
 

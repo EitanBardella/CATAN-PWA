@@ -10,6 +10,8 @@ import type { Conexion } from './transporte.ts'
 /** El mensaje más largo que manda un invitado no llega a 300 caracteres. */
 const LARGO_MAXIMO = 2_000
 const MENSAJES_POR_SEGUNDO = 30
+/** Milisegundos entre dos reacciones de la misma persona. */
+const ENTRE_REACCIONES = 2_000
 /** Al volver no hace falta la partida entera, y así el mensaje entra de una vez en el canal. */
 export const REGISTRO_MAXIMO = 300
 
@@ -21,6 +23,7 @@ interface Asiento {
   /** `null` si se cortó en medio de la partida. */
   conexion: Conexion | null
   ultimaSenal: number
+  ultimaReaccion: number
   /** Último `actionId` resuelto: los repetidos se descartan. */
   recibida: number
   registro: Evento[]
@@ -28,7 +31,7 @@ interface Asiento {
 
 /** Lo que hace falta para seguir después de recargar. Tiene la semilla y las manos: no sale de este dispositivo. */
 export interface Arbitro {
-  asientos: Omit<Asiento, 'conexion' | 'ultimaSenal'>[]
+  asientos: Omit<Asiento, 'conexion' | 'ultimaSenal' | 'ultimaReaccion'>[]
   opciones: Opciones
   partida: GameState | null
   version: number
@@ -61,7 +64,7 @@ export function crearAnfitrion(
   // En la sala alcanza con quien hospeda: los demás vuelven a entrar solos.
   const asientos: Asiento[] = (previo?.asientos ?? [])
     .slice(0, previo?.partida ? undefined : 1)
-    .map((a) => ({ ...a, conexion: null, ultimaSenal: 0 }))
+    .map((a) => ({ ...a, conexion: null, ultimaSenal: 0, ultimaReaccion: 0 }))
   let opciones: Opciones = previo?.opciones ?? { jugadores: 4, escenario: 'inicial', puntosParaGanar: PUNTOS_PARA_GANAR }
   let partida = previo?.partida ?? null
   /** No vuelve a 0 con la revancha: así nadie confunde una vista vieja con una nueva. */
@@ -69,6 +72,8 @@ export function crearAnfitrion(
   /** Con qué versión empezó la parte actual del turno. */
   let inicioDelTurno = previo?.inicioDelTurno ?? 0
   let revision = previo?.revision ?? 0
+  /** Cuándo empezó la parte actual del turno. Al recargar vuelve a empezar: ese tiempo no lo perdió quien juega. */
+  let turnoDesde = Date.now()
   let cerrada = false
 
   function anotar(): void {
@@ -105,13 +110,19 @@ export function crearAnfitrion(
       recibida: a.recibida,
       vista: viewFor(partida, id),
       pistas: legalActions(partida, id),
+      ...(opciones.temporizador && partida.fase.tipo !== 'fin' && {
+        reloj: { limite: opciones.temporizador, lleva: Math.max(0, Date.now() - turnoDesde) },
+      }),
       ...(conRegistro && { registro: a.registro.slice(-REGISTRO_MAXIMO) }),
     })
   }
 
   function publicar(s: GameState): void {
     version++
-    if (partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) inicioDelTurno = version
+    if (partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) {
+      inicioDelTurno = version
+      turnoDesde = Date.now()
+    }
     partida = s
     asientos.forEach((a, id) => a.registro.push(...viewFor(s, id).eventos))
     anotar()
@@ -161,6 +172,7 @@ export function crearAnfitrion(
       listo: asientos.length === 0, // quien hospeda empieza cuando quiere
       conexion: c,
       ultimaSenal: Date.now(),
+      ultimaReaccion: 0,
       recibida: 0,
       registro: [],
     }
@@ -199,6 +211,13 @@ export function crearAnfitrion(
         // Un “listo” para otras opciones no cuenta: cambiaron mientras viajaba.
         if (m.listo !== undefined && a !== asientos[0]) a.listo = m.listo && m.revision === revision
         return avisarSala()
+      case 'emote': {
+        const ahora = Date.now()
+        if (!partida || ahora - a.ultimaReaccion < ENTRE_REACCIONES) return
+        a.ultimaReaccion = ahora
+        for (const x of asientos) mandar(x.conexion, { tipo: 'emote', de: asientos.indexOf(a), cual: m.cual })
+        return
+      }
       case 'bye':
         return a.conexion?.cerrar()
       default: // el `pong` ya contó como señal de vida
@@ -259,8 +278,10 @@ export function crearAnfitrion(
       if (lentos.length > 0) return `Todavía no avisó que está listo: ${lentos.join(', ')}.`
       for (const a of asientos) a.registro = []
       const sorteados = coloresElegibles(opciones).length === 0
-      const s = createGame({ ...opciones, ...(!sorteados && { colores: asientos.map((a) => a.color) }) }, nuevaSemilla())
+      const { temporizador: _, ...juego } = opciones // el motor no tiene reloj
+      const s = createGame({ ...juego, ...(!sorteados && { colores: asientos.map((a) => a.color) }) }, nuevaSemilla())
       partida = s
+      turnoDesde = Date.now()
       inicioDelTurno = version + 1 // la que publica ahora
       avisarSala()
       publicar(s)

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Color, PlayerView } from '../../engine/index.ts'
 import { Camino, Dado, Edificio } from '../dibujos.tsx'
 import { describirHex } from '../textos.ts'
@@ -26,11 +26,13 @@ interface Props {
   /** Si hay, tocar elige un lugar. Si no, muestra el detalle de lo que se toca. */
   lugares: Lugares | null
   onElegir(id: number): void
+  /** Lo que flota sobre las esquinas, donde no hay isla. */
+  children?: ReactNode
 }
 
 const RADIO_TOQUE = 0.85
 
-export function Tablero({ vista, nombres, lugares, onElegir }: Props) {
+export function Tablero({ vista, nombres, lugares, onElegir, children }: Props) {
   const { tablero, edificios, caminos, ladron, jugadores, dados } = vista
   const geo = useMemo(() => geometria(tablero), [tablero])
   const { caja, acercado, alejar, fueArrastre, eventos } = useZoom(geo.total)
@@ -169,6 +171,7 @@ export function Tablero({ vista, nombres, lugares, onElegir }: Props) {
           Ver todo
         </button>
       )}
+      {children}
       {detalle && !lugares && <Detalle {...detalle} vista={vista} nombres={nombres} />}
     </div>
   )

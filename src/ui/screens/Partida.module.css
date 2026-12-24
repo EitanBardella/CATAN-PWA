@@ -178,3 +178,19 @@ p.renglon {
     font-size: 0.8125rem;
   }
 }
+
+/* Botones de la esquina libre de la izquierda; en la derecha van los dados. */
+.esquina {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: grid;
+  gap: 6px;
+}
+
+.esquina button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}

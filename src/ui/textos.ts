@@ -1,6 +1,7 @@
 // Cómo se nombra cada cosa del motor en pantalla.
 import { cantidadDe, combinaciones } from './cuentas.ts'
 import { EJERCITO_MINIMO, PRODUCE, PUNTOS, RECURSOS } from '../engine/index.ts'
+import type { Reaccion } from '../net/protocolo.ts'
 import type { Carta, Evento, JugadorId, Pieza, PlayerView, Recurso, Recursos, Terreno, TipoPuerto } from '../engine/index.ts'
 
 export const TERRENO: Record<Terreno, string> = {
@@ -10,6 +11,15 @@ export const TERRENO: Record<Terreno, string> = {
   campo: 'Campo',
   montaña: 'Montaña',
   desierto: 'Desierto',
+}
+
+export const REACCION: Record<Reaccion, string> = {
+  bien: '¡Bien ahí!',
+  no: '¡Nooo!',
+  suerte: '¡Qué suerte!',
+  risa: 'Jajaja',
+  gracias: '¡Gracias!',
+  dale: 'Dale, te toca',
 }
 
 export const PIEZA: Record<Pieza, string> = { camino: 'Camino', poblado: 'Poblado', ciudad: 'Ciudad' }

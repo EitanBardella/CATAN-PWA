@@ -231,3 +231,25 @@ test('si las redes no se dejan conectar, se explica qué probar', async ({ playw
   await expect(boton(beto, 'Unirme')).toBeVisible()
   await cerrar()
 })
+
+test('una reacción se ve en las demás pantallas, y el temporizador corre en todas', async ({ playwright, browser }) => {
+  const { paginas, ana, invitados, errores, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 1 }, false)
+  await ana.getByRole('group', { name: 'Tiempo por turno' }).getByText('1 min', { exact: true }).click()
+  for (const p of invitados) {
+    await expect(p.getByText(/con 1 min por turno/)).toBeVisible()
+    await boton(p, 'Estoy listo').click() // cambiar las opciones borra el “listo”
+  }
+  await expect(ana.getByText('✓ Listo')).toHaveCount(2)
+  await boton(ana, 'Empezar partida').click()
+  for (const p of paginas) await expect(p.getByRole('timer')).toHaveText(/^(1:00|0:5\d)$/)
+  await boton(invitados[0]!, 'Reaccionar').click()
+  await invitados[0]!.getByRole('dialog').getByRole('button', { name: '¡Qué suerte!' }).click()
+  for (const p of paginas) await expect(p.getByText('Beto: ¡Qué suerte!')).toBeVisible()
+  await foto(ana, 'online-reaccion')
+  await expect(ana.getByText('Beto: ¡Qué suerte!')).toHaveCount(0) // se va solo
+  // Avisa en el título solo a quien le toca.
+  const titulos = await Promise.all(paginas.map((p) => p.title()))
+  expect(titulos.filter((t) => t.includes('Te toca'))).toHaveLength(1)
+  expect(errores).toEqual([])
+  await cerrar()
+})
