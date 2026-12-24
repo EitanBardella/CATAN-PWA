@@ -90,7 +90,7 @@
   }
 }
 
-@media (min-width: 900px) and (min-height: 501px) {
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
   .icono {
     width: 84px;
     height: 84px;
@@ -104,5 +104,22 @@
 
   .total b {
     font-size: 1.375rem;
+  }
+}
+
+@media (orientation: portrait) and (min-width: 700px) {
+  .icono {
+    width: 64px;
+    height: 64px;
+    margin: -32px;
+  }
+
+  .icono svg {
+    width: 46px;
+    height: 46px;
+  }
+
+  .total b {
+    font-size: 1.25rem;
   }
 }

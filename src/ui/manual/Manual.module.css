@@ -6,7 +6,7 @@
   padding: 0;
 }
 
-@media (min-width: 900px) and (min-height: 501px) {
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
   .ayuda {
     width: 56px;
     height: 56px;

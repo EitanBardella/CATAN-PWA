@@ -5,7 +5,7 @@ import type { Evento, GameState } from '../../src/engine/index.ts'
 import { VERSION } from '../../src/net/protocolo.ts'
 import { cobrosDe, salidaDe } from '../../src/ui/salio.ts'
 import { cargarDados, enAccion, hacer, vacio } from '../engine/ayuda.ts'
-import { tocarSuelto } from './ayuda.ts'
+import { TABLETS, tocarSuelto } from './ayuda.ts'
 
 /** Qué salió y quién cobra: se arma una partida justo antes de tirar, con los dados ya elegidos. */
 
@@ -13,6 +13,7 @@ const CAPTURAS = process.env['CAPTURAS']
 const NOMBRES = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
 const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 const TAMAÑOS = [['celular', 412, 839], ['celular-chico', 360, 640], ['apaisado', 863, 360], ['pc', 1280, 800], ['pc-baja', 1280, 640], ['pc-grande', 1920, 1080]] as const
+const DE_TABLET = TABLETS.map(([w, h]) => [`tablet-${w}x${h}`, w, h] as const)
 
 /** Sale un número con dos terrenos, uno con el ladrón, donde cobran quien tira (con una ciudad) y algún rival. */
 function porCobrar(jugadores: number): GameState {
@@ -58,8 +59,9 @@ const marcas = (page: Page) =>
   page.locator('[data-salio]').evaluateAll((es) => es.map((e) => ({ hex: Number(e.getAttribute('data-salio')), frenado: e.getAttribute('data-frenado') === 'true' })))
 const totales = (page: Page) => page.locator('[data-cobro]')
 
-for (const jugadores of [4, 6]) {
-  for (const [nombre, width, height] of TAMAÑOS) {
+for (const jugadores of [3, 4, 6]) {
+  for (const [nombre, width, height] of [...TAMAÑOS, ...DE_TABLET]) {
+    if ((jugadores === 3) !== nombre.startsWith('tablet') && jugadores !== 6) continue
     test(`vuela lo que cobra cada uno, con ${jugadores}: ${nombre}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       const s = porCobrar(jugadores)
@@ -83,10 +85,10 @@ for (const jugadores of [4, 6]) {
       await boton(page, 'Tirar dados').click()
 
       // El cubilete no tapa a los rivales ni al tablero en ningún momento.
-      if (width >= 900 && height > 500) {
+      if (width >= 900 && height > 500 && width > height) {
         for (const en of [100, 200, 300, 400, 500, 600, 700, 760, 810, 930, 1100, 1250, 1320]) {
-          await congelar('[data-paso]', en, nombre === 'pc' ? `cubilete-${en}` : null)
-          const pasa = await page.evaluate((t) => {
+          await congelar('[data-paso]', en, nombre === 'pc' || nombre === 'tablet-1024x768' ? `cubilete-${en}` : null)
+          const pasa = await page.evaluate(({ t, deTablet }) => {
             const cajas = [...document.querySelectorAll('[data-paso] > div:last-child > svg')]
               .filter((e) => getComputedStyle(e).opacity !== '0')
               .flatMap((e) => {
@@ -96,6 +98,12 @@ for (const jugadores of [4, 6]) {
                 return Array.from({ length: 60 }, (_, i) => cuerpo.getPointAtLength((largo * i) / 60).matrixTransform(cuerpo.getScreenCTM()!))
               })
             const tablero = document.querySelector('[data-mesa]')!.getBoundingClientRect()
+            // En una tablet los dados tienen su lugar en otro lado: alcanza con que no pise nada.
+            const tapa = ['[data-mesa]', '[aria-label=Rivales]', '[data-mano]', 'main button'].filter((cual) =>
+              [...document.querySelectorAll(cual)].some((e) => {
+                const r = e.getBoundingClientRect()
+                return cajas.some((c) => c.x > r.left && c.x < r.right && c.y > r.top && c.y < r.bottom)
+              }))
             const rivales = document.querySelector('[data-testid=leyenda]')!.getBoundingClientRect()
             // Apoyado, tapa los dados: si asomaran, se sabría qué salió.
             const caras = [...document.querySelectorAll('[data-paso] > div:first-child svg')].map((d) => d.getBoundingClientRect())
@@ -105,12 +113,13 @@ for (const jugadores of [4, 6]) {
             )
             return {
               ...(t >= 1000 && t <= 1150 && { dados: asoman }),
-              derecha: Math.max(...cajas.map((c) => c.x)) - tablero.left,
-              arriba: rivales.bottom - Math.min(...cajas.map((c) => c.y)),
+              ...(deTablet
+                ? { [`tapa ${tapa.join()}`]: tapa.length, derecha: Math.max(...cajas.map((c) => c.x)) - innerWidth }
+                : { derecha: Math.max(...cajas.map((c) => c.x)) - tablero.left, arriba: rivales.bottom - Math.min(...cajas.map((c) => c.y)) }),
               izquierda: -Math.min(...cajas.map((c) => c.x)),
               abajo: Math.max(...cajas.map((c) => c.y)) - innerHeight,
             }
-          }, en)
+          }, { t: en, deTablet: nombre.startsWith('tablet') })
           for (const [lado, cuanto] of Object.entries(pasa)) expect(cuanto, `${lado} a los ${en} ms`).toBeLessThanOrEqual(0)
         }
       }

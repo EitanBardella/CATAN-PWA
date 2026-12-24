@@ -22,6 +22,9 @@ export const tocarSinEsperar = (page: Page) =>
     Object.defineProperty(Event.prototype, 'timeStamp', { get: () => (ahora += 1000) })
   })
 
+/** Con pantalla táctil, que es como corre todo acá: con mouse, las apaisadas se ven como en una PC. */
+export const TABLETS = [[768, 1024], [800, 1200], [820, 1180], [1024, 1366], [1024, 768], [1180, 820], [1366, 1024]] as const
+
 /** Abre la app y elige jugar en un solo celular. */
 export async function abrirLocal(page: Page) {
   await page.goto('./')
@@ -30,6 +33,12 @@ export async function abrirLocal(page: Page) {
 
 export const elegirCuantos = (page: Page, jugadores: number) =>
   page.getByRole('group', { name: 'Cuántos juegan' }).getByText(String(jugadores), { exact: true }).click()
+
+/** El manual en plena partida: se abre desde los ajustes, en la sección de lo que se está haciendo. */
+export async function abrirManual(page: Page) {
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await page.getByRole('dialog', { name: 'Ajustes' }).getByRole('button', { name: 'Manual' }).click()
+}
 
 /** Tira cada uno los suyos, con los desempates que hagan falta, hasta que se sabe quién empieza (PREP-1). */
 export async function sortear(...paginas: Page[]) {

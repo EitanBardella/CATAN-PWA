@@ -23,8 +23,10 @@ async function abrir(page: Page, reducedMotion: 'reduce' | 'no-preference' = 're
 /** Qué dibujos tienen algo cortado o pegado al borde, o son demasiado grandes o chicos. */
 const dibujosMal = (page: Page, minimo: number) =>
   page.evaluate(
-    ([margen, chico]) =>
-      [...document.querySelectorAll<SVGSVGElement>('dialog figure svg')].flatMap((svg) => {
+    ([margen, chico]) => {
+      // En una tablet vertical las hojas van agrandadas enteras.
+      const escala = Number(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1
+      return [...document.querySelectorAll<SVGSVGElement>('dialog figure svg')].flatMap((svg) => {
         const nombre = svg.getAttribute('aria-label')!
         const caja = svg.getBoundingClientRect()
         const dentro = svg.closest('dialog')!.getBoundingClientRect()
@@ -35,9 +37,10 @@ const dibujosMal = (page: Page, minimo: number) =>
         })
         const mal = []
         if (cortadas.length > 0) mal.push(`${nombre}: ${cortadas.length} partes cortadas`)
-        if (caja.width > dentro.width || caja.height > 260 || caja.height < chico!) mal.push(`${nombre}: mide ${caja.width}x${caja.height}`)
+        if (caja.width > dentro.width || caja.height > 260 * escala || caja.height < chico!) mal.push(`${nombre}: mide ${caja.width}x${caja.height}`)
         return mal
-      }),
+      })
+    },
     [MARGEN, minimo],
   )
 
@@ -115,8 +118,8 @@ test.describe('mientras gira', () => {
   })
 })
 
-for (const [width, height] of [[412, 839], [360, 640], [863, 360]] as const) {
-  test(`en un celular de ${width}x${height} los dibujos se ven enteros, con margen y sin ocupar toda la pantalla`, async ({ page }) => {
+for (const [width, height] of [[412, 839], [360, 640], [863, 360], [768, 1024], [1024, 1366]] as const) {
+  test(`en un celular o tablet vertical de ${width}x${height} los dibujos se ven enteros, con margen y sin ocupar toda la pantalla`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await abrir(page)
     let dibujos = 0

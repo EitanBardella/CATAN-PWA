@@ -138,7 +138,7 @@ p.renglon {
 }
 
 /* Con los paneles al costado hay lugar para contar más. */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+@media (min-width: 900px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
   .abajo {
     min-height: 0;
   }
@@ -150,7 +150,7 @@ p.renglon {
 }
 
 /* En PC los paneles pasan a los costados. */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (orientation: landscape) {
   .partida {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: clamp(230px, 20vw, 320px) minmax(0, 1fr) clamp(400px, 32vw, 520px);
@@ -197,7 +197,7 @@ p.renglon {
   }
 }
 
-/* Botones de la esquina libre de la izquierda. */
+/* Botones en las esquinas del tablero, donde no hay isla. */
 .esquina {
   position: absolute;
   left: 6px;
@@ -233,7 +233,7 @@ p.renglon {
 }
 
 /* PC: todo más grande. Los tamaños de la mano y de los rivales están en `paneles.module.css`. */
-@media (min-width: 900px) and (min-height: 501px) {
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
   .abajo {
     align-content: safe center;
     gap: 14px;
@@ -288,8 +288,96 @@ p.renglon {
     height: 68px;
   }
 
-  .esquina svg {
+  .esquina button:not(.ajustes) svg {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Los dados en una tablet apaisada: una zona propia, entre los rivales y los paneles. */
+.dados {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Tablet vertical: el celular, agrandado. El tablero no: ya ocupa todo el ancho. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .costado,
+  .abajo,
+  .esquina {
+    zoom: var(--escala);
+  }
+}
+
+/* Tablet apaisada: el tablero a todo el alto y, en una sola columna, los rivales, los dados y los paneles. */
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 29/20) and (any-pointer: coarse) {
+  .partida {
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 32vw, 400px);
+    /* Si un panel necesita más alto, primero se achican los dados y después se desliza. */
+    grid-template-rows: auto minmax(104px, 1fr) minmax(0, auto);
+  }
+
+  .partida > [data-mesa] {
+    grid-area: 1 / 1 / -1;
+  }
+
+  .costado,
+  .dados,
+  .abajo {
+    grid-column: 2;
+    background: rgb(0 0 0 / 0.2);
+  }
+
+  .abajo {
+    align-content: end;
+    gap: 10px;
+    min-height: 0;
+    padding: 4px 12px 12px;
+    border-top: 0;
+  }
+
+  /* Siempre el mismo alto, para que los dados no cambien de tamaño con cada mensaje. */
+  .renglon {
+    min-height: 74px;
+    padding: 6px 6px 6px 12px;
+    font-size: 0.9375rem;
+  }
+
+  .renglon > [role='status'] {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .botones {
+    gap: 8px;
+  }
+
+  .botones button {
+    min-height: 58px;
+    font-size: 1.0625rem;
+  }
+
+  .botones .conIcono {
+    font-size: 0.875rem;
+  }
+
+  .conIcono svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .cuantas {
+    font-size: 1.0625rem;
+  }
+
+  .esquina button {
+    width: 56px;
+    height: 56px;
+  }
+
+  /* Arriba de la columna están los rivales: queda en la punta del tablero. */
+  .esquina .ajustes {
+    position: static;
   }
 }

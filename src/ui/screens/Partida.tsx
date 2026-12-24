@@ -29,7 +29,7 @@ import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } fro
 import { salidaDe } from '../salio.ts'
 import { siEsSuelto } from '../toques.ts'
 import { llamadoDe, useAvisos } from '../avisos.ts'
-import { usePc } from '../usePc.ts'
+import { usePc, useTabletApaisada } from '../usePc.ts'
 import { useTirada } from '../useTirada.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
@@ -75,8 +75,9 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
   const sorteando = fase.tipo === 'sorteo' || (!!enLinea && !vioQuienEmpieza && vista.eventos.some((e) => e.tipo === 'empieza'))
   useAvisos(real, mesa)
 
-  // El chat va en el panel de abajo y no encima del tablero. En PC se suma; en un celular reemplaza lo demás.
-  const pc = usePc()
+  // El chat va en el panel de abajo y no encima del tablero. En PC se suma; en las demás pantallas reemplaza lo demás.
+  const tablet = useTabletApaisada()
+  const pc = usePc() && !tablet
   const [chat, setChat] = useState(false)
   const [borrador, setBorrador] = useState('')
   const ultimoMensaje = enLinea?.chat.at(-1)?.n ?? 0
@@ -306,7 +307,7 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
         onElegir={setElegido}
         salida={salida}
       >
-        {!pc && <Cubilete mesa={real} clave={clave} paso={paso} fijo={false} />}
+        {!pc && !tablet && <Cubilete mesa={real} clave={clave} paso={paso} fijo={false} />}
         {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
         <div className={css.esquina}>
@@ -320,6 +321,7 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
         </div>
       </Tablero>
       {recien && !agitando && <Cobros key={clave} mesa={mesa} />}
+      {tablet && <div className={css.dados}><Cubilete mesa={real} clave={clave} paso={paso} fijo /></div>}
       <div className={css.abajo}>
         {/* Lo que se ve es de antes de la tirada: no se puede jugar con eso. */}
         {(pc || !chat) && <div className={css.zona} inert={agitando}>{zona()}</div>}

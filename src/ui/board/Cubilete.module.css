@@ -9,7 +9,7 @@
 
 /* En el celular, sobre el tablero. */
 .suelto {
-  --lado: 32px;
+  --lado: calc(32px * var(--escala, 1));
   position: absolute;
   inset: 0;
 }

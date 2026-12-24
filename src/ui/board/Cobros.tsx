@@ -28,6 +28,19 @@ interface Total {
 const medio = (r: DOMRect): Punto => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
 const limitar = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max)
 
+/**
+ * Dónde se ve un destino. En una tablet vertical está agrandado con `zoom`, y hay navegadores (Safari sin
+ * `currentCSSZoom`) que dan la medida de antes de agrandar.
+ */
+function caja(cual: string): DOMRect | undefined {
+  const e = document.querySelector(cual)
+  if (!e) return
+  const r = e.getBoundingClientRect()
+  if ('currentCSSZoom' in e) return r
+  const escala = Number(getComputedStyle(document.documentElement).getPropertyValue('--escala')) || 1
+  return new DOMRect(r.x * escala, r.y * escala, r.width * escala, r.height * escala)
+}
+
 /** Mide dónde está cada cosa en la pantalla. Lo que no está a la vista, como la mano con el chat abierto, no recibe nada. */
 function medir(vista: PlayerView, registro: Mesa['registro']): { vuelos: Vuelo[]; totales: Total[] } {
   const salida = salidaDe(vista, registro)
@@ -38,7 +51,7 @@ function medir(vista: PlayerView, registro: Mesa['registro']): { vuelos: Vuelo[]
   for (const { hex, jugador, recurso, n } of cobrosDe(vista, registro, salida)) {
     const mio = jugador === vista.yo.id
     const terreno = document.querySelector(`[data-salio="${hex}"]`)?.getBoundingClientRect()
-    const destino = document.querySelector(mio ? `[data-mano="${recurso}"]` : `[data-rival="${jugador}"]`)?.getBoundingClientRect()
+    const destino = caja(mio ? `[data-mano="${recurso}"]` : `[data-rival="${jugador}"]`)
     if (!terreno || !destino) continue
     // Con el tablero acercado, el terreno puede haber quedado afuera: sale desde el borde.
     const { x, y } = medio(terreno)
@@ -79,8 +92,14 @@ export function Cobros({ mesa: { vista, registro, tapada } }: { mesa: Mesa }) {
   const cuantos = medidas?.vuelos.length ?? 0
   useEffect(() => {
     if (cuantos === 0) return
-    const fin = setTimeout(() => setMedidas({ vuelos: [], totales: [] }), VUELA + cuantos * DESFASE + QUEDA)
-    return () => clearTimeout(fin)
+    const terminar = () => setMedidas({ vuelos: [], totales: [] })
+    const fin = setTimeout(terminar, VUELA + cuantos * DESFASE + QUEDA)
+    // Al girar el dispositivo ya no apuntan a su lugar.
+    addEventListener('resize', terminar)
+    return () => {
+      clearTimeout(fin)
+      removeEventListener('resize', terminar)
+    }
   }, [cuantos])
 
   // Si el celular ya cambió de manos, lo que se ve abajo es de otra persona.
