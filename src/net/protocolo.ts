@@ -4,11 +4,13 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. Una partida guardada con otra versión se descarta. */
-export const VERSION = 7
+export const VERSION = 8
 
 export const LARGO_ALIAS = 12
 
-/** Solo se elige de esta lista: nadie manda texto libre. */
+/** Límites del chat: caracteres por mensaje, y cuántos mensajes por persona cada tantos milisegundos. */
+export const CHAT = { largo: 200, cuantos: 5, cada: 10_000 } as const
+/** Para contestar de un toque, sin escribir. */
 export const REACCIONES = ['bien', 'no', 'suerte', 'risa', 'gracias', 'dale'] as const
 export type Reaccion = (typeof REACCIONES)[number]
 /** Segundos por turno. Es un aviso y no una regla: cuando se acaba, nadie juega por nadie. */
@@ -126,11 +128,30 @@ const pistas = z.object({ acciones: z.array(accion), descartar: n, ofrecer: z.bo
 // --- Mensajes ---
 
 const alias = z.string().max(200).transform(limpiarAlias)
+const textoDeChat = z.string().max(1000).transform(limpiarChat).pipe(z.string().min(1))
+/** `n` sube con cada mensaje y no vuelve a empezar: con él se sabe cuáles faltan leer. */
+const mensaje = z.object({ n, de: n, texto: z.string() })
+export type Mensaje = z.output<typeof mensaje>
+
+export function limpiarAlias(texto: string): string {
+  return limpiar(texto, LARGO_ALIAS)
+}
+export function limpiarChat(texto: string): string {
+  return limpiar(texto, CHAT.largo)
+}
 
 /** Sin caracteres invisibles ni que cambien el sentido del texto. */
-export function limpiarAlias(texto: string): string {
+function limpiar(texto: string, largo: number): string {
   const limpio = texto.normalize('NFC').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim()
-  return [...limpio].slice(0, LARGO_ALIAS).join('').trim()
+  return [...limpio].slice(0, largo).join('').trim()
+}
+
+/** Si entra otro mensaje, lo anota en `horas`, que tiene cuándo se mandaron los últimos. */
+export function cabeOtro(horas: number[], ahora: number, cada: number = CHAT.cada): boolean {
+  while (horas.length > 0 && ahora - horas[0]! >= cada) horas.shift()
+  if (horas.length >= CHAT.cuantos) return false
+  horas.push(ahora)
+  return true
 }
 
 const deInvitado = z.discriminatedUnion('tipo', [
@@ -139,6 +160,7 @@ const deInvitado = z.discriminatedUnion('tipo', [
   z.object({ ...tipo('ready'), revision: n, color: color.exactOptional(), listo: z.boolean().exactOptional() }),
   z.object({ ...tipo('intent'), actionId: n, baseVersion: n, accion }),
   z.object({ ...tipo('emote'), cual: z.enum(REACCIONES) }),
+  z.object({ ...tipo('chat'), texto: textoDeChat }),
   z.object(tipo('pong')),
   z.object(tipo('bye')),
 ])
@@ -166,9 +188,11 @@ const deAnfitrion = z.discriminatedUnion('tipo', [
     reloj: z.object({ limite: n, lleva: n }).exactOptional(),
     /** Solo al entrar o volver: lo que pasó antes. */
     registro: z.array(evento).exactOptional(),
+    chat: z.array(mensaje).exactOptional(),
   }),
   z.object({ ...tipo('error'), actionId: n, motivo: z.string() }),
   z.object({ ...tipo('emote'), de: n, cual: z.enum(REACCIONES) }),
+  mensaje.extend(tipo('chat')),
   z.object(tipo('ping')),
   z.object(tipo('bye')),
 ])

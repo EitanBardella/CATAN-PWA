@@ -1,39 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { PlayerView } from '../../engine/index.ts'
 import type { Reloj } from '../../net/invitado.ts'
-import { REACCIONES } from '../../net/protocolo.ts'
 import type { Reaccion } from '../../net/protocolo.ts'
 import { sonar } from '../../pwa/sonido.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { reaccionar } from '../../store/sala.ts'
 import { Insignia } from '../dibujos.tsx'
 import { REACCION } from '../textos.ts'
-import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
 
 const DURA = 4_000
 /** Segundos finales en los que el reloj se pone rojo. */
 const POCO = 10
-
-export function Reaccionar({ alCerrar }: { alCerrar(): void }) {
-  return (
-    <Hoja titulo="Reaccionar" alCerrar={alCerrar}>
-      <div className={css.reacciones}>
-        {REACCIONES.map((r) => (
-          <button
-            key={r}
-            onClick={() => {
-              reaccionar(r)
-              alCerrar()
-            }}
-          >
-            {REACCION[r]}
-          </button>
-        ))}
-      </div>
-    </Hoja>
-  )
-}
 
 /** Lo que dijo alguien. Se va solo. */
 export function Globo({ de, cual, vista, nombres }: { de: number; cual: Reaccion; vista: PlayerView; nombres: readonly string[] }) {

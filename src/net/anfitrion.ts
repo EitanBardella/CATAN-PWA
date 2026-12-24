@@ -2,8 +2,8 @@
 // a cada uno, incluido quien hospeda, le manda solo su vista.
 import { apply, coloresElegibles, COLORES, createGame, legalActions, PUNTOS_PARA_GANAR, viewFor } from '../engine/index.ts'
 import type { Color, Evento, GameState } from '../engine/index.ts'
-import { esDeOtraVersion, LARGO_ALIAS, leerDeInvitado } from './protocolo.ts'
-import type { DeAnfitrion, DeInvitado, Opciones, Rechazo } from './protocolo.ts'
+import { cabeOtro, CHAT, esDeOtraVersion, LARGO_ALIAS, leerDeInvitado } from './protocolo.ts'
+import type { DeAnfitrion, DeInvitado, Mensaje, Opciones, Rechazo } from './protocolo.ts'
 import { latir, SILENCIO } from './transporte.ts'
 import type { Conexion } from './transporte.ts'
 
@@ -12,6 +12,10 @@ const LARGO_MAXIMO = 2_000
 const MENSAJES_POR_SEGUNDO = 30
 /** Milisegundos entre dos reacciones de la misma persona. */
 const ENTRE_REACCIONES = 2_000
+/** El límite del chat lo cuida cada dispositivo. Acá se perdona un poco, por si dos mensajes viajaron a distinta velocidad. */
+const TOLERANCIA_CHAT = 1_000
+/** Los que se guardan para quien vuelve. */
+const CHAT_MAXIMO = 50
 /** En el sorteo no se espera más que esto a quien se cortó. Alcanza para que vuelva solo si fue un instante. */
 const ESPERA_SORTEO = 12_000
 /** Al volver no hace falta la partida entera, y así el mensaje entra de una vez en el canal. */
@@ -26,6 +30,8 @@ interface Asiento {
   conexion: Conexion | null
   ultimaSenal: number
   ultimaReaccion: number
+  /** Cuándo mandó los últimos mensajes de chat. */
+  charlas: number[]
   /** Último `actionId` resuelto: los repetidos se descartan. */
   recibida: number
   registro: Evento[]
@@ -33,12 +39,15 @@ interface Asiento {
 
 /** Lo que hace falta para seguir después de recargar. Tiene la semilla y las manos: no sale de este dispositivo. */
 export interface Arbitro {
-  asientos: Omit<Asiento, 'conexion' | 'ultimaSenal' | 'ultimaReaccion'>[]
+  asientos: Omit<Asiento, 'conexion' | 'ultimaSenal' | 'ultimaReaccion' | 'charlas'>[]
   opciones: Opciones
   partida: GameState | null
   version: number
   inicioDelTurno: number
   revision: number
+  chat: Mensaje[]
+  /** Cuántos mensajes hubo. No vuelve a 0 con la revancha. */
+  mensajes: number
 }
 
 export interface Anfitrion {
@@ -66,7 +75,7 @@ export function crearAnfitrion(
   // En la sala alcanza con quien hospeda: los demás vuelven a entrar solos.
   const asientos: Asiento[] = (previo?.asientos ?? [])
     .slice(0, previo?.partida ? undefined : 1)
-    .map((a) => ({ ...a, conexion: null, ultimaSenal: Date.now(), ultimaReaccion: 0 }))
+    .map((a) => ({ ...a, conexion: null, ultimaSenal: Date.now(), ultimaReaccion: 0, charlas: [] }))
   let opciones: Opciones = previo?.opciones ?? { jugadores: 4, escenario: 'inicial', puntosParaGanar: PUNTOS_PARA_GANAR }
   let partida = previo?.partida ?? null
   /** No vuelve a 0 con la revancha: así nadie confunde una vista vieja con una nueva. */
@@ -74,6 +83,8 @@ export function crearAnfitrion(
   /** Con qué versión empezó la parte actual del turno. */
   let inicioDelTurno = previo?.inicioDelTurno ?? 0
   let revision = previo?.revision ?? 0
+  let chat = previo?.chat ?? []
+  let mensajes = previo?.mensajes ?? 0
   /** Cuándo empezó la parte actual del turno. Al recargar vuelve a empezar: ese tiempo no lo perdió quien juega. */
   let turnoDesde = Date.now()
   let cerrada = false
@@ -94,6 +105,8 @@ export function crearAnfitrion(
       version,
       inicioDelTurno,
       revision,
+      chat,
+      mensajes,
     })
   }
 
@@ -115,7 +128,7 @@ export function crearAnfitrion(
       ...(opciones.temporizador && partida.fase.tipo !== 'fin' && partida.fase.tipo !== 'sorteo' && {
         reloj: { limite: opciones.temporizador, lleva: Math.max(0, Date.now() - turnoDesde) },
       }),
-      ...(conRegistro && { registro: a.registro.slice(-REGISTRO_MAXIMO) }),
+      ...(conRegistro && { registro: a.registro.slice(-REGISTRO_MAXIMO), chat }),
     })
   }
 
@@ -189,6 +202,7 @@ export function crearAnfitrion(
       conexion: c,
       ultimaSenal: Date.now(),
       ultimaReaccion: 0,
+      charlas: [],
       recibida: 0,
       registro: [],
     }
@@ -232,6 +246,17 @@ export function crearAnfitrion(
         if (!partida || ahora - a.ultimaReaccion < ENTRE_REACCIONES) return
         a.ultimaReaccion = ahora
         for (const x of asientos) mandar(x.conexion, { tipo: 'emote', de: asientos.indexOf(a), cual: m.cual })
+        return
+      }
+      case 'chat': {
+        if (!partida) return
+        if (!cabeOtro(a.charlas, Date.now(), CHAT.cada - TOLERANCIA_CHAT)) {
+          return mandar(a.conexion, { tipo: 'error', actionId: 0, motivo: 'Mandaste muchos mensajes seguidos: el último no salió.' })
+        }
+        const nuevo: Mensaje = { n: ++mensajes, de: asientos.indexOf(a), texto: m.texto }
+        chat = [...chat, nuevo].slice(-CHAT_MAXIMO)
+        anotar()
+        for (const x of asientos) mandar(x.conexion, { tipo: 'chat', ...nuevo })
         return
       }
       case 'bye':
@@ -308,6 +333,7 @@ export function crearAnfitrion(
     volverALaSala() {
       if (!partida) return
       partida = null
+      chat = [] // los asientos pueden cambiar de dueño
       const siguen = asientos.filter((a) => a.conexion !== null)
       asientos.splice(0, asientos.length, ...siguen)
       for (const a of asientos.slice(1)) a.listo = false

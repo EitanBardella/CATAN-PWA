@@ -1,7 +1,7 @@
 // Lo que corre en el dispositivo de cada jugador. Quien hospeda también usa uno, enlazado a su propio anfitrión.
 import type { Action, ActionHints, Color, Evento, PlayerView } from '../engine/index.ts'
-import { leerDeAnfitrion, VERSION } from './protocolo.ts'
-import type { DeInvitado, Lobby, Reaccion, Rechazo } from './protocolo.ts'
+import { cabeOtro, leerDeAnfitrion, limpiarChat, VERSION } from './protocolo.ts'
+import type { DeInvitado, Lobby, Mensaje, Reaccion, Rechazo } from './protocolo.ts'
 import { latir, SILENCIO } from './transporte.ts'
 import type { Conexion } from './transporte.ts'
 
@@ -16,6 +16,7 @@ export interface EstadoInvitado {
   partida: { version: number; vista: PlayerView; pistas: ActionHints; registro: readonly Evento[]; reloj?: Reloj | undefined } | null
   /** La última que llegó. `numero` cambia aunque sea la misma. */
   reaccion: { de: number; cual: Reaccion; numero: number } | null
+  chat: readonly Mensaje[]
   /** Mandó algo y todavía no le contestaron. */
   esperando: boolean
   /** Por qué no está conectado, o `null` si lo está. */
@@ -29,6 +30,8 @@ export interface Invitado {
   enviar(accion: Action): boolean
   preparar(que: { color?: Color; listo?: boolean }): void
   reaccionar(cual: Reaccion): void
+  /** Devuelve por qué no salió, o `null` si se mandó. */
+  chatear(texto: string): string | null
   salir(): void
 }
 
@@ -51,13 +54,14 @@ export function crearInvitado(
   alAvisar: (motivo: string) => void,
   token = tokenNuevo(),
 ): Invitado {
-  let estado: EstadoInvitado = { lobby: null, partida: null, reaccion: null, esperando: false, cortada: null }
+  let estado: EstadoInvitado = { lobby: null, partida: null, reaccion: null, chat: [], esperando: false, cortada: null }
   let conexion: Conexion | null = null
   let ultimaSenal = 0
   let ultimaAccion = 0
   /** La acción que espera respuesta. Lo que quedó en una conexión cortada ya no la va a tener. */
   let pendiente = 0
   let pararLatidos: (() => void) | undefined
+  const charlas: number[] = []
 
   const cambiar = (e: Partial<EstadoInvitado>) => {
     estado = { ...estado, ...e }
@@ -87,10 +91,14 @@ export function crearInvitado(
         return soltar(SE_CERRO)
       case 'lobby': {
         const { tipo: _, ...lobby } = m
-        return cambiar({ lobby, ...(!lobby.enPartida && { partida: null, reaccion: null, esperando: false }) })
+        return cambiar({ lobby, ...(!lobby.enPartida && { partida: null, reaccion: null, chat: [], esperando: false }) })
       }
       case 'emote':
         return cambiar({ reaccion: { de: m.de, cual: m.cual, numero: (estado.reaccion?.numero ?? 0) + 1 } })
+      case 'chat': {
+        const { tipo: _, ...mensaje } = m
+        return cambiar({ chat: [...estado.chat, mensaje] })
+      }
       case 'error':
         if (m.actionId === ultimaAccion) cambiar({ esperando: false })
         return alAvisar(m.motivo)
@@ -103,7 +111,7 @@ export function crearInvitado(
         // Una vista repetida o vieja no pisa a la nueva. Al volver puede ser la misma, pero trae el registro.
         if (partida && version <= partida.version && !m.registro) return
         const registro = m.registro ?? [...(partida?.registro ?? []), ...vista.eventos]
-        return cambiar({ partida: { version, vista, pistas, registro, reloj }, esperando: recibida < pendiente })
+        return cambiar({ partida: { version, vista, pistas, registro, reloj }, ...(m.chat && { chat: m.chat }), esperando: recibida < pendiente })
       }
     }
   }
@@ -147,6 +155,15 @@ export function crearInvitado(
     preparar: (que) => mandar({ tipo: 'ready', revision: estado.lobby?.revision ?? 0, ...que }),
 
     reaccionar: (cual) => mandar({ tipo: 'emote', cual }),
+
+    chatear(texto) {
+      if (!conexion) return 'Sin conexión: el mensaje no salió.'
+      const limpio = limpiarChat(texto)
+      if (!limpio) return 'Escribí algo primero.'
+      if (!cabeOtro(charlas, Date.now())) return 'Muchos mensajes seguidos. Esperá unos segundos.'
+      mandar({ tipo: 'chat', texto: limpio })
+      return null
+    },
 
     salir() {
       mandar({ tipo: 'bye' })

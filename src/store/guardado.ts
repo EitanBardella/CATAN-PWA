@@ -14,7 +14,9 @@ export type Guardado =
 /** El espacio se comparte con los otros sitios del mismo dominio: el prefijo evita choques. */
 const PARTIDA = 'mesa-de-hexagonos-partida'
 const TOKEN = 'mesa-de-hexagonos-token'
-const SONIDO = 'mesa-de-hexagonos-sonido'
+/** Lo que cada uno prende o apaga en su dispositivo. */
+const GUSTO = { sonido: 'mesa-de-hexagonos-sonido', chat: 'mesa-de-hexagonos-chat' } as const
+type Gusto = keyof typeof GUSTO
 
 /** Devuelve si se pudo: puede no haber lugar, o el navegador puede no dejar. */
 export function guardar(g: Guardado): boolean {
@@ -44,18 +46,18 @@ export function leer(): Guardado | 'otra-version' | null {
   }
 }
 
-/** Con sonido, salvo que lo hayan apagado. */
-export function leerSonido(): boolean {
+/** Prendido, salvo que lo hayan apagado. */
+export function leerGusto(cual: Gusto): boolean {
   try {
-    return localStorage.getItem(SONIDO) !== 'no'
+    return localStorage.getItem(GUSTO[cual]) !== 'no'
   } catch {
     return true
   }
 }
 
-export function guardarSonido(si: boolean): void {
+export function guardarGusto(cual: Gusto, si: boolean): void {
   try {
-    localStorage.setItem(SONIDO, si ? 'si' : 'no')
+    localStorage.setItem(GUSTO[cual], si ? 'si' : 'no')
   } catch {
     // Vale hasta que se cierre la app.
   }

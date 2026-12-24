@@ -6,7 +6,7 @@ import type { Action, ActionHints, Evento, GameConfig, GameState, JugadorId, Pla
 import { REGISTRO_MAXIMO, semillaNueva } from '../net/anfitrion.ts'
 import type { EstadoInvitado, Reloj } from '../net/invitado.ts'
 import type { Lobby } from '../net/protocolo.ts'
-import { borrar, guardar, guardarSonido, leerSonido } from './guardado.ts'
+import { borrar, guardar, guardarGusto, leerGusto } from './guardado.ts'
 import type { Guardado } from './guardado.ts'
 
 export interface Mesa {
@@ -29,6 +29,7 @@ export interface Mesa {
     /** Si la sala tiene temporizador. */
     reloj?: Reloj | undefined
     reaccion?: EstadoInvitado['reaccion']
+    chat: EstadoInvitado['chat']
   }
 }
 
@@ -57,6 +58,9 @@ interface EstadoMesa {
   sinGuardar: boolean
   sonido: boolean
   cambiarSonido(): void
+  /** Sin silenciar: el chat avisa y suena. Silenciado se puede leer igual. */
+  avisosDeChat: boolean
+  cambiarAvisosDeChat(): void
   /** La sección abierta del manual. Vacía es el índice y `null`, cerrado. */
   manual: string | null
   abrirManual(seccion: string | null): void
@@ -118,14 +122,21 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
   aviso: null,
   guardada: null,
   sinGuardar: false,
-  sonido: leerSonido(),
+  sonido: leerGusto('sonido'),
+  avisosDeChat: leerGusto('chat'),
   manual: null,
   abrirManual: (manual) => set({ manual }),
 
   cambiarSonido() {
     const sonido = !get().sonido
-    guardarSonido(sonido)
+    guardarGusto('sonido', sonido)
     set({ sonido })
+  },
+
+  cambiarAvisosDeChat() {
+    const avisosDeChat = !get().avisosDeChat
+    guardarGusto('chat', avisosDeChat)
+    set({ avisosDeChat })
   },
 
   empezar(config, nombres, semilla = semillaNueva()) {

@@ -145,6 +145,7 @@ flowchart LR
 | `error` | anfitrión → invitado | `actionId`, motivo |
 | `ping`, `pong`, `bye` | ambos | latido, salida |
 | `emote` | ambos | una reacción de una lista fija; del anfitrión, también de quién. Una cada 2 segundos por persona |
+| `chat` | ambos | un texto de hasta 200 caracteres; del anfitrión, también de quién y su número. Hasta 5 cada 10 segundos por persona. Al volver, los últimos 50 llegan con la `view` |
 
 Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errores de sincronizar diferencias. El anfitrión descarta `actionId` repetidos y rechaza intenciones con `baseVersion` vieja cuando la acción ya no es válida o cuando ya empezó otro turno. Todo mensaje entrante se valida con un esquema.
 

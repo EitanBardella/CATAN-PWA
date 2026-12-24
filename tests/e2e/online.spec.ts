@@ -245,8 +245,8 @@ test('una reacción se ve en las demás pantallas, y el temporizador corre en to
   await boton(ana, 'Empezar partida').click()
   await sortear(...paginas)
   for (const p of paginas) await expect(p.getByRole('timer')).toHaveText(/^(1:00|0:5\d)$/)
-  await boton(invitados[0]!, 'Reaccionar').click()
-  await invitados[0]!.getByRole('dialog').getByRole('button', { name: '¡Qué suerte!' }).click()
+  await boton(invitados[0]!, 'Chat').click()
+  await boton(invitados[0]!, '¡Qué suerte!').click()
   for (const p of paginas) await expect(p.getByText('Beto: ¡Qué suerte!')).toBeVisible()
   await foto(ana, 'online-reaccion')
   await expect(ana.getByText('Beto: ¡Qué suerte!')).toHaveCount(0) // se va solo
@@ -269,5 +269,74 @@ test('PREP-1: a quien se corta en pleno sorteo le tira la app, y los demás sigu
   await sortear(ana, invitados[1]!)
   await expect(ana.getByLabel(/^Mano de/)).toBeVisible()
   expect(paginas).toHaveLength(3)
+  await cerrar()
+})
+
+test('chat: avisa lo que falta leer, no mueve el tablero, tiene límites y se puede silenciar', async ({ playwright, browser }) => {
+  test.setTimeout(90_000)
+  const { ana, invitados, errores, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 2 })
+  const [beto, caro] = invitados as [Page, Page]
+  const tablero = async (p: Page) => (await p.getByRole('group', { name: 'Tablero' }).boundingBox())!
+  const mensajes = (p: Page) => p.getByRole('log')
+  const decir = async (p: Page, texto: string) => {
+    await p.getByLabel('Mensaje', { exact: true }).fill(texto)
+    await boton(p, 'Enviar').click()
+  }
+  const antes = await tablero(beto)
+  await boton(beto, 'Chat').click()
+  expect(await tablero(beto)).toEqual(antes)
+  await decir(beto, 'Hola <b>a todos</b>')
+  await expect(mensajes(beto)).toContainText('Beto: Hola <b>a todos</b>')
+  await expect(beto.getByLabel('Mensaje', { exact: true })).toHaveValue('')
+  await foto(beto, 'chat')
+
+  // A los demás les queda un número en el botón, y al abrir se va.
+  await expect(boton(ana, 'Chat (1 sin leer)')).toBeVisible()
+  await foto(ana, 'chat-sin-leer')
+  await boton(ana, 'Chat (1 sin leer)').click()
+  await expect(mensajes(ana)).toContainText('Beto: Hola <b>a todos</b>')
+  await boton(ana, 'Cerrar el chat').click()
+  await expect(boton(ana, 'Chat')).toHaveAccessibleName('Chat')
+
+  // El límite de frecuencia lo dice y no borra lo escrito.
+  for (const i of [1, 2, 3, 4]) await decir(beto, `mensaje ${i}`)
+  await decir(beto, 'uno de más')
+  await expect(beto.getByRole('alert')).toContainText('Esperá unos segundos')
+  await expect(beto.getByLabel('Mensaje', { exact: true })).toHaveValue('uno de más')
+  await expect(boton(ana, 'Chat (4 sin leer)')).toBeVisible()
+  await beto.getByLabel('Mensaje', { exact: true }).fill('x'.repeat(300))
+  await expect(beto.getByLabel('Mensaje', { exact: true })).toHaveValue('x'.repeat(200))
+
+  // Silenciado no avisa, pero se puede leer.
+  await boton(caro, /^Chat/).click()
+  await boton(caro, 'Silenciar el chat').click()
+  await boton(caro, 'Cerrar el chat').click()
+  await boton(ana, /^Chat/).click()
+  await decir(ana, 'Hola, Beto')
+  await expect(mensajes(beto)).toContainText('Ana: Hola, Beto')
+  await expect(boton(caro, /^Chat/)).toHaveAccessibleName('Chat')
+  await boton(caro, 'Chat').click()
+  await expect(mensajes(caro)).toContainText('Ana: Hola, Beto')
+
+  // Entra en cualquier pantalla. En PC se suma a lo demás en vez de taparlo.
+  const derecho = beto.viewportSize()!
+  for (const [width, height] of [[863, 360], [640, 360], [360, 640], [1440, 900], [1024, 600]] as const) {
+    await beto.setViewportSize({ width, height })
+    for (const b of ['Enviar', 'Cerrar el chat', 'Silenciar el chat']) {
+      await boton(beto, b).scrollIntoViewIfNeeded()
+      await expect(boton(beto, b)).toBeInViewport({ ratio: 1 })
+    }
+    await expect(boton(beto, 'Construir')).toHaveCount(width >= 900 ? 1 : 0)
+    await foto(beto, `chat-${width}`)
+  }
+  await beto.setViewportSize(derecho)
+
+  // Quien recarga lo encuentra como estaba, sin avisos viejos.
+  await beto.reload()
+  await expect(boton(beto, 'Seguir')).toBeVisible({ timeout: 40_000 }) // nadie jugó todavía: sigue a la vista quién empieza
+  await expect(boton(beto, /^Chat/)).toHaveAccessibleName('Chat')
+  await boton(beto, 'Chat').click()
+  await expect(mensajes(beto)).toContainText('mensaje 4')
+  expect(errores).toEqual([])
   await cerrar()
 })

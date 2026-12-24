@@ -195,6 +195,25 @@ p.renglon {
   padding: 0;
 }
 
+.esquina button:has(.sinLeer) {
+  position: relative;
+}
+
+.sinLeer {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  box-sizing: border-box;
+  padding: 2px 5px;
+  border-radius: 11px;
+  background: #a3260f;
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* PC: todo más grande. Los tamaños de la mano y de los rivales están en `paneles.module.css`. */
 @media (min-width: 900px) and (min-height: 501px) {
   .abajo {

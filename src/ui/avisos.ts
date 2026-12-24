@@ -68,6 +68,15 @@ export function useAvisos(mesa: Mesa): void {
     sonar([...nuevos, ...(llama ? (['turno'] as const) : [])])
   }, [registro.length, vista, miTurno, llamado, conSonido])
 
+  const ultimo = mesa.enLinea?.chat.at(-1)
+  const sonado = useRef(ultimo?.n ?? 0)
+  const conChat = useMesa((s) => s.sonido && s.avisosDeChat)
+  useEffect(() => {
+    if (!ultimo || ultimo.n <= sonado.current) return
+    sonado.current = ultimo.n
+    if (conChat && ultimo.de !== vista.yo.id) sonar(['chat'])
+  }, [ultimo, conChat, vista.yo.id])
+
   useEffect(() => {
     document.title = llamado ? `● ${llamado} - ${APP_NAME}` : APP_NAME
     return () => void (document.title = APP_NAME)

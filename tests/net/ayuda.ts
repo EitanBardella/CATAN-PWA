@@ -44,7 +44,7 @@ export function abrirSala(semilla = SEMILLA) {
 
   async function sumar(alias: string): Promise<Jugador> {
     await lista
-    const j = { estado: { lobby: null, partida: null, reaccion: null, esperando: false, cortada: null }, avisos: [], recibido: [] } as unknown as Jugador
+    const j = { estado: { lobby: null, partida: null, reaccion: null, chat: [], esperando: false, cortada: null }, avisos: [], recibido: [] } as unknown as Jugador
     const token = `token-de-prueba-${jugadores.length}-${alias}`
     const presentar = () => {
       const yo = crearInvitado(alias, (e) => j.invitado === yo && (j.estado = e), (a) => j.avisos.push(a), token)
@@ -53,7 +53,7 @@ export function abrirSala(semilla = SEMILLA) {
     presentar()
     j.recargar = async () => {
       const vieja = j.conexion
-      j.estado = { lobby: null, partida: null, reaccion: null, esperando: false, cortada: null }
+      j.estado = { lobby: null, partida: null, reaccion: null, chat: [], esperando: false, cortada: null }
       presentar()
       vieja.cerrar()
       await llegar()

@@ -11,7 +11,7 @@ const mesa = (s: GameState, id: number, cortada: string | null = null): Mesa => 
   pistas: legalActions(s, id),
   registro: [],
   tapada: false,
-  enLinea: { soyAnfitrion: id === 0, ausentes: [], esperando: false, cortada },
+  enLinea: { soyAnfitrion: id === 0, ausentes: [], esperando: false, cortada, chat: [] },
 })
 
 test('se llama solo a quien tiene algo que hacer', () => {

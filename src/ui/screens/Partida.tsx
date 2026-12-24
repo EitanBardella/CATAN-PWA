@@ -11,6 +11,7 @@ import { Ayuda, ayudaDe } from '../manual/Manual.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Cartas } from '../panels/Cartas.tsx'
 import { Comerciar } from '../panels/Comerciar.tsx'
+import { Chat } from '../panels/Chat.tsx'
 import { Construir } from '../panels/Construir.tsx'
 import { Cortada } from '../panels/Cortada.tsx'
 import { Descartar } from '../panels/Descartar.tsx'
@@ -19,12 +20,13 @@ import { cartasEnMano, Mano } from '../panels/Mano.tsx'
 import paneles from '../panels/paneles.module.css'
 import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
-import { Globo, Reaccionar, Tiempo } from '../panels/Reacciones.tsx'
+import { Globo, Tiempo } from '../panels/Reacciones.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
 import { Sorteo } from '../panels/Sorteo.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
 import { siEsSuelto } from '../toques.ts'
-import { useAvisos } from '../avisos.ts'
+import { llamadoDe, useAvisos } from '../avisos.ts'
+import { usePc } from '../usePc.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
 
@@ -46,7 +48,7 @@ const DONDE = {
 
 const lugarDe = (a: Colocacion) => ('hex' in a ? a.hex : 'arista' in a ? a.arista : a.vertice)
 
-type Abierta = 'reaccionar' | 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
+type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
 
 export function Partida({ mesa }: { mesa: Mesa }) {
   const { vista, pistas, nombres, tapada, enLinea } = mesa
@@ -65,6 +67,19 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   const sorteando = fase.tipo === 'sorteo' || (!!enLinea && !vioQuienEmpieza && vista.eventos.some((e) => e.tipo === 'empieza'))
   const tirada = sorteando || tapada === 'inicio' ? vista.eventos.findLast((e) => e.tipo === 'tirada-inicial') : undefined
   useAvisos(mesa)
+
+  // El chat va en el panel de abajo y no encima del tablero. En PC se suma; en un celular reemplaza lo demás.
+  const pc = usePc()
+  const [chat, setChat] = useState(false)
+  const [borrador, setBorrador] = useState('')
+  const ultimoMensaje = enLinea?.chat.at(-1)?.n ?? 0
+  const [leido, setLeido] = useState(ultimoMensaje)
+  const conAvisos = useMesa((s) => s.avisosDeChat)
+  const sinLeer = chat || !conAvisos ? 0 : (enLinea?.chat.filter((m) => m.n > leido && m.de !== yo.id).length ?? 0)
+  const abrirChat = (si: boolean) => {
+    setChat(si)
+    setLeido(ultimoMensaje)
+  }
 
   // La partida se guarda sola. Si el navegador no deja, que un toque en “recargar” no la borre sin preguntar.
   const sinGuardar = useMesa((s) => s.sinGuardar)
@@ -90,7 +105,10 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   const [eraUrgente, setEraUrgente] = useState(urgente)
   if (urgente !== eraUrgente) {
     setEraUrgente(urgente)
-    if (urgente) setHoja(null)
+    if (urgente) {
+      setHoja(null)
+      if (chat && !pc) abrirChat(false)
+    }
   }
 
   const cerrarHoja = () => {
@@ -282,11 +300,26 @@ export function Partida({ mesa }: { mesa: Mesa }) {
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
         <div className={css.esquina}>
           <Ayuda de={ayudaDe(vista, pieza)} />
-          {enLinea && !termino && <button aria-label="Reaccionar" onClick={() => setHoja('reaccionar')}><Icono de="reaccion" /></button>}
+          {enLinea && (
+            <button aria-label={sinLeer > 0 ? `Chat (${sinLeer} sin leer)` : 'Chat'} aria-expanded={chat} onClick={() => abrirChat(!chat)}>
+              <Icono de="reaccion" />
+              {sinLeer > 0 && <b className={css.sinLeer}>{sinLeer > 9 ? '9+' : sinLeer}</b>}
+            </button>
+          )}
         </div>
       </Tablero>
       <div className={css.abajo}>
-        {zona()}
+        {(pc || !chat) && zona()}
+        {chat && enLinea && (
+          <Chat
+            mesa={mesa}
+            mensajes={enLinea.chat}
+            borrador={borrador}
+            alEscribir={setBorrador}
+            alCerrar={() => abrirChat(false)}
+            llamado={pc ? null : llamadoDe(mesa)}
+          />
+        )}
       </div>
       {hoja === 'construir' && (
         <Construir
@@ -301,7 +334,6 @@ export function Partida({ mesa }: { mesa: Mesa }) {
       )}
       {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
       {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
-      {hoja === 'reaccionar' && <Reaccionar alCerrar={cerrarHoja} />}
       {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
       {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
     </main>

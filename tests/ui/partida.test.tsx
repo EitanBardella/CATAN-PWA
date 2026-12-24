@@ -13,7 +13,7 @@ const mesa = (s: GameState, id: number, enLinea: Partial<NonNullable<Mesa['enLin
   pistas: legalActions(s, id),
   registro: [],
   tapada: false,
-  enLinea: { soyAnfitrion: id === 0, ausentes: [], esperando: false, cortada: null, ...enLinea },
+  enLinea: { soyAnfitrion: id === 0, ausentes: [], esperando: false, cortada: null, chat: [], ...enLinea },
 })
 const pantalla = (...de: Parameters<typeof mesa>) => renderToStaticMarkup(<Partida mesa={mesa(...de)} />)
 const comercio = (...de: Parameters<typeof mesa>) => renderToStaticMarkup(<Comerciar mesa={mesa(...de)} alCerrar={() => {}} />)

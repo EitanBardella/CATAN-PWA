@@ -1,6 +1,6 @@
 // Sonidos propios, hechos en el momento con Web Audio: no hay archivos que bajar.
 
-export type Sonido = 'dados' | 'cobro' | 'construir' | 'ladron' | 'carta' | 'comercio' | 'turno' | 'victoria'
+export type Sonido = 'dados' | 'cobro' | 'construir' | 'ladron' | 'carta' | 'comercio' | 'turno' | 'victoria' | 'chat'
 
 let audio: AudioContext | null = null
 
@@ -69,6 +69,11 @@ const TOCAR: Record<Sonido, (a: AudioContext, en: number) => void> = {
     nota(a, 523, en, 0.16, 0.14)
     nota(a, 392, en + 0.1, 0.16, 0.14)
     nota(a, 523, en + 0.2, 0.22, 0.14)
+  },
+  /** Dos gotas, más bajas que el resto: no es algo del juego. */
+  chat(a, en) {
+    nota(a, 880, en, 0.09, 0.1, 'sine', 1100)
+    nota(a, 1175, en + 0.09, 0.12, 0.1, 'sine')
   },
   turno(a, en) {
     nota(a, 587, en, 0.35, 0.2, 'sine')

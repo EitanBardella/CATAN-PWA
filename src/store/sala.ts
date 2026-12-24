@@ -37,7 +37,7 @@ const motivoDe = (e: unknown) => (e instanceof ErrorDeRed ? e.message : 'No se p
 
 const dormir = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms))
 
-function publicar(codigo: string, alias: string, { lobby, partida, reaccion, esperando, cortada }: EstadoInvitado): void {
+function publicar(codigo: string, alias: string, { lobby, partida, reaccion, chat, esperando, cortada }: EstadoInvitado): void {
   if (!lobby) {
     // No llegó a entrar.
     if (cortada) {
@@ -69,6 +69,7 @@ function publicar(codigo: string, alias: string, { lobby, partida, reaccion, esp
         cortada,
         reloj: partida.reloj,
         reaccion,
+        chat,
       },
     },
     // Lo que se avisó sobre una situación que ya cambió.
@@ -221,6 +222,8 @@ export function alAbrir(enlace: string, red = porPeer): void {
 
 export const elegirColor = (color: Color) => invitado?.preparar({ color })
 export const reaccionar = (cual: Reaccion) => invitado?.reaccionar(cual)
+/** Devuelve por qué no salió, o `null` si se mandó. */
+export const chatear = (texto: string) => (invitado ? invitado.chatear(texto) : SE_CORTO)
 export const avisarListo = (listo: boolean) => invitado?.preparar({ listo })
 export const cambiarOpciones = (o: Opciones) => anfitrion?.cambiarOpciones(o)
 export function empezarOnline(): void {
