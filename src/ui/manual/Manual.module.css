@@ -6,6 +6,18 @@
   padding: 0;
 }
 
+@media (min-width: 900px) and (min-height: 501px) {
+  .ayuda {
+    width: 56px;
+    height: 56px;
+  }
+
+  .ayuda svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+
 .buscador {
   box-sizing: border-box;
   width: 100%;

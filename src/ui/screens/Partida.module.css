@@ -135,7 +135,7 @@ p.renglon {
 @media (min-width: 900px) {
   .partida {
     grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 220px minmax(0, 1fr) 400px;
+    grid-template-columns: clamp(230px, 20vw, 320px) minmax(0, 1fr) clamp(400px, 32vw, 520px);
   }
 
   .abajo {
@@ -193,4 +193,66 @@ p.renglon {
   place-items: center;
   width: 44px;
   padding: 0;
+}
+
+/* PC: todo más grande. Los tamaños de la mano y de los rivales están en `paneles.module.css`. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .abajo {
+    align-content: safe center;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .renglon {
+    padding: 10px 10px 10px 16px;
+    font-size: 1.0625rem;
+  }
+
+  .renglon > [role='status'] {
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+
+  .botones {
+    gap: 12px;
+  }
+
+  .botones button {
+    min-height: 76px;
+    font-size: 1.1875rem;
+  }
+
+  .botones .conIcono {
+    font-size: 1rem;
+  }
+
+  .conIcono svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cuantas {
+    font-size: 1.25rem;
+  }
+
+  /* El que hace avanzar el turno, a lo ancho. */
+  .botones button:last-child {
+    flex-basis: 100%;
+  }
+
+  .esquina {
+    left: 12px;
+    bottom: 12px;
+    gap: 10px;
+  }
+
+  .esquina button {
+    width: 68px;
+    height: 68px;
+  }
+
+  .esquina svg {
+    width: 40px;
+    height: 40px;
+  }
 }

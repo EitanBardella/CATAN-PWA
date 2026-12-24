@@ -154,12 +154,6 @@
   }
 }
 
-@media (min-width: 900px) {
-  .tira {
-    padding: 16px 10px;
-  }
-}
-
 /* --- Mano --- */
 
 .yo {
@@ -712,4 +706,110 @@ button.carta:disabled {
 
 .tiempo[data-poco='true'] {
   background: #b3190f;
+}
+
+/* --- PC: hay lugar y se mira de más lejos, así que todo va más grande --- */
+
+@media (min-width: 900px) and (min-height: 501px) {
+  .tira {
+    gap: 10px;
+    padding: 16px 12px;
+  }
+
+  .rivales {
+    gap: 10px;
+  }
+
+  .rival {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .quien {
+    gap: 8px;
+  }
+
+  .rival .quien svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .rival .nombre {
+    font-size: 1.125rem;
+  }
+
+  .rival .quien b {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .rival .cuentas {
+    font-size: 1.125rem;
+  }
+
+  .rival .cuentas svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .leyenda {
+    gap: 2px 12px;
+    font-size: 0.875rem;
+  }
+
+  .leyenda svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .yo {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 12px;
+  }
+
+  .yo > svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .yo .nombre {
+    font-size: 1.375rem;
+  }
+
+  .yo .cuentas {
+    gap: 12px;
+    font-size: 1.25rem;
+  }
+
+  .yo .cuentas svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* En su propio renglón: es lo que más se mira. */
+  .yo .puntos {
+    flex-basis: 100%;
+    font-size: 1.125rem;
+  }
+
+  .puntos b {
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+
+  /* La mano propia. Las cartas de Comerciar y Descartar van en una hoja más angosta. */
+  li.carta {
+    min-height: 124px;
+    font-size: clamp(0.8125rem, 1.1vw, 1rem);
+  }
+
+  li.carta svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  li.carta b {
+    font-size: 1.75rem;
+  }
 }
