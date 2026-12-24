@@ -27,7 +27,7 @@ test('desde el inicio: índice, buscador y todas las secciones entran a lo ancho
   await expect(page.getByText('No hay nada con “zzz”')).toBeVisible()
   await page.getByRole('searchbox').fill('')
   for (const { id, titulo } of SECCIONES) {
-    await boton(page, titulo).click()
+    await page.getByRole('dialog').getByRole('button', { name: titulo, exact: true }).click()
     await expect(hoja(page, titulo)).toBeVisible()
     expect(await entra(page), titulo).toBe(true)
     expect(await page.getByRole('dialog').evaluate((d) => d.scrollTop), titulo).toBe(0)

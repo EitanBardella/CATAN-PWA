@@ -9,10 +9,9 @@ export const usePwa = create<{
   /** Una versión nueva, bajada y esperando. */
   nueva: ServiceWorker | null
   pedido: PedidoDeInstalar | null
-}>()(() => ({ nueva: null, pedido: null }))
-
-export const instalada = () =>
-  matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  /** Se abrió desde su ícono, no en una pestaña. */
+  instalada: boolean
+}>()(() => ({ nueva: null, pedido: null, instalada: false }))
 
 /** El navegador deja usar cada pedido una sola vez. */
 export async function instalar(): Promise<void> {
@@ -32,6 +31,7 @@ export function actualizar(): void {
 
 /** Guarda la app para abrirla sin conexión. La versión nueva espera a `actualizar`, o a que se cierren todas las pestañas. */
 export async function prepararPwa(): Promise<void> {
+  usePwa.setState({ instalada: matchMedia('(display-mode: standalone)').matches })
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     usePwa.setState({ pedido: e as PedidoDeInstalar })

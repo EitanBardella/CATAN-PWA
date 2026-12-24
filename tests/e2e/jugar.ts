@@ -152,7 +152,7 @@ export async function jugarHastaGanar(paginas: readonly Page[], prefijo: string)
     const [menos] = RECURSOS.toSorted((a, b) => mano[a] - mano[b])
     if (mano[mas!] >= 4 && !hecho.has('comerciar')) {
       await boton('Comerciar').click()
-      await boton('Banco y puertos').click()
+      await boton(/^Banco y puertos$/).click()
       await boton(new RegExp(`^Doy ${mas}`)).click()
       await boton(new RegExp(`^Recibo ${menos}`)).click()
       await primera('comerciar')
