@@ -266,3 +266,49 @@ test('si el navegador no deja guardar se juega igual, y queda dicho para avisar 
   p.estado().enviar({ tipo: 'tirar-inicial' })
   expect(p.estado().sinGuardar).toBe(false)
 })
+
+test('un invitado sale al menú: los demás lo ven sin conexión, y vuelve a su lugar con sus cartas', async () => {
+  const r = red()
+  const { beto } = await comoInvitado(r)
+  const { vista, registro } = beto.estado().mesa!
+  const unirse = vi.spyOn(r.t, 'unirse')
+  beto.estado().pausar()
+  expect(beto.estado()).toMatchObject({ mesa: null, sala: null, guardada: { codigo: CODIGO, volviendo: false } })
+  await pasar(10_000)
+  expect(unirse).not.toHaveBeenCalled() // no vuelve solo: salió porque quiso
+  await beto.retomar(beto.con(r.t))
+  await llegar()
+  expect(beto.estado()).toMatchObject({ guardada: null, mesa: { vista, registro } })
+})
+
+test('quien hospeda sale al menú: los demás quedan en pausa sin perder nada, y siguen cuando vuelve', async () => {
+  const r = red()
+  const { ana, otros, codigo } = await comoAnfitrion(r)
+  const { vista } = ana.estado().mesa!
+  ana.estado().pausar()
+  await pasar(1_000)
+  // Un corte y no un cierre: sus dispositivos siguen intentando volver.
+  expect(otros.map((o) => o.estado!.cortada)).toEqual([SE_CORTO, SE_CORTO])
+  expect(ana.estado()).toMatchObject({ mesa: null, sala: null, guardada: { codigo, volviendo: false } })
+  await ana.retomar(ana.con(r.t))
+  for (const o of otros) await o.volver()
+  expect(ana.estado().mesa).toMatchObject({ vista, enLinea: { soyAnfitrion: true, ausentes: [] } })
+  expect(otros.map((o) => o.estado!.partida!.vista.yo.id)).toEqual([1, 2])
+})
+
+test('en un solo celular, salir al menú guarda la partida, y volver la sigue con la mano tapada', async () => {
+  const p = await pestana()
+  p.estado().empezar({ jugadores: 3, escenario: 'inicial' }, ['Ana', 'Beto', 'Caro'], 'mesa')
+  while (p.estado().mesa!.vista.fase.tipo === 'sorteo') p.estado().enviar({ tipo: 'tirar-inicial' })
+  const { vista } = p.estado().mesa!
+  p.estado().pausar()
+  expect(p.estado()).toMatchObject({ mesa: null, guardada: { volviendo: false } })
+  await p.retomar()
+  expect(p.estado()).toMatchObject({ guardada: null, mesa: { vista } })
+  // Si el navegador nunca dejó guardar, no se ofrece volver a algo que no está.
+  p.estado().salir()
+  disco.lleno = true
+  p.estado().empezar({ jugadores: 3, escenario: 'inicial' }, ['Ana', 'Beto', 'Caro'], 'mesa')
+  p.estado().pausar()
+  expect(p.estado()).toMatchObject({ mesa: null, guardada: null })
+})

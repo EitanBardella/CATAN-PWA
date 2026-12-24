@@ -25,9 +25,11 @@ import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
 import { Globo, Tiempo } from '../panels/Reacciones.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
+import { SalirDeLaPartida } from '../panels/Salir.tsx'
 import { Sorteo } from '../panels/Sorteo.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
 import { salidaDe } from '../salio.ts'
+import { useAtras } from '../atras.ts'
 import { siEsSuelto } from '../toques.ts'
 import { llamadoDe, useAvisos } from '../avisos.ts'
 import { usePc, useTabletApaisada } from '../usePc.ts'
@@ -68,6 +70,8 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
   const enviar = useMesa((s) => s.enviar)
   const avisar = useMesa((s) => s.avisar)
   const [hoja, setHoja] = useState<Abierta | null>(null)
+  const [saliendo, setSaliendo] = useState(false)
+  useAtras(() => setSaliendo(true))
   const [pieza, setPieza] = useState<Pieza | null>(null)
   const [elegido, setElegido] = useState<number | null>(null)
   const termino = fase.tipo === 'fin'
@@ -351,10 +355,20 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
         )}
         {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
         {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
-        {hoja === 'ajustes' && <Ajustes ayuda={ayudaDe(vista, pieza)} alCerrar={cerrarHoja} />}
+        {hoja === 'ajustes' && (
+          <Ajustes
+            ayuda={ayudaDe(vista, pieza)}
+            alSalir={() => {
+              cerrarHoja()
+              setSaliendo(true)
+            }}
+            alCerrar={cerrarHoja}
+          />
+        )}
         {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
         {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
       </div>
+      {saliendo && <SalirDeLaPartida mesa={mesa} alQuedarse={() => setSaliendo(false)} />}
     </main>
   )
 }

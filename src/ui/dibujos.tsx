@@ -42,6 +42,7 @@ const ICONO = {
   manual: 'M12 6.5Q8 3.5 3 4.5v14q5-1 9 2 4-3 9-2v-14q-5-1-9 2zM12 6.5v14',
   vibracion: 'M8 4h8v16H8zM4.5 8v8M19.5 8v8M1.5 10v4M22.5 10v4',
   quieto: 'M8 4h8v16H8zM3 3l18 18',
+  salir: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
   silencio: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
 } as const
 

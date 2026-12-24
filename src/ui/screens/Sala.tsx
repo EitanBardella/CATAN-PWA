@@ -8,6 +8,7 @@ import { Icono, Insignia } from '../dibujos.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Cortada } from '../panels/Cortada.tsx'
 import { Opciones, TABLEROS } from '../panels/Opciones.tsx'
+import { SalirDeLaSala } from '../panels/Salir.tsx'
 import paneles from '../panels/paneles.module.css'
 import css from './Inicio.module.css'
 
@@ -106,6 +107,7 @@ export function Sala({ sala }: { sala: Datos }) {
           <button onClick={salir}><Icono de="cerrar" size={14} /> {soyAnfitrion ? 'Cerrar la sala' : 'Salir de la sala'}</button>
         </>
       )}
+      <SalirDeLaSala soyAnfitrion={soyAnfitrion} />
     </main>
   )
 }

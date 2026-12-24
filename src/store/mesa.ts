@@ -6,7 +6,7 @@ import type { Action, ActionHints, Evento, GameConfig, GameState, JugadorId, Pla
 import { REGISTRO_MAXIMO, semillaNueva } from '../net/anfitrion.ts'
 import type { EstadoInvitado, Reloj } from '../net/invitado.ts'
 import type { Lobby } from '../net/protocolo.ts'
-import { borrar, guardar, guardarGusto, leerGusto } from './guardado.ts'
+import { borrar, guardar, guardarGusto, leer, leerGusto } from './guardado.ts'
 import type { Guardado } from './guardado.ts'
 
 export interface Mesa {
@@ -43,7 +43,8 @@ export interface Sala extends Lobby {
 interface Red {
   enviar(accion: Action): boolean
   revancha(): void
-  salir(): void
+  /** `pausa`: si se piensa volver. Quien hospeda se corta sin decir que cerró, y los demás esperan e intentan solos. */
+  salir(pausa: boolean): void
 }
 
 interface EstadoMesa {
@@ -76,6 +77,8 @@ interface EstadoMesa {
   revancha(): void
   /** Deja lo que se estaba jugando, también lo guardado. */
   salir(): void
+  /** Sale al menú con la partida guardada, para volver después. */
+  pausar(): void
 }
 
 let partida: GameState | null = null
@@ -116,6 +119,18 @@ export function retomarLocal(g: Extract<Guardado, { tipo: 'local' }>): void {
   partida = g.partida
   registros = g.registros
   useMesa.setState({ mesa, guardada: null, aviso: null })
+}
+
+function soltar(pausa: boolean): void {
+  const { sala } = useMesa.getState()
+  const r = red
+  red = null
+  partida = null
+  registros = []
+  if (!pausa) borrar()
+  const guardada = pausa && leer() ? { ...(sala && { codigo: sala.codigo }), volviendo: false } : null
+  useMesa.setState({ mesa: null, sala: null, aviso: null, guardada, sinGuardar: false })
+  r?.salir(pausa)
 }
 
 export const useMesa = create<EstadoMesa>()((set, get) => ({
@@ -206,13 +221,6 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     if (mesa) empezar(mesa.vista.config, mesa.nombres)
   },
 
-  salir() {
-    const r = red
-    red = null
-    partida = null
-    registros = []
-    borrar()
-    set({ mesa: null, sala: null, aviso: null, guardada: null, sinGuardar: false })
-    r?.salir()
-  },
+  salir: () => soltar(false),
+  pausar: () => soltar(true),
 }))

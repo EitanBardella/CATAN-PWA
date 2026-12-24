@@ -78,16 +78,16 @@ function publicar(codigo: string, alias: string, { lobby, partida, reaccion, cha
   if (cortada === SE_CORTO) void insistir()
 }
 
-function sentarse(codigo: string, alias: string, token: string, c: Conexion, cerrar: () => void): void {
+function sentarse(codigo: string, alias: string, token: string, c: Conexion, cerrar: (pausa: boolean) => void): void {
   const yo = crearInvitado(alias, (e) => invitado === yo && publicar(codigo, alias, e), avisar, token)
   invitado = yo
   ponerRed({
     enviar: yo.enviar,
     revancha: () => anfitrion?.volverALaSala(),
-    salir() {
+    salir(pausa) {
       invitado = null
       yo.salir()
-      cerrar()
+      cerrar(pausa)
     },
   })
   yo.conectar(c)
@@ -108,9 +108,9 @@ async function hospedar(codigo: string, alias: string, red: Transporte, previo?:
     const [suya, mia] = enlazar()
     nuevo.conectar(suya)
     // Su token no es el del dispositivo: si abre su propio enlace en otra pestaña, no se saca el lugar.
-    sentarse(codigo, alias, previo?.asientos[0]?.token ?? tokenNuevo(), mia, () => {
+    sentarse(codigo, alias, previo?.asientos[0]?.token ?? tokenNuevo(), mia, (pausa) => {
       anfitrion = null
-      nuevo.cerrar()
+      nuevo.cerrar(!pausa)
       setTimeout(cerrarRed, 300) // que llegue el aviso de cierre
     })
   } catch (e) {

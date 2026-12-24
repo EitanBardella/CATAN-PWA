@@ -540,8 +540,9 @@ export const CAPITULOS: readonly Capitulo[] = [
         id: 'volver',
         titulo: 'Volver a una partida',
         reglas: [],
-        buscar: 'reconectar recargar cerre guardada continuar seguir se corto',
+        buscar: 'salir menu pausa pausar atras reconectar recargar cerre guardada continuar seguir se corto',
         cuerpo: [
+          'Para salir sin perderla, tocá Ajustes, el botón con el engranaje, y Salir al menú. Ahí mismo aparece Volver a la partida. Online, si sale quien creó la sala, la partida se pausa para todos; si sale otra persona, conserva su lugar.',
           'La partida se guarda sola en cada jugada. Si cerraste la app, se apagó el celular o recargaste la página, abrila de nuevo en el mismo celular y el mismo navegador: vuelve sola a donde estabas.',
           {
             lista: [
@@ -552,7 +553,7 @@ export const CAPITULOS: readonly Capitulo[] = [
             ],
           },
           'No funciona desde otro celular, otro navegador ni una ventana de incógnito: el lugar queda guardado en el dispositivo con el que entraste.',
-          'Se guarda una sola partida por navegador. Si tocás Dejarla o Abandonar, ya no se puede recuperar. Si la app se actualizó con cambios en las reglas, una partida vieja puede no servir más; en ese caso, avisa.',
+          'Se guarda una sola partida por navegador. Salir al menú no la borra, pero si tocás Dejarla o Abandonar, ya no se puede recuperar. Si la app se actualizó con cambios en las reglas, una partida vieja puede no servir más; en ese caso, avisa.',
         ],
       },
       {

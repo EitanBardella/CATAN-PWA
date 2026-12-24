@@ -30,8 +30,15 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
       </span>
     </label>
   )
+  const botones = (
+    <div className={paneles.dos}>
+      <button type="button" className={paneles.ajuste} onClick={() => setAjustes(true)}><Icono de="ajustes" /> Ajustes</button>
+      <button type="button" className={paneles.ajuste} onClick={() => abrirManual('')}><Icono de="manual" /> Manual</button>
+      {ajustes && <Ajustes alCerrar={() => setAjustes(false)} />}
+    </div>
+  )
   // Hasta decidir qué se hace con la que quedó, no se empieza otra: la pisaría.
-  if (guardada) return <Retomar {...guardada} />
+  if (guardada) return <Retomar {...guardada}>{botones}</Retomar>
   return (
     <main className={css.inicio}>
       <h1>{APP_NAME}</h1>
@@ -49,19 +56,15 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
         </div>
       </fieldset>
       {online ? <Online codigo={codigo} /> : <EnUnCelular />}
-      <div className={paneles.dos}>
-        <button type="button" className={paneles.ajuste} onClick={() => setAjustes(true)}><Icono de="ajustes" /> Ajustes</button>
-        <button type="button" className={paneles.ajuste} onClick={() => abrirManual('')}><Icono de="manual" /> Manual</button>
-      </div>
+      {botones}
       {/* Donde el navegador no ofrece instalar, como en el iPhone, el manual dice cómo se hace. */}
       {!instalada && <button type="button" onClick={() => (pedido ? void instalar() : abrirManual('instalar'))}>Instalar la app</button>}
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
-      {ajustes && <Ajustes alCerrar={() => setAjustes(false)} />}
     </main>
   )
 }
 
-function Retomar({ codigo, volviendo }: { codigo?: string; volviendo: boolean }) {
+function Retomar({ codigo, volviendo, children }: { codigo?: string; volviendo: boolean; children: ReactNode }) {
   const dejar = useMesa((s) => s.salir)
   const [seguro, setSeguro] = useState(false)
   const donde = codigo ? `la sala ${codigo}` : 'este celular'
@@ -80,6 +83,7 @@ function Retomar({ codigo, volviendo }: { codigo?: string; volviendo: boolean })
       ) : (
         <button onClick={() => setSeguro(true)}>Dejarla y hacer otra cosa</button>
       )}
+      {children}
     </main>
   )
 }

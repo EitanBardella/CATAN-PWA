@@ -3,6 +3,7 @@ import { mantenerDespierta } from '../pwa/pantalla.ts'
 import { useMesa } from '../store/mesa.ts'
 import { leerCodigo } from '../store/sala.ts'
 import { Manual } from './manual/Manual.tsx'
+import { SalirDeLaApp } from './panels/Salir.tsx'
 import { Inicio } from './screens/Inicio.tsx'
 import { Partida } from './screens/Partida.tsx'
 import { Sala } from './screens/Sala.tsx'
@@ -22,6 +23,7 @@ export function App() {
   return (
     <>
       {mesa ? <Partida mesa={mesa} /> : sala ? <Sala sala={sala} /> : <Inicio key={codigo} codigo={codigo} />}
+      {!mesa && !sala && <SalirDeLaApp />}
       <Manual />
     </>
   )

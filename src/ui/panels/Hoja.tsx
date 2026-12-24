@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useAtras } from '../atras.ts'
 import { Icono } from '../dibujos.tsx'
 import { Ayuda } from '../manual/Manual.tsx'
 import { Aviso } from './Aviso.tsx'
@@ -23,6 +24,7 @@ interface PropsDialogo {
 /** Un `<dialog>`: el foco, Escape y el fondo los maneja el navegador. */
 export function Dialogo({ nombre, clase, alCerrar, children }: PropsDialogo) {
   const ref = useRef<HTMLDialogElement>(null)
+  useAtras(alCerrar)
   useEffect(() => {
     const d = ref.current
     d?.showModal()

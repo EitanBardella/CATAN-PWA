@@ -4,6 +4,7 @@ import type { Mensaje } from '../../net/protocolo.ts'
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { chatear, reaccionar } from '../../store/sala.ts'
+import { useAtras } from '../atras.ts'
 import { Icono, Insignia } from '../dibujos.tsx'
 import { REACCION } from '../textos.ts'
 import css from './paneles.module.css'
@@ -23,6 +24,7 @@ export function Chat({ mesa: { vista, nombres }, mensajes, borrador, alEscribir,
   const conAvisos = useMesa((s) => s.avisosDeChat)
   const cambiarAvisos = useMesa((s) => s.cambiarAvisosDeChat)
   const [motivo, setMotivo] = useState<string | null>(null)
+  useAtras(alCerrar)
 
   return (
     <section className={css.chat} aria-label="Chat" onKeyDown={(e) => e.key === 'Escape' && alCerrar()}>

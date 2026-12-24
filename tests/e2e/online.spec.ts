@@ -178,6 +178,9 @@ test('si a alguien se le corta, los demás lo ven y vuelve solo a su lugar con s
   await beto.waitForTimeout(1000) // la sala tarda un instante en darse de baja
   await boton(beto, 'Volver a conectarme').click()
   await expect(beto.getByRole('alert')).toContainText('No hay ninguna sala abierta')
+  // No queda guardada: ya no hay adónde volver.
+  await boton(beto, 'Volver al inicio').click()
+  await expect(boton(beto, 'Crear una sala')).toBeVisible()
   await cerrar()
 })
 

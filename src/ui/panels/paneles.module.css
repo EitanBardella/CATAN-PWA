@@ -664,6 +664,18 @@ button.carta:disabled {
   gap: 8px;
 }
 
+.ajustes {
+  display: grid;
+  gap: 14px;
+}
+
+/* En un celular apaisado, de a dos: así entra todo sin desplazar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ajustes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .contenido .ajuste {
   justify-content: start;
   min-height: 54px;

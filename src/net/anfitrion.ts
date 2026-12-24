@@ -58,7 +58,8 @@ export interface Anfitrion {
   empezar(): string | null
   /** Termina la partida y vuelve a la sala con los que siguen conectados. */
   volverALaSala(): void
-  cerrar(): void
+  /** `avisar`: decirles que se cerró. Si no, para los demás es un corte, y siguen intentando volver. */
+  cerrar(avisar?: boolean): void
 }
 
 /** `getRandomValues` y no `randomUUID`, que no existe al probar por http desde un celular de la red local. */
@@ -340,10 +341,10 @@ export function crearAnfitrion(
       avisarSala()
     },
 
-    cerrar() {
+    cerrar(avisar = true) {
       cerrada = true
       pararLatidos()
-      for (const a of asientos) mandar(a.conexion, { tipo: 'bye' })
+      if (avisar) for (const a of asientos) mandar(a.conexion, { tipo: 'bye' })
     },
   }
 }
