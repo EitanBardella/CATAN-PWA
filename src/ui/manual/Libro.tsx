@@ -1,23 +1,35 @@
 // El manual en PC: un libro abierto, con dos páginas a la vista. El contenido es el mismo que en el celular.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMesa } from '../../store/mesa.ts'
 import { Icono } from '../dibujos.tsx'
 import { Dialogo } from '../panels/Hoja.tsx'
-import { buscar, CAPITULOS } from './contenido.ts'
+import { buscar, CAPITULOS, SECCIONES } from './contenido.ts'
 import type { Capitulo, Seccion } from './contenido.ts'
 import css from './Libro.module.css'
 import manual from './Manual.module.css'
 import { Parte } from './Parte.tsx'
 
-/** Una página: una parte de una sección, o del índice si no hay sección. */
+/** Una página: varias secciones cortas, o una parte de una larga. Sin secciones es el índice. */
 interface Pagina {
-  seccion?: Seccion
+  secciones: readonly Seccion[]
   capitulo?: string
   parte: number
+  /** Hasta dónde llega el texto, si la sección ocupa varias páginas. */
+  alto?: number | undefined
 }
 
-const INDICE: readonly Pagina[] = [{ parte: 0 }, { parte: 1 }]
+/** Lo que ocupa una sección, en píxeles. Si no entra en una página, en cuántas y con qué alto quedan parejas. */
+interface Medida {
+  usa: number
+  partes: number
+  alto?: number
+}
+
+/** Entre dos secciones de la misma página, en píxeles: margen, línea y relleno, más uno por los redondeos. */
+const SEPARA = 24 + 2 + 20 + 1
+
+const INDICE: readonly Pagina[] = [{ secciones: [], parte: 0 }, { secciones: [], parte: 1 }]
 
 /** El índice ocupa dos páginas, con las secciones repartidas sin partir un capítulo. */
 function repartir(capitulos: readonly Capitulo[]): [Capitulo[], Capitulo[]] {
@@ -28,13 +40,54 @@ function repartir(capitulos: readonly Capitulo[]): [Capitulo[], Capitulo[]] {
 }
 
 /** El texto fluye en columnas del tamaño de una página: el navegador lo corta donde entra, y se muestra una. */
-function Texto({ seccion, parte = 0 }: { seccion: Seccion; parte?: number }) {
+function Texto({ secciones, parte = 0, alto }: { secciones: readonly Seccion[]; parte?: number; alto?: number | undefined }) {
   return (
-    <article className={css.texto} style={{ translate: `calc(${-parte} * (100% + var(--entre)))` }}>
-      <h2>{seccion.titulo}</h2>
-      {seccion.cuerpo.map((b, i) => <Parte key={i} de={b} />)}
+    <article className={css.texto} style={{ translate: `calc(${-parte} * (100% + var(--entre)))`, height: alto }}>
+      {secciones.map((s) => (
+        <Fragment key={s.id}>
+          <h2>{s.titulo}</h2>
+          {s.cuerpo.map((b, i) => <Parte key={i} de={b} />)}
+        </Fragment>
+      ))}
     </article>
   )
+}
+
+function medirSeccion(t: HTMLElement): Medida {
+  const entre = Number.parseFloat(getComputedStyle(t).columnGap)
+  const contar = () => Math.max(1, Math.round((t.scrollWidth + entre) / (t.clientWidth + entre)))
+  const partes = contar()
+  if (partes === 1) return { usa: t.lastElementChild!.getBoundingClientRect().bottom - t.getBoundingClientRect().top, partes }
+  // La última quedaría con lo que sobra. Con el menor alto que no agrega páginas, todas llevan parecido.
+  let [corto, alto] = [0, t.clientHeight]
+  while (alto - corto > 4) {
+    const medio = Math.round((corto + alto) / 2)
+    t.style.height = `${medio}px`
+    if (contar() > partes || t.scrollHeight > medio + 1) corto = medio
+    else alto = medio
+  }
+  t.style.height = ''
+  return { usa: Infinity, partes, alto }
+}
+
+/** Junta en una página las secciones seguidas de un capítulo que entran enteras. */
+function armar({ titulo, secciones }: Capitulo, medidas: Record<string, Medida>, pagina: number): Pagina[] {
+  const grupos: Seccion[][] = []
+  let van = Infinity
+  for (const s of secciones) {
+    const usa = medidas[s.id]?.usa ?? Infinity
+    if (van + SEPARA + usa <= pagina) {
+      grupos.at(-1)!.push(s)
+      van += SEPARA + usa
+    } else {
+      grupos.push([s])
+      van = usa
+    }
+  }
+  return grupos.flatMap((g) => {
+    const { partes = 1, alto } = medidas[g[0]!.id] ?? {}
+    return Array.from({ length: partes }, (_, parte) => ({ secciones: g, capitulo: titulo, parte, alto }))
+  })
 }
 
 export function Libro({ desde }: { desde: string }) {
@@ -47,18 +100,15 @@ export function Libro({ desde }: { desde: string }) {
 
   // Cuántas páginas ocupa cada sección depende del tamaño de la ventana: se mide en un lugar que no se ve.
   const medir = useRef<HTMLDivElement>(null)
-  const [partes, setPartes] = useState<Record<string, number>>({})
+  const [{ medidas, alto }, setMedidas] = useState<{ medidas: Record<string, Medida>; alto: number }>({ medidas: {}, alto: 0 })
   useLayoutEffect(() => {
     const contar = () =>
-      setPartes(
-        Object.fromEntries(
-          [...(medir.current?.children ?? [])].map((ventana) => {
-            const t = ventana.firstElementChild!
-            const entre = Number.parseFloat(getComputedStyle(t).columnGap)
-            return [(ventana as HTMLElement).dataset['id']!, Math.max(1, Math.round((t.scrollWidth + entre) / (t.clientWidth + entre)))]
-          }),
+      setMedidas({
+        alto: medir.current?.clientHeight ?? 0,
+        medidas: Object.fromEntries(
+          [...(medir.current?.children ?? [])].map((v) => [(v as HTMLElement).dataset['id']!, medirSeccion(v.firstElementChild as HTMLElement)]),
         ),
-      )
+      })
     contar()
     void document.fonts.ready.then(contar)
     addEventListener('resize', contar)
@@ -67,13 +117,9 @@ export function Libro({ desde }: { desde: string }) {
 
   const paginas: readonly Pagina[] = [
     ...INDICE,
-    ...capitulos.flatMap((c) =>
-      c.secciones.flatMap((seccion) =>
-        Array.from({ length: partes[seccion.id] ?? 1 }, (_, parte) => ({ seccion, capitulo: c.titulo, parte })),
-      ),
-    ),
+    ...capitulos.flatMap((c) => armar(c, medidas, alto)),
   ]
-  const paginaDe = (id: string) => Math.max(0, paginas.findIndex((p) => p.seccion?.id === id))
+  const paginaDe = (id: string) => Math.max(0, paginas.findIndex((p) => p.secciones.some((s) => s.id === id)))
 
   // Se recuerda la sección y no el número: así, al agrandar la ventana, sigue abierto en lo mismo.
   const [en, setEn] = useState({ id: desde, parte: 0 })
@@ -81,9 +127,8 @@ export function Libro({ desde }: { desde: string }) {
   const pliego = pliegoDe(paginaDe(en.id) + en.parte)
   const [vuelta, setVuelta] = useState<{ desde: number; numero: number } | null>(null)
 
-  const ir = (pagina: number) => {
-    const destino = paginas[pagina]!
-    setEn({ id: destino.seccion?.id ?? '', parte: destino.parte })
+  const ir = (pagina: number, id = paginas[pagina]!.secciones[0]?.id ?? '') => {
+    setEn({ id, parte: paginas[pagina]!.parte })
     if (pliegoDe(pagina) === pliego) return
     // Quien pidió menos movimiento ve directamente la página nueva.
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -104,7 +149,7 @@ export function Libro({ desde }: { desde: string }) {
     <ul className={css.indice}>
       {secciones.map((s) => (
         <li key={s.id}>
-          <button onClick={() => ir(paginaDe(s.id))}>{s.titulo}<span aria-hidden="true">{paginaDe(s.id) + 1}</span></button>
+          <button onClick={() => ir(paginaDe(s.id), s.id)}>{s.titulo}<span aria-hidden="true">{paginaDe(s.id) + 1}</span></button>
         </li>
       ))}
     </ul>
@@ -146,14 +191,14 @@ export function Libro({ desde }: { desde: string }) {
   function verPagina(n: number) {
     const p = paginas[n]
     // La sección sigue en la página de al lado: un lector de pantalla ya la leyó entera.
-    const repetida = n % 2 === 1 && p?.seccion !== undefined && p.seccion === paginas[n - 1]?.seccion
+    const repetida = n % 2 === 1 && p !== undefined && p.parte > 0 && p.secciones.length > 0
     return (
       <div className={css.pagina} data-lado={n % 2 === 0 ? 'izquierda' : 'derecha'} aria-hidden={repetida || undefined}>
         {p && (
           <>
             <p className={css.capitulo}>{p.capitulo}</p>
-            <div className={css.ventana} data-indice={!p.seccion}>
-              {p.seccion ? <Texto seccion={p.seccion} parte={p.parte} /> : indice(p.parte)}
+            <div className={css.ventana} data-indice={p.secciones.length === 0}>
+              {p.secciones.length > 0 ? <Texto secciones={p.secciones} parte={p.parte} alto={p.alto} /> : indice(p.parte)}
             </div>
             <p className={css.numero}>{n + 1}</p>
           </>
@@ -164,7 +209,7 @@ export function Libro({ desde }: { desde: string }) {
 
   // Mientras gira la hoja, de un lado se ve todavía el pliego viejo y del otro, el nuevo.
   const [atras, adelante] = vuelta ? [Math.min(vuelta.desde, pliego), Math.max(vuelta.desde, pliego)] : [pliego, pliego]
-  const titulo = paginas[paginaDe(en.id)]?.seccion?.titulo ?? 'Manual'
+  const titulo = SECCIONES.find((s) => s.id === en.id)?.titulo ?? 'Manual'
 
   return (
     <Dialogo nombre={titulo} clase={css.tapa} alCerrar={() => cerrar(null)}>
@@ -200,7 +245,7 @@ export function Libro({ desde }: { desde: string }) {
         <button className={css.cerrar} aria-label="Cerrar" onClick={() => cerrar(null)}><Icono de="cerrar" size={28} /></button>
         <div ref={medir} className={css.medir} aria-hidden="true" inert>
           {CAPITULOS.flatMap((c) => c.secciones).map((s) => (
-            <div key={s.id} data-id={s.id} className={css.ventana}><Texto seccion={s} /></div>
+            <div key={s.id} data-id={s.id} className={css.ventana}><Texto secciones={[s]} /></div>
           ))}
         </div>
       </div>

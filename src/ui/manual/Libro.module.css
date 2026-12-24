@@ -118,8 +118,20 @@
 
 .texto li,
 .texto figure,
-.texto h2 {
+.texto h2,
+.texto p {
   break-inside: avoid;
+}
+
+.texto h2 {
+  break-after: avoid;
+}
+
+/* Varias secciones cortas en la misma página. El espacio total es `SEPARA`, en `Libro.tsx`. */
+.libro .texto > h2:not(:first-child) {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 2px solid #d9bf8c;
 }
 
 /* Las listas con `gap` no se cortan bien entre páginas. */
@@ -127,13 +139,9 @@
   display: block;
 }
 
-/* Con el alto fijo: a todo el ancho, el mar se cortaría solo arriba y abajo. */
 .texto figure svg {
-  width: auto;
   height: 230px;
-  max-width: 100%;
-  margin: 0 auto 8px;
-  border-radius: 12px;
+  margin: 0 0 8px;
 }
 
 /* Que el número no quede cortado contra el borde de la página. */

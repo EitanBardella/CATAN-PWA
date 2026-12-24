@@ -49,6 +49,7 @@ El proyecto usa el plugin [ponytail](https://github.com/DietrichGebert/ponytail)
   - `board/geometria.ts` calcula posiciones y zoom, sin dibujar. `textos.ts` tiene cómo se nombra cada cosa.
   - Los dibujos están una sola vez en `arte.ts`, como texto SVG; `dibujos.tsx` los hace componentes y `board/paisaje.ts` arma el fondo. `Isla.tsx` muestra ese fondo como imagen: dibujado directo, el zoom se traba en un celular. `Piezas.tsx` va aparte porque también arma los diagramas del manual.
   - `usePc.ts` dice si la pantalla es de PC, con la misma medida que los estilos. En PC el manual es un libro (`manual/Libro.tsx`) y el chat se suma al panel; en un celular, el manual es una hoja y el chat reemplaza el panel sin cambiarle el alto.
+  - El libro mide cada sección y arma las páginas: junta las cortas y reparte parejo las largas. Al cambiar el texto o un dibujo no hay nada que acomodar a mano; `tests/e2e/manual-paginas.spec.ts` recorre todas las páginas, en PC y en celular.
   - `Hoja.tsx` pone el marco de madera a todas las hojas; `Dialogo` es lo mismo sin marco, para el libro.
   - `board/Dados.tsx` hace rodar los dados sobre el tablero, sin frenar el juego ni recibir toques. Para que rueden de nuevo cambia su `key`.
   - `toques.ts` descarta un toque pegado a otro en otro botón cercano. En los e2e, `tocarSuelto` o `tocarSinEsperar`.

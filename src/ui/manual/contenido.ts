@@ -274,6 +274,7 @@ export const CAPITULOS: readonly Capitulo[] = [
         reglas: ['CONS-5'],
         cuerpo: [
           `Cuesta ${listar(COSTOS.ciudad)} y vale ${PUNTOS.ciudad} puntos. Siempre reemplaza a un poblado tuyo, y desde ahí cobrás el doble.`,
+          { diagrama: 'produccion', pie: 'Si sale 8, la ciudad azul cobra 2 trigos y el poblado rojo, 1.' },
           `El poblado que sacás vuelve a tu reserva y lo podés usar en otro lado. Si ya pusiste los ${PIEZAS.poblado}, tenés que convertir uno en ciudad antes de hacer otro.`,
         ],
       },

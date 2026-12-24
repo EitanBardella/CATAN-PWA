@@ -5,16 +5,15 @@ import { mover, Piezas } from '../board/Piezas.tsx'
 import { DIAGRAMAS } from './diagramas.ts'
 import type { NombreDiagrama } from './diagramas.ts'
 
-/** Mar que sobra alrededor si no hay puertos que mostrar. */
-const RECORTE = 0.75
+/** Aire alrededor de la isla: entran enteros el borde del mar y los barcos, que sobresalen. */
+const MARGEN = 0.3
 
 export function Escena({ de, descripcion }: { de: NombreDiagrama; descripcion: string }) {
   const { tablero, marcas, ...piezas } = DIAGRAMAS[de]
   const geo = geometria(tablero)
   const { x, y, w, h } = geo.total
-  const k = tablero.puertos.length > 0 ? 0 : RECORTE
   return (
-    <svg viewBox={`${x + k} ${y + k} ${w - 2 * k} ${h - 2 * k}`} role="img" aria-label={descripcion}>
+    <svg viewBox={`${x - MARGEN} ${y - MARGEN} ${w + 2 * MARGEN} ${h + 2 * MARGEN}`} role="img" aria-label={descripcion}>
       <Isla tablero={tablero} geo={geo} fija />
       <Piezas geo={geo} {...piezas} colorDe={(j) => COLORES[j ?? 0]!} />
       {marcas.map(({ en, id, puede }) => (
