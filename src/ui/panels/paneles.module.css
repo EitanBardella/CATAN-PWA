@@ -464,11 +464,17 @@ button.carta:disabled {
   line-height: 1.35;
 }
 
-.costo {
+/* El costo va al lado del nombre, en un renglón, y el texto usa todo el ancho de abajo. */
+.conCosto {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  max-width: 78px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.costo {
+  flex: none;
+  display: flex;
 }
 
 .desarrollo button {

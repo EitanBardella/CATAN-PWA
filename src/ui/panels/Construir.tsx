@@ -2,7 +2,7 @@ import { COSTOS, PUNTOS, RECURSOS } from '../../engine/index.ts'
 import type { ActionHints, Pieza, PlayerView } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { Icono, IconoPieza, IconoRecurso } from '../dibujos.tsx'
-import { faltaPara, PIEZA, puntosTexto } from '../textos.ts'
+import { faltaPara, listar, PIEZA, puntosTexto } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
 
@@ -54,11 +54,13 @@ export function Construir({ vista, pistas, alElegir, alCerrar }: Props) {
         >
           {dibujo}
           <span className={css.texto}>
-            <b>{titulo}</b>
+            <span className={css.conCosto}>
+              <b>{titulo}</b>
+              <span className={css.costo} role="img" aria-label={`Cuesta ${listar(COSTOS[que])}`}>
+                {RECURSOS.flatMap((r) => Array.from({ length: costo[r] ?? 0 }, (_, i) => <IconoRecurso key={r + i} de={r} size={22} />))}
+              </span>
+            </span>
             <small>{motivo ?? resto}</small>
-          </span>
-          <span className={css.costo}>
-            {RECURSOS.flatMap((r) => Array.from({ length: costo[r] ?? 0 }, (_, i) => <IconoRecurso key={r + i} de={r} size={22} />))}
           </span>
         </button>
       </li>
