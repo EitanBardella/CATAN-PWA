@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
 /** Fija el azar de la semilla para que la partida sea siempre la misma. */
@@ -29,3 +30,27 @@ export async function abrirLocal(page: Page) {
 
 export const elegirCuantos = (page: Page, jugadores: number) =>
   page.getByRole('group', { name: 'Cuántos juegan' }).getByText(String(jugadores), { exact: true }).click()
+
+/** Tira cada uno los suyos, con los desempates que hagan falta, hasta que se sabe quién empieza (PREP-1). */
+export async function sortear(...paginas: Page[]) {
+  const termino = (p: Page) => p.getByRole('button', { name: /^(Seguir|Soy )/ })
+  await expect(async () => {
+    for (const p of paginas) {
+      // Desde adentro: entre mirar y tocar, el botón puede haber pasado al que sigue.
+      await p.evaluate(() => {
+        if (document.querySelector('main[aria-busy=true]')) return
+        ;[...document.querySelectorAll('button')].find((b) => /tirar los dados$/i.test(b.innerText))?.click()
+      })
+    }
+    for (const p of paginas) expect(await termino(p).count()).toBe(1)
+  }).toPass({ intervals: [20], timeout: 30_000 })
+  for (const p of paginas) {
+    const seguir = p.getByRole('button', { name: 'Seguir', exact: true })
+    if (await seguir.isVisible()) await seguir.click()
+  }
+}
+
+export async function empezarPartida(page: Page) {
+  await page.getByRole('button', { name: 'Empezar partida' }).click()
+  await sortear(page)
+}

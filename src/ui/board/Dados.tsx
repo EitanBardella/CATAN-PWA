@@ -12,9 +12,9 @@ function caras(n: number): number[] {
  * Entran rodando por la izquierda, cruzan la mesa y quedan en la esquina. Es solo un dibujo encima del tablero: no
  * recibe toques y nada espera a que termine. Para que rueden de nuevo, cambiarles la `key`.
  */
-export function Dados({ de }: { de: Tirada }) {
+export function Dados({ de, nombre = 'Dados' }: { de: Tirada; nombre?: string }) {
   return (
-    <div className={css.dados} role="img" aria-label={`Dados: ${de[0]} y ${de[1]}`}>
+    <div className={css.dados} role="img" aria-label={`${nombre}: ${de[0]} y ${de[1]}`}>
       <div className={css.lugar}>
         {de.map((n, i) => (
           <span key={i} className={css.dado}>

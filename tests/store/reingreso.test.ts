@@ -243,6 +243,7 @@ test('una partida guardada por otra versión, o ilegible, no traba la app', asyn
 test('en un solo celular, al recargar sigue la misma partida con la mano tapada', async () => {
   const p = await pestana()
   p.estado().empezar({ jugadores: 4, escenario: 'inicial' }, ['Ana', 'Beto', 'Caro', 'Dani'], 'mesa')
+  while (p.estado().mesa!.vista.fase.tipo === 'sorteo') p.estado().enviar({ tipo: 'tirar-inicial' })
   p.estado().destapar()
   expect(p.estado().enviar({ tipo: 'tirar' })).toBe(true)
   const { vista, registro } = p.estado().mesa!
@@ -260,9 +261,8 @@ test('si el navegador no deja guardar se juega igual, y queda dicho para avisar 
   disco.lleno = true
   const p = await pestana()
   p.estado().empezar({ jugadores: 3, escenario: 'inicial' }, ['Ana', 'Beto', 'Caro'], 'mesa')
-  expect(p.estado()).toMatchObject({ sinGuardar: true, mesa: { tapada: 'inicio' } })
+  expect(p.estado()).toMatchObject({ sinGuardar: true, mesa: { tapada: false } })
   disco.lleno = false
-  p.estado().destapar()
-  p.estado().enviar({ tipo: 'tirar' })
+  p.estado().enviar({ tipo: 'tirar-inicial' })
   expect(p.estado().sinGuardar).toBe(false)
 })

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, elegirCuantos, fijarSemilla, tocarSinEsperar } from './ayuda.ts'
+import { abrirLocal, elegirCuantos, fijarSemilla, sortear, tocarSinEsperar } from './ayuda.ts'
 
 /** Lo que se tiene que ver y entender en cada tamaño de celular, sobre el tablero al azar. */
 
@@ -24,6 +24,8 @@ async function abrir(page: Page, jugadores: number, semilla: number, letraAncha 
   for (let i = 0; i < jugadores; i++) await page.getByLabel(`Nombre del jugador ${i + 1}`).fill(NOMBRES[i]!)
   await page.getByText('Al azar', { exact: true }).click()
   await boton(page, 'Empezar partida').click()
+  await revisarPantalla(page, jugadores - 1)
+  await sortear(page)
 }
 
 async function elegir(page: Page, i: number) {

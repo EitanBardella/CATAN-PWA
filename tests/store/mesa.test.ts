@@ -9,8 +9,22 @@ const NOMBRES = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
 
 beforeEach(() => useMesa.getState().salir())
 
-const empezar = (jugadores: number, escenario: 'inicial' | 'variable', semilla = 'mesa') =>
+function empezar(jugadores: number, escenario: 'inicial' | 'variable', semilla = 'mesa'): void {
   useMesa.getState().empezar({ jugadores, escenario }, NOMBRES.slice(0, jugadores), semilla)
+  while (mesa().vista.fase.tipo === 'sorteo') enviar({ tipo: 'tirar-inicial' })
+}
+
+test('PREP-1: en un solo celular tira uno por vez, sin tapar, y al final se pasa a quien empieza', () => {
+  useMesa.getState().empezar({ jugadores: 3, escenario: 'inicial' }, NOMBRES.slice(0, 3), 'mesa')
+  for (const id of [0, 1, 2]) {
+    expect(mesa()).toMatchObject({ tapada: false, vista: { yo: { id }, fase: { tipo: 'sorteo' } } })
+    enviar({ tipo: 'tirar-inicial' })
+  }
+  while (mesa().vista.fase.tipo === 'sorteo') enviar({ tipo: 'tirar-inicial' })
+  const { vista, tapada } = mesa()
+  expect(tapada).toBe('inicio')
+  expect(vista.yo.id).toBe(vista.turno.activo)
+})
 
 /** Descarta lo primero que haya. */
 function descartar(): void {

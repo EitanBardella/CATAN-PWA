@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, fijarSemilla, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, empezarPartida, fijarSemilla, tocarSuelto } from './ayuda.ts'
 
 /** Cuenta lo que empieza a sonar. */
 const contarSonidos = (page: Page) =>
@@ -19,7 +19,7 @@ test('los dados suenan; con el sonido apagado no, y se recuerda al recargar', as
   await fijarSemilla(page, 1)
   const tirar = async () => {
     await abrirLocal(page)
-    await page.getByRole('button', { name: 'Empezar partida' }).click()
+    await empezarPartida(page)
     await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
     await page.getByRole('button', { name: 'Tirar dados' }).click()
     await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()

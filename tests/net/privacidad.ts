@@ -44,9 +44,9 @@ function elegir({ estado }: Jugador, azar: ReturnType<typeof crearAzar>): Action
 export function jugarEnRed(jugadores: number, escenario: 'inicial' | 'variable'): void {
   test(`partida online de ${jugadores} (${escenario}): a cada uno le llega su vista y nada más`, { timeout: 120_000 }, async () => {
     const sala = abrirSala()
-    await sala.completar({ jugadores, escenario, puntosParaGanar: 10, ...(escenario === 'variable' && { numeros: 'sorteados' }) })
+    await sala.completar({ jugadores, escenario, puntosParaGanar: 10, ...(escenario === 'variable' && { numeros: 'sorteados' }) }, false)
     const js = sala.jugadores
-    const azar = crearAzar(`red-${jugadores}-${escenario}`)
+    const azar = crearAzar(`online-${jugadores}-${escenario}`)
 
     // La misma partida, aparte: dice qué tendría que haber visto cada uno.
     let s: GameState = createGame(ida(js[0]!.estado.partida!.vista.config), SEMILLA)

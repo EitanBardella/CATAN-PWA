@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { sortear } from './ayuda.ts'
 import { empezarOnline } from './empezar.ts'
 import { RECURSOS } from '../../src/engine/index.ts'
 import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
@@ -197,6 +198,7 @@ test('si la red se cae justo al jugar, al volver se puede jugar, y también en l
   for (const p of [beto, caro]) await boton(p, 'Estoy listo').click({ timeout: 30_000 })
   await expect(ana.getByText('✓ Listo')).toHaveCount(2)
   await boton(ana, 'Empezar partida').click()
+  await sortear(...paginas)
   await boton(caro, 'Tirar dados').click()
   for (const p of paginas) await expect(p.getByRole('img', { name: /^Dados:/ })).toBeVisible()
   await expect(boton(caro, 'Terminar')).toBeVisible()
@@ -241,6 +243,7 @@ test('una reacción se ve en las demás pantallas, y el temporizador corre en to
   }
   await expect(ana.getByText('✓ Listo')).toHaveCount(2)
   await boton(ana, 'Empezar partida').click()
+  await sortear(...paginas)
   for (const p of paginas) await expect(p.getByRole('timer')).toHaveText(/^(1:00|0:5\d)$/)
   await boton(invitados[0]!, 'Reaccionar').click()
   await invitados[0]!.getByRole('dialog').getByRole('button', { name: '¡Qué suerte!' }).click()
@@ -251,5 +254,20 @@ test('una reacción se ve en las demás pantallas, y el temporizador corre en to
   const titulos = await Promise.all(paginas.map((p) => p.title()))
   expect(titulos.filter((t) => t.includes('Te toca'))).toHaveLength(1)
   expect(errores).toEqual([])
+  await cerrar()
+})
+
+test('PREP-1: a quien se corta en pleno sorteo le tira la app, y los demás siguen', async ({ playwright, browser }) => {
+  test.setTimeout(90_000)
+  const { paginas, ana, invitados, cerrar } = await empezarOnline(playwright, browser, { ...TRES, semilla: 1 }, false)
+  await boton(ana, 'Empezar partida').click()
+  const beto = invitados[0]!
+  await expect(boton(beto, 'Tirar los dados')).toBeVisible()
+  await dejarSinInternet(beto, true)
+  await cortar(beto)
+  await expect(ana.getByLabel('Tirada para ver quién empieza')).toContainText('sin conexión: tira la app')
+  await sortear(ana, invitados[1]!)
+  await expect(ana.getByLabel(/^Mano de/)).toBeVisible()
+  expect(paginas).toHaveLength(3)
   await cerrar()
 })

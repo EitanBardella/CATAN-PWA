@@ -1,5 +1,5 @@
 // Entrada pública del motor (docs/plan.md, docs/reglas.md).
-import { barajar, crearAzar, entero, tirarDados } from './azar.ts'
+import { barajar, crearAzar, entero } from './azar.ts'
 import type { Azar } from './azar.ts'
 import { base, revisarOfertas } from './base.ts'
 import { cincoSeis } from './cinco-seis.ts'
@@ -11,7 +11,6 @@ import type {
   Action,
   ActionHandler,
   ActionHints,
-  Dados,
   Fallo,
   GameConfig,
   GameState,
@@ -67,16 +66,6 @@ function elegirColores(config: GameConfig, escenario: Scenario, azar: Azar): Col
   return posibles
 }
 
-/** PREP-1: se repite la tirada hasta que haya un solo primero. */
-function sortearInicial(n: number, azar: Azar): { tiradas: Dados[]; inicial: JugadorId } {
-  for (;;) {
-    const tiradas = Array.from({ length: n }, () => tirarDados(azar))
-    const sumas = tiradas.map(([a, b]) => a + b)
-    const inicial = sumas.indexOf(Math.max(...sumas))
-    if (sumas.lastIndexOf(sumas[inicial]!) === inicial) return { tiradas, inicial }
-  }
-}
-
 const sinCartas = (): Record<Carta, number> => ({ caballero: 0, punto: 0, caminos: 0, abundancia: 0, monopolio: 0 })
 
 /** Lanza un error si la configuración es imposible. `semilla` no debe salir del anfitrión. */
@@ -95,7 +84,6 @@ export function createGame(config: GameConfig, semilla: string): GameState {
   const desiertos = tablero.hexes.flatMap((h, i) => (h.terreno === 'desierto' ? [i] : []))
   const ladron = desiertos[entero(azar, desiertos.length)]!
   const mazo = barajar(azar, CARTAS.flatMap((c) => Array.from({ length: material.mazo[c] }, () => c)))
-  const { tiradas, inicial } = sortearInicial(n, azar)
   const banco = sinRecursos()
   for (const r of RECURSOS) banco[r] = material.banco
 
@@ -122,10 +110,10 @@ export function createGame(config: GameConfig, semilla: string): GameState {
     mazo,
     premios: { ruta: null, ejercito: null },
     puntosParaGanar,
-    tiradaInicial: tiradas,
+    tiradaInicial: colores.map(() => []),
     dados: null,
-    turno: { numero: 0, de: inicial, activo: inicial, cartaJugada: false },
-    fase: { tipo: 'poblado-inicial', paso: 0 },
+    turno: { numero: 0, de: 0, activo: 0, cartaJugada: false },
+    fase: { tipo: 'sorteo', pendientes: colores.map((_, id) => id) },
     ofertas: [],
     proximaOferta: 1,
     estadisticas: { tiradas: Array.from({ length: 13 }, () => 0), producido: colores.map(sinRecursos) },
@@ -154,8 +142,6 @@ function colocarSalidas(s: GameState, { material }: Scenario): void {
     if (id >= 0) cobrarVertice(s, id, verticeEn(hexes, salida.cobra.poblado))
   }
   medirRutas(s)
-  s.turno.numero = 1
-  s.fase = { tipo: 'tirar' }
 }
 
 // --- Acciones ---
@@ -201,6 +187,7 @@ const borrador = (s: GameState): GameState => ({
   banco: { ...s.banco },
   mazo: [...s.mazo],
   premios: { ...s.premios },
+  tiradaInicial: s.tiradaInicial.map((t) => [...t]),
   turno: { ...s.turno },
   fase: s.fase.tipo === 'descartar' ? { ...s.fase, pendientes: { ...s.fase.pendientes } } : { ...s.fase },
   ofertas: s.ofertas.map((o) => ({ ...o, respuestas: { ...o.respuestas } })),

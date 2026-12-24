@@ -12,6 +12,8 @@ import { cantidadDe } from './cuentas.ts'
 export function sonidosDe(eventos: readonly Evento[], yo: JugadorId): Sonido[] {
   const suenan = eventos.flatMap((e): Sonido[] => {
     switch (e.tipo) {
+      case 'tirada-inicial':
+        return ['dados']
       case 'tirada':
         return e.dados[0] + e.dados[1] === 7 ? ['dados', 'ladron'] : ['dados']
       case 'produccion':
@@ -41,6 +43,7 @@ export function sonidosDe(eventos: readonly Evento[], yo: JugadorId): Sonido[] {
 export function llamadoDe({ vista, pistas, enLinea }: Mesa): string | null {
   const { fase, turno, yo, ofertas } = vista
   if (!enLinea || enLinea.cortada || fase.tipo === 'fin') return null
+  if (fase.tipo === 'sorteo') return fase.pendientes.includes(yo.id) ? 'Tirá para ver quién empieza' : null
   if (pistas.descartar > 0) return 'Tenés que descartar'
   if (turno.activo === yo.id) return fase.tipo === 'descartar' ? null : 'Te toca'
   return fase.tipo === 'accion' && ofertas.some((o) => o.de !== yo.id && o.respuestas[yo.id] === undefined) ? 'Te ofrecen un cambio' : null
@@ -50,7 +53,7 @@ export function useAvisos(mesa: Mesa): void {
   const { vista, registro } = mesa
   const conSonido = useMesa((s) => s.sonido)
   const llamado = llamadoDe(mesa)
-  const miTurno = vista.turno.activo === vista.yo.id
+  const miTurno = vista.turno.activo === vista.yo.id && vista.fase.tipo !== 'sorteo'
   // Lo que ya estaba al abrir no suena.
   const antes = useRef({ registro: registro.length, miTurno: false, llamado: null as string | null })
 

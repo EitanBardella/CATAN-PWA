@@ -126,9 +126,9 @@ export const CAPITULOS: readonly Capitulo[] = [
         id: 'preparacion',
         titulo: 'Preparación',
         reglas: ['PREP-1', 'PREP-2', 'PREP-3', 'PREP-4', 'PREP-5', 'PREP-6'],
-        buscar: 'empezar colocar primer poblado orden quien empieza',
+        buscar: 'empezar colocar primer poblado orden quien empieza sorteo empate dados',
         cuerpo: [
-          'La app tira los dados por cada uno, sin empates, y empieza quien saca más.',
+          'Primero, cada uno tira los dados y empieza quien saca más. Si empatan los más altos, vuelven a tirar solo ellos. Online, si alguien se quedó sin conexión, la app tira en su lugar.',
           'Con el tablero al azar, cada uno elige dónde empieza:',
           {
             pasos: [

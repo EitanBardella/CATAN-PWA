@@ -33,7 +33,10 @@ test('una reacción inventada no pasa', async () => {
 
 test('el temporizador cuenta desde que empezó la parte del turno, y quien vuelve no lo reinicia', async () => {
   const sala = abrirSala()
-  await sala.completar({ ...TRES, temporizador: 60 })
+  await sala.completar({ ...TRES, temporizador: 60 }, false)
+  expect(sala.jugadores[0]!.estado.partida!.reloj).toBeUndefined() // en el sorteo no hay turno que contar
+  vi.advanceTimersByTime(3_000)
+  await sala.sortear()
   const [ana, beto] = sala.jugadores
   const activo = sala.jugadores[ana!.estado.partida!.vista.turno.activo]!
   const inicio = ana!.estado.partida!.reloj!

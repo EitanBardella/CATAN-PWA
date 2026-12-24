@@ -130,7 +130,7 @@ Con 5 jugadores se sortea un color que no juega. Sus dos poblados quedan en el t
 
 ## Preparación
 
-- **PREP-1.** Empieza quien saca la tirada más alta. El motor lo sortea con la semilla y lo muestra como una tirada, sin empates. **[D3]**
+- **PREP-1.** Antes de empezar, cada jugador tira los dados una vez, en cualquier orden, y empieza quien saca la suma más alta. Si empatan los más altos, vuelven a tirar solo ellos, las veces que haga falta. Los demás empates no cambian nada. **[D3]**
 - **PREP-2.** Con tablero variable hay dos rondas: la primera en orden de turno y la segunda al revés (con 6 jugadores: 1-2-3-4-5-6-6-5-4-3-2-1). En cada una se coloca un poblado y un camino que lo toque.
 - **PREP-3.** Rige la regla de distancia. El segundo poblado no tiene que conectarse con el primero, y su camino debe tocar al segundo. Se puede ocupar un puerto.
 - **PREP-4.** El segundo poblado entrega 1 recurso por cada hexágono vecino que produzca.
@@ -233,7 +233,7 @@ Casos que los reglamentos no resuelven o dejan a elección. Decididos el 22/12/2
 | --- | --- | --- | --- |
 | D1 | Puertos en el tablero variable | B25 y X25 mezclan las piezas del marco; B20 y X22 también permiten sortear los tipos sobre posiciones fijas | Posiciones fijas y tipos al azar |
 | D2 | Ladrón inicial con dos desiertos | X22: en cualquiera. No dice quién elige | En uno al azar |
-| D3 | Jugador inicial | Tirada más alta; no trata empates | Sorteo con la semilla, mostrado como tirada |
+| D3 | Jugador inicial | Tirada más alta; no trata empates | Cambiado el 23/12/2026: tira cada uno y desempatan los que sacaron lo más alto. Si alguien se quedó sin conexión, la app tira en su lugar para que la mesa no espere: es azar y no hay nada que elegir. Estas tiradas no producen ni cuentan en las estadísticas |
 | D4 | Paquetes mixtos con un recurso repetido (1 mineral + 1 madera por 1 mineral) | Prohíben cambiar iguales; no tratan paquetes mixtos | Prohibido: ningún recurso en los dos lados |
 | D5 | Tablero fijo con 5: poblados del color ausente | X25 manda dejarlos, sin caminos; X22 explica que mantiene parejo el armado. No detallan su efecto | Se dejan, como dice el reglamento. Ocupan lugar, aplican distancia y cortan rutas; no cobran ni se les roba |
 | D6 | Construcción de caminos cuando solo se puede colocar 1 | No lo tratan | Se coloca 1 y el otro se pierde. Si no se puede colocar ninguno, la carta no se puede jugar |

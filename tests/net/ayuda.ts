@@ -75,8 +75,18 @@ export function abrirSala(semilla = SEMILLA) {
     return j
   }
 
-  /** Una sala con todos listos y la partida empezada. */
-  async function completar(opciones: Opciones): Promise<void> {
+  /** PREP-1: tira cada uno el suyo hasta que se sabe quién empieza. En la revancha puede haber cambiado de asiento. */
+  async function sortear(): Promise<void> {
+    for (;;) {
+      const { fase } = jugadores[0]!.estado.partida!.vista
+      if (fase.tipo !== 'sorteo') return
+      jugadores.find((j) => j.estado.partida!.vista.yo.id === fase.pendientes[0])!.invitado.enviar({ tipo: 'tirar-inicial' })
+      await llegar()
+    }
+  }
+
+  /** Una sala con todos listos y la partida empezada, ya sorteado quién empieza. */
+  async function completar(opciones: Opciones, conSorteo = true): Promise<void> {
     const nombres = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
     await sumar(nombres[0]!)
     anfitrion.cambiarOpciones(opciones)
@@ -85,6 +95,7 @@ export function abrirSala(semilla = SEMILLA) {
     const motivo = anfitrion.empezar()
     if (motivo) throw new Error(motivo)
     await llegar()
+    if (conSorteo) await sortear()
   }
 
   return {
@@ -95,6 +106,7 @@ export function abrirSala(semilla = SEMILLA) {
     jugadores,
     sumar,
     completar,
+    sortear,
     recargarAnfitrion,
   }
 }

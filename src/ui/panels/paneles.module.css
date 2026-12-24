@@ -318,6 +318,15 @@ button.carta:disabled {
   text-align: right;
 }
 
+.sorteo li {
+  min-height: 26px; /* con dados o sin ellos: si creciera, el tablero se correría en cada tirada */
+}
+
+.sorteo small {
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
 .sorteo [data-gana='true'],
 .posiciones li:first-child {
   background: var(--papel);
@@ -729,6 +738,14 @@ button.carta:disabled {
 /* --- PC: hay lugar y se mira de más lejos, así que todo va más grande --- */
 
 @media (min-width: 900px) and (min-height: 501px) {
+  .sorteo {
+    font-size: 1.25rem;
+  }
+
+  .sorteo small {
+    font-size: 1rem;
+  }
+
   .tira {
     gap: 10px;
     padding: 16px 12px;

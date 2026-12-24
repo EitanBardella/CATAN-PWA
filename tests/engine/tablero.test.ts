@@ -3,7 +3,7 @@ import { coloresElegibles, createGame, PRODUCE, RECURSOS } from '../../src/engin
 import type { Color, GameConfig, GameState, Material, Terreno } from '../../src/engine/index.ts'
 import { MATERIAL_5_6, MATERIAL_BASE } from '../../src/engine/constantes.ts'
 import { armarHexes, esquinasDe, espiral, ponerFichas, topologia } from '../../src/engine/tablero.ts'
-import { aris, rec, total, vert } from './ayuda.ts'
+import { aris, rec, sortear, total, vert } from './ayuda.ts'
 
 const crear = (jugadores: number, escenario: GameConfig['escenario'], semilla = 'a') =>
   createGame({ jugadores, escenario }, semilla)
@@ -160,16 +160,8 @@ test('TAB-6: sin elegir nada van en espiral, y el tablero inicial no cambia', ()
   expect(createGame({ jugadores: 4, escenario: 'inicial', numeros: 'sorteados' }, 'a').tablero).toEqual(crear(4, 'inicial').tablero)
 })
 
-test('PREP-1: empieza quien sacó la tirada más alta, sin empate', () => {
-  const inician = new Set<number>()
-  for (const x of semillas(80)) {
-    const s = crear(5, 'variable', x)
-    const sumas = s.tiradaInicial.map(([a, b]) => a + b)
-    const mayor = Math.max(...sumas)
-    expect(sumas.filter((n) => n === mayor)).toHaveLength(1)
-    expect(sumas[s.turno.de]).toBe(mayor)
-    inician.add(s.turno.de)
-  }
+test('PREP-1: cualquiera puede empezar', () => {
+  const inician = new Set(semillas(80).map((x) => sortear(crear(5, 'variable', x)).turno.de))
   expect(inician.size).toBe(5)
 })
 
@@ -204,8 +196,9 @@ test.each(RECIBE)('PREP-5: con tablero fijo de %i, cada color recibe lo de la ta
   for (const r of RECURSOS) {
     expect(s.banco[r] + s.jugadores.reduce((x, j) => x + j.mano[r], 0)).toBe(n === 4 ? 19 : 24)
   }
-  expect(s.fase).toEqual({ tipo: 'tirar' })
-  expect(s.turno.activo).toBe(s.turno.de)
+  const { fase, turno } = sortear(s)
+  expect(fase).toEqual({ tipo: 'tirar' })
+  expect(turno.activo).toBe(turno.de)
 })
 
 test('Tablero fijo: cumple la distancia', () => {

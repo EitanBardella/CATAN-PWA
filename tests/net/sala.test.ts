@@ -16,7 +16,8 @@ const TIRAR: Action = { tipo: 'tirar' }
 const vista = (j: Jugador) => j.estado.partida!.vista
 const lobby = (j: Jugador) => j.estado.lobby!
 const activo = (js: Jugador[]) => js[vista(js[0]!).turno.activo]!
-const intento = (actionId: number, accion: unknown, baseVersion = 1) => JSON.stringify({ tipo: 'intent', actionId, baseVersion, accion })
+const version = (j: Jugador) => j.estado.partida!.version
+const intento = (actionId: number, accion: unknown, baseVersion: number) => JSON.stringify({ tipo: 'intent', actionId, baseVersion, accion })
 
 test('la sala asigna asientos, nombres sin repetir y colores libres', async () => {
   const { sumar, anfitrion } = abrirSala()
@@ -133,14 +134,15 @@ test('una acción repetida se aplica una sola vez, y una fuera de orden se desca
   const sala = abrirSala()
   await sala.completar(CUATRO)
   const j = activo(sala.jugadores)
-  j.conexion.enviar(intento(7, TIRAR))
-  j.conexion.enviar(intento(7, TIRAR))
+  const antes = version(j)
+  j.conexion.enviar(intento(70, TIRAR, antes))
+  j.conexion.enviar(intento(70, TIRAR, antes))
   await llegar()
-  expect(j.estado.partida!.version).toBe(2)
+  expect(version(j)).toBe(antes + 1)
   expect(j.avisos).toEqual([]) // la repetida ni siquiera se contesta
-  j.conexion.enviar(intento(5, { tipo: 'terminar-turno' }))
+  j.conexion.enviar(intento(50, { tipo: 'terminar-turno' }, antes + 1))
   await llegar()
-  expect(j.estado.partida!.version).toBe(2)
+  expect(version(j)).toBe(antes + 1)
 })
 
 test('una vista repetida o vieja no pisa a la nueva', async () => {
@@ -172,6 +174,7 @@ test('nadie juega por otro ni manda dos cosas a la vez', async () => {
   const sala = abrirSala()
   await sala.completar(CUATRO)
   const j = activo(sala.jugadores)
+  const v = version(j)
   const otro = sala.jugadores.find((x) => x !== j)!
   expect(otro.invitado.enviar(TIRAR)).toBe(false)
   await llegar()
@@ -182,7 +185,7 @@ test('nadie juega por otro ni manda dos cosas a la vez', async () => {
   expect(j.estado.esperando).toBe(true)
   expect(j.invitado.enviar(TIRAR)).toBe(false) // un doble toque
   await llegar()
-  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: v + 1 } })
   expect(j.avisos).toEqual([])
 })
 
@@ -192,14 +195,15 @@ test('lo que no se entiende se ignora: basura, campos raros, mensajes enormes y 
   const j = activo(sala.jugadores)
   const { conexion } = j
   const antes = j.estado.partida
+  const v = version(j)
   const malos = [
     '', 'null', '[]', '{', '{"tipo":"view"}', '{"tipo":"intent"}',
-    intento(1, { tipo: 'hacer-trampa' }),
-    intento(1, { tipo: 'constructor' }),
-    intento(1, { tipo: 'construir-camino', arista: '__proto__' }),
-    intento(1, { tipo: 'construir-camino', arista: -1 }),
-    intento(1, { tipo: 'ofrecer', doy: { madera: 1.5 }, pido: {} }),
-    intento(1, TIRAR).padEnd(3000, ' '),
+    intento(50, { tipo: 'hacer-trampa' }, v),
+    intento(50, { tipo: 'constructor' }, v),
+    intento(50, { tipo: 'construir-camino', arista: '__proto__' }, v),
+    intento(50, { tipo: 'construir-camino', arista: -1 }, v),
+    intento(50, { tipo: 'ofrecer', doy: { madera: 1.5 }, pido: {} }, v),
+    intento(50, TIRAR, v).padEnd(3000, ' '),
   ]
   for (const m of malos) conexion.enviar(m)
   await llegar()
@@ -207,13 +211,13 @@ test('lo que no se entiende se ignora: basura, campos raros, mensajes enormes y 
 
   await vi.advanceTimersByTimeAsync(1000)
   for (let i = 0; i < 100; i++) conexion.enviar('{}')
-  conexion.enviar(intento(1, TIRAR))
+  conexion.enviar(intento(50, TIRAR, v))
   await llegar()
   expect(j.estado.partida).toBe(antes)
   await vi.advanceTimersByTimeAsync(1000)
-  conexion.enviar(intento(1, TIRAR))
+  conexion.enviar(intento(50, TIRAR, v))
   await llegar()
-  expect(j.estado.partida!.version).toBe(2)
+  expect(version(j)).toBe(v + 1)
 })
 
 test('un invitado cortado vuelve a su asiento con todo lo que pasó, y nadie más puede ocuparlo', async () => {
@@ -221,6 +225,7 @@ test('un invitado cortado vuelve a su asiento con todo lo que pasó, y nadie má
   await sala.completar(CUATRO)
   const js = sala.jugadores
   const j = activo(js)
+  const v = version(j)
   const yo = vista(j).yo.id
   j.conexion.cerrar()
   await llegar()
@@ -235,7 +240,7 @@ test('un invitado cortado vuelve a su asiento con todo lo que pasó, y nadie má
   expect(lobby(js[(yo + 1) % 4]!).jugadores[yo]!.conectado).toBe(true)
   expect(j.invitado.enviar(TIRAR)).toBe(true)
   await llegar()
-  expect(j.estado.partida!.version).toBe(2)
+  expect(version(j)).toBe(v + 1)
   expect(j.recibido.join()).not.toContain(SEMILLA)
 })
 
@@ -290,26 +295,28 @@ test('si la acción se pierde en el corte, al volver se puede jugar de nuevo', a
   const sala = abrirSala()
   await sala.completar(CUATRO)
   const j = activo(sala.jugadores)
+  const v = version(j)
   j.invitado.enviar(TIRAR)
   j.conexion.cerrar() // antes de que llegue
   await llegar()
   await j.volver()
-  expect(j.estado).toMatchObject({ cortada: null, esperando: false, partida: { version: 1 } })
+  expect(j.estado).toMatchObject({ cortada: null, esperando: false, partida: { version: v } })
   expect(j.invitado.enviar(TIRAR)).toBe(true)
   await llegar()
-  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: v + 1 } })
 })
 
 test('si lo que se pierde en el corte es la respuesta, al volver no se juega dos veces', async () => {
   const sala = abrirSala()
   await sala.completar(CUATRO)
   const j = activo(sala.jugadores)
+  const v = version(j)
   j.conexion.alRecibir = () => {}
   j.invitado.enviar(TIRAR)
   await llegar()
   j.conexion.cerrar()
   await j.volver()
-  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: v + 1 } })
   expect(vista(j).dados).not.toBeNull()
 })
 
@@ -317,13 +324,14 @@ test('una acción mandada apenas se vuelve también se espera', async () => {
   const sala = abrirSala()
   await sala.completar(CUATRO)
   const j = activo(sala.jugadores)
+  const v = version(j)
   j.conexion.cerrar()
   const vuelta = j.volver()
   await Promise.resolve().then(() => {}).then(() => {}) // ya se presentó, pero todavía no le contestaron
   j.invitado.enviar(TIRAR)
   expect(j.invitado.enviar(TIRAR)).toBe(false)
   await vuelta
-  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: v + 1 } })
 })
 
 test('quien se corta y vuelve después de que se armó otra sala puede jugar la revancha', async () => {
@@ -340,6 +348,7 @@ test('quien se corta y vuelve después de que se armó otra sala puede jugar la 
   await llegar()
   expect(sala.anfitrion.empezar()).toBeNull()
   await llegar()
+  await sala.sortear()
   expect(sala.jugadores.map((x) => x.estado.esperando)).toEqual([false, false, false, false])
   const primero = sala.jugadores.find((x) => vista(x).yo.id === vista(x).turno.activo)!
   expect(primero.invitado.enviar(TIRAR)).toBe(true)
@@ -403,4 +412,59 @@ test('un “listo” que viajaba mientras cambiaban las opciones no vale para la
   for (const j of otros) j.invitado.preparar({ listo: true })
   await llegar()
   expect(sala.anfitrion.empezar()).toBeNull()
+})
+
+test('PREP-1: online tira cada uno el suyo, en cualquier orden, y todos ven lo mismo', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO, false)
+  const [ana, beto, caro, dani] = sala.jugadores as [Jugador, Jugador, Jugador, Jugador]
+  const tirar = (j: Jugador) => j.invitado.enviar({ tipo: 'tirar-inicial' })
+  expect(tirar(caro)).toBe(true)
+  expect(tirar(ana)).toBe(true) // los dos a la vez
+  await llegar()
+  expect(tirar(caro)).toBe(false)
+  for (const j of sala.jugadores) {
+    expect(vista(j).fase).toEqual({ tipo: 'sorteo', pendientes: [1, 3] })
+    expect(vista(j).tiradaInicial.map((t) => t.length)).toEqual([1, 0, 1, 0])
+  }
+  // Conectado, se lo espera lo que haga falta.
+  await vi.advanceTimersByTimeAsync(5 * 60_000)
+  expect(vista(beto).fase).toEqual({ tipo: 'sorteo', pendientes: [1, 3] })
+  await sala.sortear()
+  expect(vista(dani).fase.tipo).toBe('tirar')
+  expect(vista(dani).eventos.at(-1)).toEqual({ tipo: 'empieza', jugador: vista(dani).turno.activo })
+})
+
+test('PREP-1: a quien se quedó sin conexión le tira la app, y la mesa no se traba', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO, false)
+  const [ana, beto, caro] = sala.jugadores as [Jugador, Jugador, Jugador]
+  beto.conexion.cerrar()
+  await vi.advanceTimersByTimeAsync(2 * LATIDO)
+  expect(vista(ana).tiradaInicial[1]).toEqual([]) // puede volver enseguida
+  await beto.volver()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(vista(ana).tiradaInicial[1]).toEqual([]) // y volvió: tira él
+
+  beto.conexion.cerrar()
+  caro.conexion.cerrar()
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(vista(ana).tiradaInicial.map((t) => t.length)).toEqual([0, 1, 1, 0])
+  await beto.volver()
+  expect(vista(beto).tiradaInicial).toEqual(vista(ana).tiradaInicial)
+})
+
+test('PREP-1: si recarga quien hospeda en pleno sorteo, tampoco se traba', async () => {
+  const sala = abrirSala()
+  await sala.completar(CUATRO, false)
+  const [ana, beto, caro] = sala.jugadores as [Jugador, Jugador, Jugador]
+  beto.invitado.enviar({ tipo: 'tirar-inicial' })
+  await llegar()
+  const suya = vista(ana).tiradaInicial[1]
+  await sala.recargarAnfitrion()
+  await ana.recargar()
+  await caro.volver()
+  expect(vista(ana).tiradaInicial).toEqual([[], suya, [], []])
+  await vi.advanceTimersByTimeAsync(20_000) // Dani no volvió
+  expect(vista(ana).tiradaInicial.map((t) => t.length)).toEqual([0, 1, 0, 1])
 })

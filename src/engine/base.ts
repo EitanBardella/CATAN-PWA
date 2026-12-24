@@ -183,6 +183,40 @@ const construirCiudad: Handler<'construir-ciudad'> = {
   },
 }
 
+// --- Sorteo ---
+
+const tirarInicial: Handler<'tirar-inicial'> = {
+  candidatas: () => [{ tipo: 'tirar-inicial' }],
+  validar: (s, id) =>
+    s.fase.tipo === 'sorteo' && s.fase.pendientes.includes(id) ? null : fallo('PREP-1', 'Ya tiraste. Faltan los demás.'),
+  aplicar(s, id) {
+    if (s.fase.tipo !== 'sorteo') return
+    const dados = tirarDados(s.azar)
+    s.tiradaInicial[id]!.push(dados)
+    s.eventos.push({ tipo: 'tirada-inicial', jugador: id, dados })
+    const pendientes = s.fase.pendientes.filter((j) => j !== id)
+    if (pendientes.length > 0) {
+      s.fase = { tipo: 'sorteo', pendientes }
+      return
+    }
+    // Se comparan los que tiraron en esta vuelta: los demás ya habían quedado afuera.
+    const vuelta = s.tiradaInicial[id]!.length
+    const sumas = s.tiradaInicial.map((t) => (t.length === vuelta ? t[vuelta - 1]![0] + t[vuelta - 1]![1] : 0))
+    const mayor = Math.max(...sumas)
+    const primeros = sumas.flatMap((n, j) => (n === mayor ? [j] : []))
+    if (primeros.length > 1) s.fase = { tipo: 'sorteo', pendientes: primeros }
+    else empezar(s, primeros[0]!)
+  },
+}
+
+/** Con el tablero inicial las piezas ya están puestas (PREP-5) y se juega directamente. */
+function empezar(s: GameState, id: JugadorId): void {
+  const colocan = s.config.escenario === 'variable'
+  s.turno = { ...s.turno, numero: colocan ? 0 : 1, de: id, activo: id }
+  s.fase = colocan ? { tipo: 'poblado-inicial', paso: 0 } : { tipo: 'tirar' }
+  s.eventos.push({ tipo: 'empieza', jugador: id })
+}
+
 // --- Dados y ladrón ---
 
 const tirar: Handler<'tirar'> = {
@@ -551,6 +585,7 @@ export const base: RuleModule = {
   id: 'base',
   boards: (n) => (n === 3 || n === 4 ? escenarios(MATERIAL_BASE) : []),
   actions: {
+    'tirar-inicial': tirarInicial,
     tirar,
     descartar,
     'mover-ladron': moverLadron,
@@ -570,6 +605,7 @@ export const base: RuleModule = {
     'terminar-turno': terminarTurno,
   },
   phases: {
+    sorteo: { acciones: { 'tirar-inicial': 'todos' }, espera: 'Primero hay que ver quién empieza.' },
     'poblado-inicial': { acciones: { 'construir-poblado': 'activo' }, espera: 'Falta colocar un poblado inicial.' },
     'camino-inicial': { acciones: { 'construir-camino': 'activo' }, espera: 'Falta colocar un camino inicial.' },
     tirar: { acciones: { ...CARTAS_JUGABLES, tirar: 'activo' }, espera: 'Primero hay que tirar los dados.' },

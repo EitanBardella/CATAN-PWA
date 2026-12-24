@@ -18,5 +18,5 @@ test('no se puede empezar con nombres repetidos, tampoco con el que se pone solo
 
   await nombre(3).fill('Caro')
   await empezar.click()
-  await expect(page.getByLabel('Cambio de jugador')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '¿Quién empieza?' })).toBeVisible()
 })

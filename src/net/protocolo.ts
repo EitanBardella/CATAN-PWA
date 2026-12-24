@@ -4,7 +4,7 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. Una partida guardada con otra versión se descarta. */
-export const VERSION = 6
+export const VERSION = 7
 
 export const LARGO_ALIAS = 12
 
@@ -30,6 +30,7 @@ const porId = <T extends z.ZodType>(valor: T) => z.record(z.string().regex(/^\d+
 const tipo = <T extends string>(t: T) => ({ tipo: z.literal(t) })
 
 const accion = z.discriminatedUnion('tipo', [
+  z.object(tipo('tirar-inicial')),
   z.object(tipo('tirar')),
   z.object({ ...tipo('descartar'), cartas: recursos }),
   z.object({ ...tipo('mover-ladron'), hex: n, victima: n.nullable() }),
@@ -53,6 +54,8 @@ const secreto = z.object({ para: z.array(n), carta: z.union([recurso, carta]) })
 const faseLibre = z.enum(['tirar', 'accion', 'accion-emparejada'])
 
 const evento = z.discriminatedUnion('tipo', [
+  z.object({ ...tipo('tirada-inicial'), jugador: n, dados }),
+  z.object({ ...tipo('empieza'), jugador: n }),
   z.object({ ...tipo('tirada'), jugador: n, dados }),
   z.object({ ...tipo('produccion'), cobros: z.array(recursos), faltantes: z.array(recurso) }),
   z.object({ ...tipo('descarte'), jugador: n, cantidad: n }),
@@ -70,6 +73,7 @@ const evento = z.discriminatedUnion('tipo', [
 ]) satisfies z.ZodType<Evento>
 
 const fase = z.discriminatedUnion('tipo', [
+  z.object({ ...tipo('sorteo'), pendientes: z.array(n) }),
   z.object({ ...tipo('poblado-inicial'), paso: n }),
   z.object({ ...tipo('camino-inicial'), paso: n, vertice: n }),
   z.object({ tipo: faseLibre }),
@@ -103,7 +107,7 @@ const vista = z.object({
   banco: recursos,
   premios: z.object({ ruta: n.nullable(), ejercito: n.nullable() }),
   puntosParaGanar: n,
-  tiradaInicial: z.array(dados),
+  tiradaInicial: z.array(z.array(dados)),
   dados: dados.nullable(),
   turno: z.object({ numero: n, de: n, activo: n, cartaJugada: z.boolean() }),
   fase,

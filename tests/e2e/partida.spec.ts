@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { RECURSOS } from '../../src/engine/index.ts'
-import { abrirLocal, elegirCuantos, fijarSemilla, tocarSinEsperar } from './ayuda.ts'
+import { abrirLocal, elegirCuantos, fijarSemilla, sortear, tocarSinEsperar } from './ayuda.ts'
 import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
 
 /** Criterio de la Fase 2: una partida entera, solo tocando la pantalla. */
@@ -18,6 +18,8 @@ async function empezar(page: Page, jugadores: number, tablero: 'Inicial' | 'Al a
   if (sorteados) await page.getByText('Sorteados', { exact: true }).click()
   await foto(page, `${jugadores}-inicio`)
   await page.getByRole('button', { name: 'Empezar partida' }).click()
+  await foto(page, `${jugadores}-sorteo`)
+  await sortear(page)
   await foto(page, `${jugadores}-quien-empieza`)
 }
 
@@ -60,12 +62,12 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
     expect(errores).toEqual([])
 
     await page.getByRole('button', { name: 'Jugar la revancha' }).click()
-    await expect(page.getByRole('heading', { name: /Empieza / })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '¿Quién empieza?' })).toBeVisible()
   })
 }
 
 test('en un solo celular, el otro confirma el cambio y quien propone no sabe si podía', async ({ page }) => {
-  await fijarSemilla(page, 1) // la primera tirada es un 4
+  await fijarSemilla(page, 1) // la primera tirada es un 8
   await tocarSinEsperar(page)
   await empezar(page, 4, 'Inicial')
   const boton = (name: string | RegExp) => page.getByRole('button', { name })

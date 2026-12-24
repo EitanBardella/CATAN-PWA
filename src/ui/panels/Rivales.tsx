@@ -8,7 +8,7 @@ const numero = (n: number, que: string) => `${n} ${que}`
 
 /** Los demás jugadores, todos a la vista: primero quien tiene el turno y después en orden. Tocar abre el detalle. */
 export function Rivales({ mesa: { vista, nombres, enLinea }, alTocar }: { mesa: Mesa; alTocar(): void }) {
-  const { jugadores, turno, premios, yo } = vista
+  const { jugadores, turno, premios, yo, fase } = vista
   const n = jugadores.length
   const orden = jugadores.map((_, i): JugadorId => (turno.activo + i) % n).filter((i) => i !== yo.id)
   return (
@@ -18,7 +18,7 @@ export function Rivales({ mesa: { vista, nombres, enLinea }, alTocar }: { mesa: 
           const j = jugadores[i]!
           return (
             <li key={i}>
-              <button className={css.rival} data-activo={i === turno.activo} onClick={alTocar}>
+              <button className={css.rival} data-activo={i === turno.activo && fase.tipo !== 'sorteo'} onClick={alTocar}>
                 <span className={css.quien}>
                   <Insignia color={j.color} size={20} />
                   <span className={css.nombre}>{nombres[i]}</span>

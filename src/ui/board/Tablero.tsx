@@ -27,13 +27,15 @@ interface Props {
   /** Si hay, tocar elige un lugar. Si no, muestra el detalle de lo que se toca. */
   lugares: Lugares | null
   onElegir(id: number): void
+  /** Los dados del sorteo, que se ven rodar antes de que haya turnos. `numero` cambia en cada tirada. */
+  sorteo?: { dados: [number, number]; numero: number } | undefined
   /** Lo que flota sobre las esquinas, donde no hay isla. */
   children?: ReactNode
 }
 
 const RADIO_TOQUE = 0.85
 
-export function Tablero({ vista, nombres, lugares, onElegir, children }: Props) {
+export function Tablero({ vista, nombres, lugares, onElegir, sorteo, children }: Props) {
   const { tablero, edificios, caminos, ladron, jugadores, dados } = vista
   const geo = useMemo(() => geometria(tablero), [tablero])
   const { caja, acercado, alejar, fueArrastre, eventos } = useZoom(geo.total)
@@ -162,6 +164,7 @@ export function Tablero({ vista, nombres, lugares, onElegir, children }: Props) 
       </svg>
 
       {dados && <Dados de={dados} />}
+      {!dados && sorteo && <Dados key={sorteo.numero} de={sorteo.dados} nombre="Tirada para ver quién empieza" />}
       {acercado && (
         <button className={css.alejar} onClick={alejar}>
           Ver todo

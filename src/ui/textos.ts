@@ -72,6 +72,10 @@ export const puntosTexto = (n: number) => cuantos(n, 'punto', 'puntos')
 export function narrar(e: Evento, nombres: readonly string[], vista: Pick<PlayerView, 'tablero'>): string {
   const n = (id: number) => nombres[id] ?? '?'
   switch (e.tipo) {
+    case 'tirada-inicial':
+      return `${n(e.jugador)} sacó ${e.dados[0] + e.dados[1]} para ver quién empieza.`
+    case 'empieza':
+      return `Empieza ${n(e.jugador)}.`
     case 'tirada':
       return `${n(e.jugador)} sacó ${e.dados[0] + e.dados[1]}.`
     case 'produccion': {

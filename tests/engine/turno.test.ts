@@ -3,7 +3,7 @@ import { createGame, legalActions, PRODUCE } from '../../src/engine/index.ts'
 import type { GameState } from '../../src/engine/index.ts'
 import { crearAzar } from '../../src/engine/azar.ts'
 import { topologia } from '../../src/engine/tablero.ts'
-import { cargarDados, codigo, dar, edificar, enAccion, esquinas, hacer, hex, rec, total, vacio, vert } from './ayuda.ts'
+import { cargarDados, codigo, dar, edificar, enAccion, esquinas, hacer, hex, rec, sortear, total, vacio, vert } from './ayuda.ts'
 
 const porTirar = (s: GameState, suma: number) => {
   s.fase = { tipo: 'tirar' }
@@ -17,8 +17,50 @@ const primera = (s: GameState, tipo: string) => {
 }
 
 describe('Preparación', () => {
+  const nueva = (jugadores: number, escenario: 'inicial' | 'variable') => createGame({ jugadores, escenario }, 'sorteo')
+  /** Cada par es quién tira y cuánto saca. */
+  const tirar = (s: GameState, ...pares: [number, number][]) =>
+    pares.reduce((x, [j, suma]) => {
+      cargarDados(x, suma)
+      return hacer(x, j, { tipo: 'tirar-inicial' })
+    }, s)
+  const sumas = (s: GameState) => s.tiradaInicial.map((t) => t.map(([a, b]) => a + b))
+
+  test('PREP-1: cada uno tira una vez, en cualquier orden, y empieza la tirada más alta', () => {
+    let s = nueva(4, 'variable')
+    expect(s.fase).toEqual({ tipo: 'sorteo', pendientes: [0, 1, 2, 3] })
+    expect(sumas(s)).toEqual([[], [], [], []])
+    for (const j of [0, 1, 2, 3]) expect(legalActions(s, j).acciones).toEqual([{ tipo: 'tirar-inicial' }])
+    s = tirar(s, [2, 5])
+    expect(sumas(s)).toEqual([[], [], [5], []])
+    expect(codigo(s, 2, { tipo: 'tirar-inicial' })).toBe('PREP-1')
+    expect(legalActions(s, 2).acciones).toEqual([])
+    expect(codigo(s, 0, { tipo: 'construir-poblado', vertice: 0 })).toBe('FASE')
+    s = tirar(s, [3, 11], [0, 5], [1, 8])
+    // Los dos 5 empatan, pero no por el primer lugar: no hace falta que tiren de nuevo.
+    expect(sumas(s)).toEqual([[5], [8], [5], [11]])
+    expect(s.fase).toEqual({ tipo: 'poblado-inicial', paso: 0 })
+    expect(s.turno).toMatchObject({ numero: 0, de: 3, activo: 3 })
+    expect(s.eventos.at(-1)).toEqual({ tipo: 'empieza', jugador: 3 })
+  })
+
+  test('PREP-1: si empatan los más altos, vuelven a tirar solo ellos, todas las veces que haga falta', () => {
+    let s = tirar(nueva(4, 'inicial'), [0, 9], [1, 4], [2, 9], [3, 9])
+    expect(s.fase).toEqual({ tipo: 'sorteo', pendientes: [0, 2, 3] })
+    expect(codigo(s, 1, { tipo: 'tirar-inicial' })).toBe('PREP-1')
+    s = tirar(s, [0, 6], [2, 3], [3, 6])
+    expect(s.fase).toEqual({ tipo: 'sorteo', pendientes: [0, 3] })
+    s = tirar(s, [3, 2], [0, 12])
+    expect(sumas(s)).toEqual([[9, 6, 12], [4], [9, 3], [9, 6, 2]])
+    // Con el tablero inicial se juega directamente.
+    expect(s.fase).toEqual({ tipo: 'tirar' })
+    expect(s.turno).toMatchObject({ numero: 1, de: 0, activo: 0 })
+    // No son tiradas de producción: no van a las estadísticas.
+    expect(s.estadisticas.tiradas.every((n) => n === 0)).toBe(true)
+  })
+
   test.each([3, 4, 5, 6])('PREP-2 y PREP-6: serpiente con %i jugadores y arranca el inicial', (n) => {
-    let s = createGame({ jugadores: n, escenario: 'variable' }, 'serpiente')
+    let s = sortear(createGame({ jugadores: n, escenario: 'variable' }, 'serpiente'))
     const orden: number[] = []
     while (s.turno.numero === 0) {
       orden.push(s.turno.activo)
@@ -32,7 +74,7 @@ describe('Preparación', () => {
   })
 
   test('PREP-3: distancia, y el camino toca al poblado recién puesto', () => {
-    let s = createGame({ jugadores: 3, escenario: 'variable' }, 'a')
+    let s = sortear(createGame({ jugadores: 3, escenario: 'variable' }, 'a'))
     const t = topologia(s.tablero.hexes)
     const [v0, v1, v2, , v4] = esquinas(s, '3.3')
     const j = s.turno.activo
@@ -48,7 +90,7 @@ describe('Preparación', () => {
   })
 
   test('PREP-3: en la segunda vuelta el camino no puede salir del primer poblado', () => {
-    let s = createGame({ jugadores: 3, escenario: 'variable' }, 'a')
+    let s = sortear(createGame({ jugadores: 3, escenario: 'variable' }, 'a'))
     const primero = primera(s, 'construir-poblado')
     const j = s.turno.activo
     while (!(s.fase.tipo === 'camino-inicial' && s.fase.paso === 5)) {
@@ -61,7 +103,7 @@ describe('Preparación', () => {
   })
 
   test('PREP-4: solo el segundo poblado entrega 1 por hexágono vecino que produzca', () => {
-    let s = createGame({ jugadores: 4, escenario: 'variable' }, 'b')
+    let s = sortear(createGame({ jugadores: 4, escenario: 'variable' }, 'b'))
     while (s.turno.numero === 0) {
       const { activo, numero } = s.turno
       const paso = s.fase.tipo === 'poblado-inicial' ? s.fase.paso : null

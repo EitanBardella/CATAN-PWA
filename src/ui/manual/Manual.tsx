@@ -14,6 +14,7 @@ import { Parte } from './Parte.tsx'
 export function ayudaDe({ fase }: Pick<PlayerView, 'fase'>, pieza: 'camino' | 'poblado' | 'ciudad' | null): string {
   if (pieza) return ({ camino: 'caminos', poblado: 'poblados', ciudad: 'ciudades' } as const)[pieza]
   switch (fase.tipo) {
+    case 'sorteo':
     case 'poblado-inicial':
     case 'camino-inicial':
       return 'preparacion'

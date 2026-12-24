@@ -71,16 +71,18 @@ test('si quien hospeda se cae con una jugada en camino, no se aplica dos veces',
   const sala = abrirSala()
   await sala.completar({ ...CUATRO, escenario: 'inicial' })
   const j = activo(sala.jugadores)
+  const antes = j.estado.partida!.version
   j.conexion.alRecibir = () => {} // la respuesta no llega
   j.invitado.enviar(TIRAR)
   await llegar()
   await sala.recargarAnfitrion()
   for (const x of sala.jugadores) await x.volver()
-  expect(j.estado).toMatchObject({ esperando: false, partida: { version: 2 } })
+  expect(j.estado).toMatchObject({ esperando: false, partida: { version: antes + 1 } })
   // La misma jugada, repetida por la conexión nueva.
-  j.conexion.enviar(JSON.stringify({ tipo: 'intent', actionId: 1, baseVersion: 2, accion: TIRAR }))
+  const { recibida } = JSON.parse(j.recibido.findLast((t) => t.startsWith('{"tipo":"view"'))!)
+  j.conexion.enviar(JSON.stringify({ tipo: 'intent', actionId: recibida, baseVersion: antes + 1, accion: TIRAR }))
   await llegar()
-  expect(j.estado.partida!.version).toBe(2)
+  expect(j.estado.partida!.version).toBe(antes + 1)
   expect(j.avisos).toEqual([])
 })
 

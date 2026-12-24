@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
-import { elegirCuantos, fijarSemilla, tocarSinEsperar } from './ayuda.ts'
+import { elegirCuantos, fijarSemilla, sortear, tocarSinEsperar } from './ayuda.ts'
 import { foto } from './jugar.ts'
 import { abrirNavegadores } from './red.ts'
 import type { Playwright } from './red.ts'
@@ -56,6 +56,9 @@ export async function empezarOnline(
   await foto(invitados[0]!, `online-${jugadores}-sala-invitado`)
   if (empezar) {
     await boton(ana, 'Empezar partida').click()
+    for (const p of paginas) await expect(p.getByRole('heading', { name: '¿Quién empieza?' })).toBeVisible()
+    await foto(ana, `online-${jugadores}-sorteo`)
+    await sortear(...paginas)
     for (const p of paginas) await expect(p.getByLabel(/^Mano de/)).toBeVisible()
   }
   return { paginas, ana, invitados, enlace, errores, cerrar }

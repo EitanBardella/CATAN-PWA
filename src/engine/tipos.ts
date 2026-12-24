@@ -64,6 +64,8 @@ export interface Jugador {
 export type FaseLibre = 'tirar' | 'accion' | 'accion-emparejada'
 
 export type Fase =
+  /** Falta que tiren para ver quién empieza (PREP-1). */
+  | { tipo: 'sorteo'; pendientes: JugadorId[] }
   | { tipo: 'poblado-inicial'; paso: number }
   | { tipo: 'camino-inicial'; paso: number; vertice: VerticeId }
   | { tipo: FaseLibre }
@@ -84,9 +86,9 @@ export interface Oferta {
 export type Dados = [number, number]
 
 export interface Turno {
-  /** 0 durante la preparación. */
+  /** 0 durante el sorteo y la preparación. */
   numero: number
-  /** Quien tira los dados (jugador 1). En la preparación, el jugador inicial. */
+  /** Quien tira los dados (jugador 1). En la preparación, el jugador inicial. En el sorteo todavía no hay. */
   de: JugadorId
   /** Quien actúa ahora. Solo difiere de `de` en la preparación y en el turno emparejado. */
   activo: JugadorId
@@ -118,8 +120,8 @@ export interface GameState {
   mazo: Carta[]
   premios: { ruta: JugadorId | null; ejercito: JugadorId | null }
   puntosParaGanar: number
-  /** Tirada de cada asiento para decidir quién empieza (PREP-1). */
-  tiradaInicial: Dados[]
+  /** Tiradas de cada asiento para decidir quién empieza (PREP-1). Tiene más de una quien tuvo que desempatar. */
+  tiradaInicial: Dados[][]
   /** `null` mientras no se haya tirado en este turno. */
   dados: Dados | null
   turno: Turno
@@ -132,6 +134,7 @@ export interface GameState {
 }
 
 export type Action =
+  | { tipo: 'tirar-inicial' }
   | { tipo: 'tirar' }
   | { tipo: 'descartar'; cartas: Recursos }
   | { tipo: 'mover-ladron'; hex: HexId; victima: JugadorId | null }
@@ -160,6 +163,8 @@ export interface Secreto {
 }
 
 export type Evento =
+  | { tipo: 'tirada-inicial'; jugador: JugadorId; dados: Dados }
+  | { tipo: 'empieza'; jugador: JugadorId }
   | { tipo: 'tirada'; jugador: JugadorId; dados: Dados }
   /** `cobros` va por asiento. `faltantes`: recursos que el banco no alcanzó a pagar completos. */
   | { tipo: 'produccion'; cobros: Recursos[]; faltantes: Recurso[] }

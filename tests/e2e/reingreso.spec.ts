@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, empezarPartida, tocarSuelto } from './ayuda.ts'
 import { VERSION } from '../../src/net/protocolo.ts'
 import { empezarOnline } from './empezar.ts'
 import { foto, leerMano } from './jugar.ts'
@@ -67,7 +67,7 @@ test('en la sala, recargar conserva el código y las opciones', async ({ playwri
 
 test('en un solo celular, recargar tapa la mano y sigue la partida', async ({ page }) => {
   await abrirLocal(page)
-  await boton(page, 'Empezar partida').click()
+  await empezarPartida(page)
   await tocarSuelto(boton(page, /^Soy /))
   const mano = await leerMano(page)
   await page.reload()

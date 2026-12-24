@@ -12,6 +12,8 @@ const LARGO_MAXIMO = 2_000
 const MENSAJES_POR_SEGUNDO = 30
 /** Milisegundos entre dos reacciones de la misma persona. */
 const ENTRE_REACCIONES = 2_000
+/** En el sorteo no se espera más que esto a quien se cortó. Alcanza para que vuelva solo si fue un instante. */
+const ESPERA_SORTEO = 12_000
 /** Al volver no hace falta la partida entera, y así el mensaje entra de una vez en el canal. */
 export const REGISTRO_MAXIMO = 300
 
@@ -64,7 +66,7 @@ export function crearAnfitrion(
   // En la sala alcanza con quien hospeda: los demás vuelven a entrar solos.
   const asientos: Asiento[] = (previo?.asientos ?? [])
     .slice(0, previo?.partida ? undefined : 1)
-    .map((a) => ({ ...a, conexion: null, ultimaSenal: 0, ultimaReaccion: 0 }))
+    .map((a) => ({ ...a, conexion: null, ultimaSenal: Date.now(), ultimaReaccion: 0 }))
   let opciones: Opciones = previo?.opciones ?? { jugadores: 4, escenario: 'inicial', puntosParaGanar: PUNTOS_PARA_GANAR }
   let partida = previo?.partida ?? null
   /** No vuelve a 0 con la revancha: así nadie confunde una vista vieja con una nueva. */
@@ -110,7 +112,7 @@ export function crearAnfitrion(
       recibida: a.recibida,
       vista: viewFor(partida, id),
       pistas: legalActions(partida, id),
-      ...(opciones.temporizador && partida.fase.tipo !== 'fin' && {
+      ...(opciones.temporizador && partida.fase.tipo !== 'fin' && partida.fase.tipo !== 'sorteo' && {
         reloj: { limite: opciones.temporizador, lleva: Math.max(0, Date.now() - turnoDesde) },
       }),
       ...(conRegistro && { registro: a.registro.slice(-REGISTRO_MAXIMO) }),
@@ -119,7 +121,8 @@ export function crearAnfitrion(
 
   function publicar(s: GameState): void {
     version++
-    if (partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) {
+    const seSorteo = partida?.fase.tipo === 'sorteo' && s.fase.tipo !== 'sorteo'
+    if (seSorteo || partida?.turno.numero !== s.turno.numero || partida.turno.activo !== s.turno.activo) {
       inicioDelTurno = version
       turnoDesde = Date.now()
     }
@@ -127,6 +130,19 @@ export function crearAnfitrion(
     asientos.forEach((a, id) => a.registro.push(...viewFor(s, id).eventos))
     anotar()
     for (const id of asientos.keys()) mandarVista(id)
+  }
+
+  /** PREP-1: una tirada no se elige, así que la app puede hacerla por quien se cortó y nadie se queda esperando. */
+  function tirarPorAusentes(): void {
+    while (partida?.fase.tipo === 'sorteo') {
+      const ido = partida.fase.pendientes.find((id) => {
+        const { conexion, ultimaSenal } = asientos[id]!
+        return conexion === null && Date.now() - ultimaSenal > ESPERA_SORTEO
+      })
+      const r = ido !== undefined && apply(partida, ido, { tipo: 'tirar-inicial' })
+      if (!r || !r.ok) return
+      publicar(r.state)
+    }
   }
 
   /** Los que se pueden usar ahora. Si se sortean, igual cada uno conserva uno para la próxima. */
@@ -228,6 +244,7 @@ export function crearAnfitrion(
     () => {
       for (const a of asientos.filter((x) => Date.now() - x.ultimaSenal > SILENCIO)) a.conexion?.cerrar()
       for (const a of asientos) mandar(a.conexion, { tipo: 'ping' })
+      tirarPorAusentes()
     },
     () => {
       for (const a of asientos) a.ultimaSenal = Date.now()

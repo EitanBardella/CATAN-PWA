@@ -1,7 +1,8 @@
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { Dado, Insignia } from '../dibujos.tsx'
+import { Insignia } from '../dibujos.tsx'
 import { siEsSuelto } from '../toques.ts'
+import { Tiradas } from './Sorteo.tsx'
 import css from './paneles.module.css'
 
 const PARA_QUE: Partial<Record<Mesa['vista']['fase']['tipo'], string>> = {
@@ -12,28 +13,17 @@ const PARA_QUE: Partial<Record<Mesa['vista']['fase']['tipo'], string>> = {
 }
 
 /** Tapa la mano hasta que el celular cambie de dueño. El tablero queda a la vista: es de todos. */
-export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
+export function Pase({ mesa }: { mesa: Mesa }) {
+  const { vista, nombres, tapada } = mesa
   const destapar = useMesa((s) => s.destapar)
-  const { yo, jugadores, tiradaInicial, fase, turno } = vista
+  const { yo, jugadores, fase, turno } = vista
   const consulta = fase.tipo === 'accion' && yo.id !== turno.activo
   const nombre = nombres[yo.id]
   // Corto, para que el tablero no se corra: el resto está en el manual.
   const segunda = `Tercera persona a la izquierda de ${nombres[turno.de]}: juega la segunda parte.`
   return (
     <section className={css.zona} aria-label="Cambio de jugador">
-      {tapada === 'inicio' && (
-        <ul className={css.sorteo} aria-label="Tirada para ver quién empieza">
-          {tiradaInicial.map(([a, b], i) => (
-            <li key={jugadores[i]!.color} data-gana={i === turno.de}>
-              <Insignia color={jugadores[i]!.color} />
-              <span className={css.nombre}>{nombres[i]}</span>
-              <Dado n={a} size={26} />
-              <Dado n={b} size={26} />
-              <b>{a + b}</b>
-            </li>
-          ))}
-        </ul>
-      )}
+      {tapada === 'inicio' && <Tiradas mesa={mesa} />}
       <h2 className={css.pasale}>
         <Insignia color={jugadores[yo.id]!.color} size={36} />
         {tapada === 'inicio' ? `Empieza ${nombre}` : `Pasale el celular a ${nombre}`}

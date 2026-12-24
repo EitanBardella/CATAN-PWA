@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { extname } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { APP_NAME } from '../../src/config.ts'
+import { empezarPartida } from './ayuda.ts'
 
 test.use({ serviceWorkers: 'allow' })
 
@@ -68,7 +69,7 @@ test('sin conexión abre, muestra el manual y deja jugar en un solo celular', as
   await expect(page.getByRole('img', { name: /^Sale 8/ })).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar' }).click()
   await page.getByText('Un solo celular', { exact: true }).click()
-  await page.getByRole('button', { name: 'Empezar partida' }).click()
+  await empezarPartida(page)
   await expect(page.getByRole('button', { name: /^Soy / })).toBeVisible()
 })
 
@@ -78,7 +79,7 @@ test('una versión nueva espera: no toca la partida, y se activa cuando la perso
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload() // desde acá la maneja el service worker
   await page.getByText('Un solo celular', { exact: true }).click()
-  await page.getByRole('button', { name: 'Empezar partida' }).click()
+  await empezarPartida(page)
   const soy = page.getByRole('button', { name: /^Soy / })
   await expect(soy).toBeVisible()
   await page.evaluate(() => Object.assign(window, { sinRecargar: true }))

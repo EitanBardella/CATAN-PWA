@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { abrirLocal, fijarSemilla, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, empezarPartida, fijarSemilla, tocarSuelto } from './ayuda.ts'
 
 /** Ningún doble toque puede mostrar otra mano ni terminar un turno. */
 
@@ -10,11 +10,11 @@ const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { 
 const mano = (page: Page) => page.getByLabel(/^Mano de/)
 const pase = (page: Page) => page.getByLabel('Cambio de jugador')
 
-/** Con esta semilla empieza el jugador 3 y saca 4. */
+/** Con esta semilla empieza el jugador 3 y saca 9. */
 async function abrir(page: Page) {
-  await fijarSemilla(page, 1)
+  await fijarSemilla(page, 4)
   await abrirLocal(page)
-  await boton(page, 'Empezar partida').click()
+  await empezarPartida(page)
   await expect(pase(page)).toBeVisible()
 }
 
@@ -70,7 +70,7 @@ test('en “Descartar” no muestra la mano del siguiente', async ({ page }) => 
   await expect(zona).toHaveCount(0)
 })
 
-test('al empezar la partida no destapa la primera mano, caiga donde caiga', async ({ page }) => {
+test('al sortear quién empieza no destapa la primera mano, caiga donde caiga', async ({ page }) => {
   await fijarSemilla(page, 1)
   await abrirLocal(page)
   // Los dos toques salen de la página: desde afuera, con la máquina ocupada, el segundo puede llegar tarde y contar como suelto.
@@ -81,7 +81,8 @@ test('al empezar la partida no destapa la primera mano, caiga donde caiga', asyn
       return b !== undefined
     }
     tocar('Empezar partida')
-    while (!tocar('Soy ')) await new Promise(requestAnimationFrame)
+    const tirar = () => tocar('Jugador 1: ') || tocar('Jugador 2: ') || tocar('Jugador 3: ') || tocar('Jugador 4: ')
+    while (tirar() || !tocar('Soy ')) await new Promise(requestAnimationFrame)
   })
   await expect(pase(page)).toBeVisible()
   await expect(mano(page)).toHaveCount(0)

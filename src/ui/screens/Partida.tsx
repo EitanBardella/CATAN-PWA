@@ -21,6 +21,7 @@ import { Pase } from '../panels/Pase.tsx'
 import { Registro } from '../panels/Registro.tsx'
 import { Globo, Reaccionar, Tiempo } from '../panels/Reacciones.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
+import { Sorteo } from '../panels/Sorteo.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
 import { siEsSuelto } from '../toques.ts'
 import { useAvisos } from '../avisos.ts'
@@ -50,7 +51,7 @@ type Abierta = 'reaccionar' | 'construir' | 'comerciar' | 'cartas' | 'registro' 
 export function Partida({ mesa }: { mesa: Mesa }) {
   const { vista, pistas, nombres, tapada, enLinea } = mesa
   const { fase, yo, turno } = vista
-  const miTurno = turno.activo === yo.id
+  const miTurno = turno.activo === yo.id && fase.tipo !== 'sorteo'
   const activo = nombres[turno.activo]!
   const miNombre = nombres[yo.id]
   const enviar = useMesa((s) => s.enviar)
@@ -59,6 +60,10 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   const [pieza, setPieza] = useState<Pieza | null>(null)
   const [elegido, setElegido] = useState<number | null>(null)
   const termino = fase.tipo === 'fin'
+  // Online, el resultado del sorteo queda a la vista hasta que se toca Seguir o alguien juega.
+  const [vioQuienEmpieza, setVioQuienEmpieza] = useState(false)
+  const sorteando = fase.tipo === 'sorteo' || (!!enLinea && !vioQuienEmpieza && vista.eventos.some((e) => e.tipo === 'empieza'))
+  const tirada = sorteando || tapada === 'inicio' ? vista.eventos.findLast((e) => e.tipo === 'tirada-inicial') : undefined
   useAvisos(mesa)
 
   // La partida se guarda sola. Si el navegador no deja, que un toque en “recargar” no la borre sin preguntar.
@@ -70,7 +75,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     return () => removeEventListener('beforeunload', frenar)
   }, [termino, sinGuardar])
 
-  const colocando = tapada || !miTurno ? null : (OBLIGADA[fase.tipo] ?? (pieza ? (`construir-${pieza}` as const) : null))
+  const colocando = tapada || sorteando || !miTurno ? null : (OBLIGADA[fase.tipo] ?? (pieza ? (`construir-${pieza}` as const) : null))
   const posibles = pistas.acciones.filter((a): a is Colocacion => a.tipo === colocando)
   const lugares: Lugares | null = colocando && {
     ...DONDE[colocando],
@@ -81,7 +86,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
 
   // Online, a cualquiera le puede tocar algo impostergable mientras mira una hoja, que lo taparía. En un solo celular,
   // al pasarlo no puede quedar abierta una hoja con la mano del que sigue.
-  const urgente = !!tapada || pistas.descartar > 0 || termino || !!enLinea?.cortada || (miTurno && OBLIGADA[fase.tipo] !== undefined)
+  const urgente = !!tapada || sorteando || pistas.descartar > 0 || termino || !!enLinea?.cortada || (miTurno && OBLIGADA[fase.tipo] !== undefined)
   const [eraUrgente, setEraUrgente] = useState(urgente)
   if (urgente !== eraUrgente) {
     setEraUrgente(urgente)
@@ -155,9 +160,6 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     }
     const pasó = vista.eventos.map((x) => narrar(x, nombres, vista))
     if (!enLinea) return pasó.join(' ')
-    // Recién empieza: en un solo celular esto se ve en la pantalla del sorteo.
-    const tirada = vista.tiradaInicial[turno.de]!
-    if (mesa.registro.length === vista.eventos.length) pasó.unshift(`Empieza ${nombres[turno.de]}, que sacó ${tirada[0] + tirada[1]}.`)
     return [...aQuienSeEspera(), ...pasó].join(' ')
   }
 
@@ -196,6 +198,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     const pendiente = oferta()
     if (fase.tipo === 'fin') return <Final mesa={mesa} ganador={fase.ganador} />
     if (tapada) return <Pase mesa={mesa} />
+    if (sorteando) return <><Aviso /><Sorteo mesa={mesa} alSeguir={() => setVioQuienEmpieza(true)} /></>
     if (pistas.descartar > 0) return <Descartar key={yo.id} vista={vista} nombres={nombres} debe={pistas.descartar} />
     return (
       <>
@@ -267,7 +270,14 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   return (
     <main className={css.partida} aria-busy={enLinea?.esperando ?? false}>
       <Rivales mesa={mesa} alTocar={() => setHoja('jugadores')} />
-      <Tablero key={vista.tiradaInicial.join()} vista={vista} nombres={nombres} lugares={lugares} onElegir={setElegido}>
+      <Tablero
+        key={vista.tablero.hexes.map((h) => h.terreno + h.ficha).join()}
+        vista={vista}
+        nombres={nombres}
+        lugares={lugares}
+        onElegir={setElegido}
+        sorteo={tirada && { dados: tirada.dados, numero: vista.tiradaInicial.flat().length }}
+      >
         {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
         <div className={css.esquina}>

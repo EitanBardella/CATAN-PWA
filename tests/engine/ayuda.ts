@@ -22,6 +22,12 @@ export const lados = (s: GameState, ref: string) => topologia(s.tablero.hexes).h
 /** Esquinas de un hexágono desde la de arriba, en sentido horario. */
 export const esquinas = (s: GameState, ref: string) => topologia(s.tablero.hexes).hexes[hex(s, ref)]!.vertices
 
+/** PREP-1: tira cada uno, en orden de asiento, y desempatan los que haga falta. */
+export function sortear(s: GameState): GameState {
+  while (s.fase.tipo === 'sorteo') s = hacer(s, s.fase.pendientes[0]!, { tipo: 'tirar-inicial' })
+  return s
+}
+
 /** Tablero inicial, sin cartas en mano, con el asiento 0 en su fase de acción. */
 export function enAccion(jugadores = 4, escenario: GameConfig['escenario'] = 'inicial'): GameState {
   const s = createGame({ jugadores, escenario }, 'prueba')

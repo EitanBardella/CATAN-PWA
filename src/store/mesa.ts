@@ -15,7 +15,7 @@ export interface Mesa {
   pistas: ActionHints
   /** Todo lo que pasó, contado como lo puede saber quien mira. */
   registro: readonly Evento[]
-  /** Hay que pasar el celular antes de mostrar la mano. `inicio`: todavía no se vio quién empieza. */
+  /** Hay que pasar el celular antes de mostrar la mano. `inicio`: recién se supo quién empieza. */
   tapada: false | 'inicio' | 'pase'
   /** Si falta, se juega en un solo celular. */
   enLinea?: {
@@ -81,6 +81,7 @@ export const ponerRed = (r: Red) => (red = r)
 
 /** Quién tiene que tener el celular. En un descarte se empieza por quien ya lo tiene, si le toca. */
 function aQuienLeToca({ fase, turno, jugadores }: GameState, mira: JugadorId): JugadorId {
+  if (fase.tipo === 'sorteo') return fase.pendientes[0]!
   if (fase.tipo !== 'descartar') return turno.activo
   const n = jugadores.length
   const orden = [mira, ...jugadores.map((_, i) => (turno.activo + i) % n)]
@@ -131,7 +132,7 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     partida = createGame(config, semilla)
     registros = []
     anotar(partida)
-    const mesa = mostrar(partida, nombres, partida.turno.activo, 'inicio')
+    const mesa = mostrar(partida, nombres, aQuienLeToca(partida, 0), false)
     recordarLocal(mesa)
     set({ mesa, aviso: null })
   },
@@ -154,7 +155,8 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     anotar(partida)
     const sigue = aQuienLeToca(partida, mira)
     // En la preparación no hay nada secreto: las cartas que se cobran están a la vista de todos.
-    const tapada = sigue !== mira && partida.turno.numero > 0 ? 'pase' : false
+    const empezo = partida.eventos.some((e) => e.tipo === 'empieza')
+    const tapada = empezo ? 'inicio' : sigue !== mira && partida.turno.numero > 0 ? 'pase' : false
     const nueva = mostrar(partida, mesa.nombres, sigue, tapada)
     recordarLocal(nueva)
     set({ mesa: nueva, aviso: null })
