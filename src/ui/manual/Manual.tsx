@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { COSTOS, PRODUCE, RECURSOS, TERRENOS } from '../../engine/index.ts'
 import type { PlayerView } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { Icono, IconoPieza, IconoRecurso } from '../dibujos.tsx'
+import { Icono } from '../dibujos.tsx'
 import { Hoja } from '../panels/Hoja.tsx'
-import { listar, PIEZA, TERRENO } from '../textos.ts'
+import { usePc } from '../usePc.ts'
 import { buscar, CAPITULOS, SECCIONES } from './contenido.ts'
-import type { Bloque, Seccion } from './contenido.ts'
-import { Escena } from './Escena.tsx'
+import type { Seccion } from './contenido.ts'
+import { Libro } from './Libro.tsx'
 import css from './Manual.module.css'
+import { Parte } from './Parte.tsx'
 
 /** Qué sección explica lo que se está haciendo. */
 export function ayudaDe({ fase }: Pick<PlayerView, 'fase'>, pieza: 'camino' | 'poblado' | 'ciudad' | null): string {
@@ -45,7 +45,9 @@ export function Ayuda({ de = '' }: { de?: string }) {
 /** Va una sola vez, en `App`: se abre encima de lo que haya, sin tocar la partida. */
 export function Manual() {
   const abierto = useMesa((s) => s.manual)
-  return abierto === null ? null : <Abierto key={abierto} desde={abierto} />
+  const pc = usePc()
+  if (abierto === null) return null
+  return pc ? <Libro key={abierto} desde={abierto} /> : <Abierto key={abierto} desde={abierto} />
 }
 
 /** Lo que se abre se lee desde arriba, aunque se haya tocado al final del índice. */
@@ -107,48 +109,5 @@ function Abierto({ desde }: { desde: string }) {
         </>
       )}
     </Hoja>
-  )
-}
-
-function Parte({ de }: { de: Bloque }) {
-  if (typeof de === 'string') return <p>{de}</p>
-  if ('lista' in de) return <ul className={css.lista}>{de.lista.map((t) => <li key={t}>{t}</li>)}</ul>
-  if ('pasos' in de) return <ol className={css.pasos}>{de.pasos.map((t) => <li key={t}>{t}</li>)}</ol>
-  if ('ejemplo' in de) return <p className={css.ejemplo}><b>Ejemplo.</b> {de.ejemplo}</p>
-  if ('diagrama' in de) {
-    return (
-      <figure className={css.diagrama}>
-        <Escena de={de.diagrama} descripcion={de.pie} />
-        <figcaption>{de.pie}</figcaption>
-      </figure>
-    )
-  }
-  if (de.ver === 'terrenos') {
-    return (
-      <ul className={css.terrenos}>
-        {TERRENOS.map((t) => {
-          const r = PRODUCE[t]
-          return <li key={t}>{r ? <IconoRecurso de={r} size={32} /> : <span />}<span>{TERRENO[t]}: <b>{r ?? 'nada'}</b></span></li>
-        })}
-      </ul>
-    )
-  }
-  return (
-    <ul className={css.costos}>
-      {(['camino', 'poblado', 'ciudad', 'desarrollo'] as const).map((que) => {
-        const costo: Partial<Record<string, number>> = COSTOS[que]
-        return (
-          <li key={que}>
-            {que === 'desarrollo' ? <Icono de="desarrollo" size={36} /> : <IconoPieza de={que} color="rojo" size={36} />}
-            <span>
-              <b>{que === 'desarrollo' ? 'Carta de desarrollo' : PIEZA[que]}</b>
-              <span role="img" aria-label={listar(COSTOS[que])}>
-                {RECURSOS.flatMap((r) => Array.from({ length: costo[r] ?? 0 }, (_, i) => <IconoRecurso key={r + i} de={r} size={26} />))}
-              </span>
-            </span>
-          </li>
-        )
-      })}
-    </ul>
   )
 }

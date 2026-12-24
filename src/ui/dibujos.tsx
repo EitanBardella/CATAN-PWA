@@ -31,6 +31,8 @@ const ICONO = {
   construir: 'M4 20l9-9M10 5l6-2 5 5-3 3-2-2-3 2-3-3z',
   comerciar: 'M4 8h14l-4-4M20 16H6l4 4',
   cerrar: 'M5 5l14 14M19 5L5 19',
+  anterior: 'M15 5l-7 7 7 7',
+  siguiente: 'M9 5l7 7-7 7',
   registro: 'M5 5h14M5 10h14M5 15h14M5 20h9',
   reaccion: 'M4 5h16v11h-8l-5 4v-4H4zM9 9.5v.5M15 9.5v.5M9.5 12.5q2.5 1.5 5 0',
   ayuda: 'M8.5 9a3.5 3.5 0 1 1 5 3.2q-1.5.8-1.5 2.3M12 18.5v.2',

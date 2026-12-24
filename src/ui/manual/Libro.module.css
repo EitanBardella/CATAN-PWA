@@ -1,0 +1,278 @@
+/* La tapa asoma alrededor de las páginas. */
+.tapa {
+  --entre: 60px;
+  box-sizing: border-box;
+  width: min(1240px, 100vw - 40px);
+  height: min(860px, 100dvh - 32px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 26px), rgb(0 0 0 / 0.45) calc(50% - 22px), rgb(255 220 170 / 0.18) 50%, rgb(0 0 0 / 0.45) calc(50% + 22px), transparent calc(50% + 26px)),
+    #6d2c1b;
+  box-shadow:
+    inset 0 0 0 3px #4a1a0e,
+    inset 0 0 0 5px #c8963e,
+    0 24px 60px rgb(0 0 0 / 0.65);
+  color: var(--tinta);
+  overflow: visible;
+}
+
+.tapa::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.libro {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template: 100% / 1fr 1fr;
+  perspective: 2600px;
+  line-height: 1.5;
+}
+
+.libro:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* --- Páginas --- */
+
+.pagina {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 26px minmax(0, 1fr) 52px;
+  padding: 16px 34px 6px;
+  background: #fbf1d8;
+}
+
+/* El lomo oscurece hacia el centro, y en el borde de afuera se ven las otras hojas. */
+.pagina[data-lado='izquierda'] {
+  border-radius: 6px 0 0 6px;
+  background-image: linear-gradient(270deg, rgb(94 58 24 / 0.42), rgb(94 58 24 / 0.1) 6%, transparent 16%);
+  box-shadow: inset 1px 0 #cdb283, inset 3px 0 #f3e2b8, inset 4px 0 #cdb283, inset 6px 0 #f3e2b8, inset 7px 0 #cdb283;
+}
+
+.pagina[data-lado='derecha'] {
+  border-radius: 0 6px 6px 0;
+  background-image: linear-gradient(90deg, rgb(94 58 24 / 0.42), rgb(94 58 24 / 0.1) 6%, transparent 16%);
+  box-shadow: inset -1px 0 #cdb283, inset -3px 0 #f3e2b8, inset -4px 0 #cdb283, inset -6px 0 #f3e2b8, inset -7px 0 #cdb283;
+}
+
+.capitulo {
+  color: #7a5a34;
+  font-size: 0.8125rem;
+}
+
+.pagina[data-lado='derecha'] .capitulo {
+  padding-right: 44px;
+  text-align: right;
+}
+
+.numero {
+  align-self: center;
+  text-align: center;
+  color: #7a5a34;
+}
+
+.ventana {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Si la ventana es muy baja, el índice se desliza. */
+.ventana[data-indice='true'] {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.ventana h2 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.ventana h3 {
+  font-size: 1.0625rem;
+}
+
+.texto {
+  height: 100%;
+  column-count: 1;
+  column-gap: var(--entre);
+  column-fill: auto;
+}
+
+.libro .texto > * {
+  margin-bottom: 12px;
+}
+
+.texto li,
+.texto figure,
+.texto h2 {
+  break-inside: avoid;
+}
+
+/* Las listas con `gap` no se cortan bien entre páginas. */
+.texto :is(ul, ol) {
+  display: block;
+}
+
+/* Con el alto fijo: a todo el ancho, el mar se cortaría solo arriba y abajo. */
+.texto figure svg {
+  width: auto;
+  height: 230px;
+  max-width: 100%;
+  margin: 0 auto 8px;
+  border-radius: 12px;
+}
+
+/* Que el número no quede cortado contra el borde de la página. */
+.texto ol {
+  padding-left: 2em;
+}
+
+.texto li:not(:last-child) {
+  margin-bottom: 8px;
+}
+
+.indice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.indice button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.indice span {
+  color: #7a5a34;
+  font-weight: 400;
+}
+
+/* --- La hoja que gira --- */
+
+.hoja {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 50%;
+  transform-origin: left;
+  transform-style: preserve-3d;
+  animation: pasar 0.7s ease-in-out both;
+  pointer-events: none;
+}
+
+.hoja[data-hacia='atras'] {
+  animation-direction: reverse;
+}
+
+@keyframes pasar {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+/* Primero el frente y después el dorso. */
+.hoja > .pagina {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.hoja > .pagina:last-child {
+  transform: rotateY(180deg);
+}
+
+/* Se oscurece mientras está de canto. */
+.hoja > .pagina::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #3a2412;
+  opacity: 0;
+  animation: sombrear 0.7s ease-in-out;
+}
+
+@keyframes sombrear {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* --- Botones --- */
+
+.pasar button,
+.cerrar {
+  position: absolute;
+  z-index: 2;
+}
+
+.pasar button {
+  bottom: 10px;
+}
+
+.anterior,
+.siguiente {
+  display: grid;
+  place-items: center;
+  width: 60px;
+}
+
+.pasar .anterior {
+  left: 18px;
+}
+
+.pasar .alIndice {
+  left: 88px;
+}
+
+.pasar .siguiente {
+  right: 18px;
+}
+
+.cerrar {
+  top: 8px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Del mismo tamaño que la ventana de una página. */
+.medir {
+  position: absolute;
+  visibility: hidden;
+  top: 42px;
+  bottom: 58px;
+  left: 34px;
+  width: calc(50% - 68px);
+  overflow: hidden;
+}
+
+.medir > .ventana {
+  position: absolute;
+  inset: 0;
+}
