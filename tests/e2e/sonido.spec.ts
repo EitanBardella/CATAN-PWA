@@ -28,9 +28,9 @@ test('los dados suenan; con el sonido apagado no, y se recuerda al recargar', as
   await expect.poll(() => sonaron(page)).toBeGreaterThan(0)
 
   await page.getByRole('button', { name: 'Ver qué pasó' }).click()
-  await page.getByRole('button', { name: 'Sonido: sí' }).click()
-  await page.getByRole('button', { name: 'Abandonar la partida' }).click()
-  await page.getByRole('button', { name: 'Abandonar', exact: true }).click()
+  await tocarSuelto(page.getByRole('button', { name: 'Sonido: sí' }))
+  await tocarSuelto(page.getByRole('button', { name: 'Abandonar la partida' }))
+  await tocarSuelto(page.getByRole('button', { name: 'Abandonar', exact: true }))
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sonido: no' })).toBeVisible()
   await tirar()

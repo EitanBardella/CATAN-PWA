@@ -634,3 +634,11 @@ button.carta:disabled {
   justify-content: center;
   gap: 8px;
 }
+
+.hecho {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--verde);
+  color: #fff8e6;
+  animation: subir 0.18s ease-out;
+}

@@ -123,3 +123,14 @@ test('en un solo celular se ofrece pasarlo para que el otro responda, y no se di
   expect(panel(no)).not.toContain('Preguntarle a Beto')
   expect(panel(no)).toContain('Preguntarle a Caro')
 })
+
+test('PAR-1: se explica por qué juega esa persona la segunda parte', () => {
+  const s = hacer(enAccion(6), 0, { tipo: 'terminar-turno' })
+  const vista = viewFor(s, 3)
+  const nombres = ['Ana', 'Beto', 'Caro', 'Dani', 'Euge', 'Fede']
+  const base = { ...mesa(s, 3), nombres, vista, registro: vista.eventos }
+  const online = renderToStaticMarkup(<Partida mesa={base} />)
+  expect(online).toContain('Te toca la segunda parte: sos la tercera persona a la izquierda de Ana.')
+  const { enLinea: _, ...local } = base
+  expect(renderToStaticMarkup(<Partida mesa={{ ...local, tapada: 'pase' }} />)).toContain('tercera persona a la izquierda de Ana')
+})

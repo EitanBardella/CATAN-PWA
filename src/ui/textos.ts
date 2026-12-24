@@ -98,7 +98,7 @@ export function narrar(e: Evento, nombres: readonly string[], vista: Pick<Player
       return e.jugador === null ? `Nadie tiene ${premio}.` : `${n(e.jugador)} tiene ${premio}.`
     }
     case 'turno':
-      return e.fase === 'accion-emparejada' ? `${n(e.jugador)} juega la segunda parte.` : `Turno de ${n(e.jugador)}.`
+      return e.fase === 'accion-emparejada' ? `${n(e.jugador)} juega la segunda parte: es la tercera persona a la izquierda de quien tiró.` : `Turno de ${n(e.jugador)}.`
     case 'victoria':
       return `Ganó ${n(e.jugador)} con ${puntosTexto(e.puntos)}.`
   }

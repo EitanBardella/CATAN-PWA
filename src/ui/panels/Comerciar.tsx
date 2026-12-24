@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { RECURSOS, tasa } from '../../engine/index.ts'
-import type { Oferta, PlayerView, Recurso, Recursos } from '../../engine/index.ts'
+import type { Oferta, Recurso, Recursos } from '../../engine/index.ts'
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { cantidadDe } from '../cuentas.ts'
 import { IconoRecurso, Insignia } from '../dibujos.tsx'
-import { contar, faltaPara, listar } from '../textos.ts'
+import { contar, faltaPara, listar, narrar } from '../textos.ts'
 import { Cantidades } from './Cantidades.tsx'
 import { Hoja } from './Hoja.tsx'
 import css from './paneles.module.css'
@@ -24,7 +24,7 @@ export function Comerciar({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) 
         {pestaña('jugadores', 'Con jugadores')}
         {pestaña('banco', 'Banco y puertos')}
       </div>
-      {con === 'banco' ? <ConBanco vista={vista} /> : <ConJugadores mesa={mesa} alCerrar={alCerrar} />}
+      {con === 'banco' ? <ConBanco mesa={mesa} /> : <ConJugadores mesa={mesa} alCerrar={alCerrar} />}
     </Hoja>
   )
 }
@@ -68,16 +68,22 @@ function Fila({ nombre, elegido, elegir, tasa: pide, hay, sirve }: PropsFila) {
 }
 
 /** Con la mejor tasa ya aplicada. */
-function ConBanco({ vista }: { vista: PlayerView }) {
+function ConBanco({ mesa: { vista, registro, nombres } }: { mesa: Mesa }) {
   const enviar = useMesa((s) => s.enviar)
   const avisar = useMesa((s) => s.avisar)
   const [doy, setDoy] = useState<Recurso | null>(null)
   const [pido, setPido] = useState<Recurso | null>(null)
   const { mano, id } = vista.yo
+  // Lo que se cambió desde que se abrió: sale del registro, así que solo aparece si de verdad se hizo.
+  const [desde] = useState(registro.length)
+  const hechos = registro.slice(desde).filter((e) => e.tipo === 'comercio' && e.jugador === id && e.con === 'banco')
   const pide = (r: Recurso) => tasa(vista, id, r)
 
   return (
     <>
+      {hechos.length > 0 && (
+        <p role="status" key={hechos.length} className={css.hecho}>✓ Listo. {narrar(hechos.at(-1)!, nombres, vista)}</p>
+      )}
       <Fila nombre="Doy" elegido={doy} elegir={setDoy} tasa={pide} hay={(r) => `tenés ${mano[r]}`} sirve={(r) => mano[r] >= pide(r)} />
       <Fila
         nombre="Recibo"

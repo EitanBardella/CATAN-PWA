@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { CARTAS, RECURSOS } from '../../engine/index.ts'
-import type { Action, ActionHints, Carta, PlayerView, Recursos } from '../../engine/index.ts'
+import type { Action, ActionHints, Carta, PlayerView, Recurso } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
-import { cantidadDe } from '../cuentas.ts'
+import { IconoRecurso } from '../dibujos.tsx'
 import { CARTA } from '../textos.ts'
-import { Cantidades } from './Cantidades.tsx'
 import { Hoja } from './Hoja.tsx'
 import { cartasEnMano } from './Mano.tsx'
 import css from './paneles.module.css'
 
-const NADA: Recursos = { madera: 0, ladrillo: 0, lana: 0, trigo: 0, mineral: 0 }
 const JUGAR = {
   caballero: 'jugar-caballero',
   caminos: 'jugar-caminos',
@@ -20,7 +18,7 @@ const JUGAR = {
 export function Cartas({ vista, pistas, alCerrar }: { vista: PlayerView; pistas: ActionHints; alCerrar(): void }) {
   const enviar = useMesa((s) => s.enviar)
   const [eligiendo, setEligiendo] = useState<'abundancia' | 'monopolio' | null>(null)
-  const [recursos, setRecursos] = useState(NADA)
+  const [recursos, setRecursos] = useState<Recurso[]>([])
   const { desarrollo, nuevas } = vista.yo
   const jugar = (accion: Action) => {
     if (enviar(accion)) alCerrar()
@@ -29,18 +27,34 @@ export function Cartas({ vista, pistas, alCerrar }: { vista: PlayerView; pistas:
   if (eligiendo) {
     // Abundancia pide menos de 2 si el banco está casi vacío (D7): la cantidad la dice el motor.
     const cuantas = eligiendo === 'monopolio' ? 1 : Math.max(...pistas.acciones.map((a) => (a.tipo === 'jugar-abundancia' ? a.recursos.length : 0)))
-    const lista = RECURSOS.flatMap((r) => Array.from({ length: recursos[r] }, () => r))
-    const tope = eligiendo === 'abundancia' ? vista.banco : { madera: 1, ladrillo: 1, lana: 1, trigo: 1, mineral: 1 }
-    const faltan = cuantas - cantidadDe(recursos)
+    const faltan = cuantas - recursos.length
+    const veces = (r: Recurso) => recursos.filter((x) => x === r).length
     return (
       <Hoja titulo={CARTA[eligiendo].nombre} alCerrar={alCerrar}>
-        <p>{eligiendo === 'abundancia' ? 'Elegí qué tomar del banco.' : 'Elegí el recurso que te van a dar todos.'}</p>
-        <Cantidades valor={recursos} tope={tope} total={cuantas} alCambiar={setRecursos} />
+        <p>{eligiendo === 'abundancia' ? cuantas === 1 ? 'Elegí 1 carta del banco.' : `Elegí ${cuantas} cartas del banco. Pueden ser iguales.` : 'Elegí el recurso que te van a dar todos.'}</p>
+        <div className={css.mano}>
+          {RECURSOS.map((r) => (
+            <button
+              key={r}
+              className={css.carta}
+              data-recurso={r}
+              aria-label={`Elegir ${r}${veces(r) > 1 ? ` (${veces(r)})` : ''}`}
+              aria-pressed={veces(r) > 0}
+              // Si ya están todas, la nueva reemplaza a la primera que se eligió.
+              disabled={eligiendo === 'abundancia' && veces(r) >= vista.banco[r]}
+              onClick={() => setRecursos([...recursos, r].slice(-cuantas))}
+            >
+              <IconoRecurso de={r} size={30} />
+              <span>{r}</span>
+              <b>{veces(r) > 1 ? `✓ × ${veces(r)}` : veces(r) === 1 ? '✓' : '\u00a0'}</b>
+            </button>
+          ))}
+        </div>
         <button
           className={css.principal}
           disabled={faltan > 0}
           onClick={() =>
-            jugar(eligiendo === 'abundancia' ? { tipo: 'jugar-abundancia', recursos: lista } : { tipo: 'jugar-monopolio', recurso: lista[0]! })
+            jugar(eligiendo === 'abundancia' ? { tipo: 'jugar-abundancia', recursos } : { tipo: 'jugar-monopolio', recurso: recursos[0]! })
           }
         >
           {faltan > 0 ? `Te falta elegir ${faltan}` : `Jugar ${CARTA[eligiendo].nombre.toLowerCase()}`}

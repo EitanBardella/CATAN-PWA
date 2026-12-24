@@ -146,6 +146,9 @@ export function Partida({ mesa }: { mesa: Mesa }) {
     const e = vista.eventos.at(-1)
     if (e?.tipo === 'turno' && e.jugador === yo.id) {
       const resumen = mientrasEsperabas(mesa.registro, yo.id, nombres)
+      if (e.fase === 'accion-emparejada') {
+        return `Te toca la segunda parte: sos la tercera persona a la izquierda de ${nombres[turno.de]}. ${resumen}`
+      }
       if (resumen) return `Te toca. ${resumen}`
     }
     const pasó = vista.eventos.map((x) => narrar(x, nombres, vista))

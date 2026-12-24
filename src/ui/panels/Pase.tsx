@@ -7,7 +7,6 @@ import css from './paneles.module.css'
 const PARA_QUE: Partial<Record<Mesa['vista']['fase']['tipo'], string>> = {
   tirar: 'Es su turno.',
   accion: 'Sigue su turno.',
-  'accion-emparejada': 'Juega la segunda parte del turno: construye y comercia con el banco, sin tirar.',
   descartar: 'Salió un 7 y tiene que descartar.',
   'mover-ladron': 'Mueve el ladrón.',
 }
@@ -37,7 +36,14 @@ export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
         <Insignia color={jugadores[yo.id]!.color} size={36} />
         {tapada === 'inicio' ? `Empieza ${nombre}` : `Pasale el celular a ${nombre}`}
       </h2>
-      {tapada === 'pase' && <p>{consulta ? `${nombres[turno.activo]} le propone un cambio.` : PARA_QUE[fase.tipo]}</p>}
+      {tapada === 'pase' && (fase.tipo === 'accion-emparejada' ? (
+        <p>
+          Juega la segunda parte del turno porque es la tercera persona a la izquierda de {nombres[turno.de]}, que tiró los
+          dados. Construye y comercia con el banco, sin tirar.
+        </p>
+      ) : (
+        <p>{consulta ? `${nombres[turno.activo]} le propone un cambio.` : PARA_QUE[fase.tipo]}</p>
+      ))}
       <button className={css.principal} onClick={siEsSuelto(destapar)}>
         Soy {nombre}, mostrar mis cartas
       </button>

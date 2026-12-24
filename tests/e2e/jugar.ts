@@ -121,7 +121,7 @@ export async function jugarHastaGanar(paginas: readonly Page[], prefijo: string)
       const jugable = page.locator('dialog button[aria-label^="Jugar"][aria-disabled=false]').first()
       if (await jugable.isVisible()) {
         await jugable.click()
-        while (await boton(/^Te falta elegir/).isVisible()) await page.locator('dialog button[aria-label^="Sumar"]:enabled').last().click()
+        while (await boton(/^Te falta elegir/).isVisible()) await page.locator('dialog button[aria-label^="Elegir"]:enabled').last().click()
         const jugar = page.locator('dialog').getByRole('button', { name: /^Jugar (abundancia|monopolio)$/ })
         if (await jugar.isVisible()) await jugar.click()
         await expect(page.locator('dialog')).toHaveCount(0)
@@ -159,6 +159,7 @@ export async function jugarHastaGanar(paginas: readonly Page[], prefijo: string)
       await page.locator('dialog').getByRole('button', { name: /^Cambiar \d/ }).click()
       await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false') // online, el rechazo tarda en llegar
       if (await page.locator('dialog').getByRole('alert').isVisible()) hecho.add('comerciar') // el banco no tiene
+      else await expect(page.locator('dialog').getByRole('status')).toContainText('Listo')
       await boton('Cerrar').click()
       continue
     }

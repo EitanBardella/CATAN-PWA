@@ -111,3 +111,28 @@ test('dejar apretado Enter en “Tirar dados” no termina el turno', async ({ p
   await expect(boton(page, 'Terminar')).toBeVisible()
   await expect(mano(page)).toHaveAccessibleName('Mano de Jugador 3')
 })
+
+test('en “Soy X” no abre la hoja del botón que queda debajo', async ({ page }) => {
+  await abrir(page)
+  const soy = boton(page, /^Soy /)
+  const { x, y, width, height } = (await soy.boundingBox())!
+  await page.waitForTimeout(550)
+  await page.evaluate(() => {
+    const abrio: string[] = []
+    Object.assign(window, { abrio })
+    const original = HTMLDialogElement.prototype.showModal
+    HTMLDialogElement.prototype.showModal = function () {
+      abrio.push(this.getAttribute('aria-label') ?? '')
+      original.call(this)
+    }
+  })
+  await page.mouse.dblclick(x + width / 3, y + height / 2, { delay: 40 })
+  await expect(mano(page)).toHaveAccessibleName('Mano de Jugador 3')
+  const debajo = await page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button') !== null, [x + width / 3, y + height / 2])
+  expect(debajo).toBe(true) // si no, la prueba no probaría nada
+  expect(await page.evaluate(() => (window as unknown as { abrio: string[] }).abrio)).toEqual([])
+  // Un toque aparte sí la abre.
+  await page.waitForTimeout(550)
+  await page.mouse.click(x + width / 3, y + height / 2)
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
