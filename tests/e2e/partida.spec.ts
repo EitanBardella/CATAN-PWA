@@ -53,6 +53,8 @@ for (const [jugadores, tablero, semilla] of [[3, 'Inicial', 3], [4, 'Al azar', 1
     await foto(page, `${jugadores}-estadisticas`)
     expect(await hoja.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0)
     await expect(hoja.getByRole('img', { name: /^En \d+ tiradas/ })).toBeVisible()
+    await hoja.getByRole('img', { name: /^En \d+ tiradas/ }).scrollIntoViewIfNeeded()
+    await foto(page, `${jugadores}-tiradas`)
     await hoja.getByRole('button', { name: 'Cerrar' }).click()
     console.log(`${jugadores} jugadores: ganó alguien en ${turnos} turnos`)
     expect(errores).toEqual([])

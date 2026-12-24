@@ -141,10 +141,10 @@ flowchart LR
 | `lobby` | anfitrión → todos | asiento propio, jugadores, colores, opciones y su `revision`, quién está listo y quién conectado |
 | `ready` | invitado → anfitrión | color elegido, si está listo y para qué `revision` de las opciones |
 | `intent` | invitado → anfitrión | `actionId`, `baseVersion`, acción |
-| `view` | anfitrión → cada uno | `version`, vista filtrada con sus eventos, acciones posibles, último `actionId` resuelto; al volver, también el registro |
+| `view` | anfitrión → cada uno | `version`, vista filtrada con sus eventos, acciones posibles, último `actionId` resuelto y, si la sala tiene temporizador, cuánto lleva el turno; al volver, también el registro |
 | `error` | anfitrión → invitado | `actionId`, motivo |
 | `ping`, `pong`, `bye` | ambos | latido, salida |
-| `emote` | ambos | reacciones (sin hacer: Fase 5) |
+| `emote` | ambos | una reacción de una lista fija; del anfitrión, también de quién. Una cada 2 segundos por persona |
 
 Se envía la **vista completa** en cada cambio: pesa pocos KB y evita los errores de sincronizar diferencias. El anfitrión descarta `actionId` repetidos y rechaza intenciones con `baseVersion` vieja cuando la acción ya no es válida o cuando ya empezó otro turno. Todo mensaje entrante se valida con un esquema.
 
@@ -180,6 +180,7 @@ Todo es gratuito y el resultado es un sitio estático en GitHub Pages. GridLab e
 | Pruebas unitarias | [Vitest](https://www.npmjs.com/package/vitest) | 5.1.2 |
 | Pruebas de punta a punta | [Playwright](https://www.npmjs.com/package/@playwright/test) | 1.66.1 |
 | Estilos | CSS Modules y variables CSS | sin librería |
+| Tipografía | [IBM Plex Mono](https://www.npmjs.com/package/@fontsource/ibm-plex-mono) | 5.3.2 |
 | Animaciones | CSS y Web Animations API | sin librería |
 | Publicación | GitHub Actions → GitHub Pages | — |
 
@@ -198,7 +199,8 @@ catan/
     ui/board/          SVG: hexágonos, vértices, aristas, ladrón
     ui/panels/         mano, construir, comercio, cartas, registro
     ui/screens/        inicio, sala, partida, final
-    pwa/               actualización, wake lock, compartir
+    ui/manual/         textos, diagramas y buscador del manual
+    pwa/               instalación y actualización, wake lock, compartir, sonido
   tests/engine/        reglas y propiedades
   tests/e2e/           partidas con 3 a 6 navegadores
   docs/turn.md         proveedores de TURN y cómo configurarlo
@@ -231,12 +233,13 @@ Boceto de la partida en celular, de arriba hacia abajo:
 
 - **Comercio:** el activo arma “doy / pido”; cada rival acepta, rechaza o contraoferta; el activo elige con quién cerrar. En un solo celular se le pasa al rival, que responde con su mano a la vista. Banco y puertos en otra pestaña, con la mejor tasa ya aplicada.
 - **Descarte con 7:** panel simultáneo con contador “te faltan N” y lista de quiénes aún eligen.
-- **Aviso de turno:** vibración, sonido y título de la pestaña.
+- **Aviso de turno:** vibración, sonido (se puede apagar) y título de la pestaña.
+- **Temporizador:** opción de la sala, de 1 a 3 minutos. Solo avisa: el reglamento no trae límite de tiempo y nadie pierde el turno.
 - **Errores:** nunca un botón muerto; al tocarlo explica por qué no se puede.
 
 ### Estilo y accesibilidad
 
-- Arte propio en SVG plano: cada terreno se distingue por ícono y textura, no solo color.
+- Arte propio en SVG, como un juego de mesa ilustrado: terrenos con relieve, mar celeste, barcos en los puertos y piezas con volumen. Letra monoespaciada. Cada terreno se distingue por ícono y textura, no solo color.
 - Cada jugador tiene color y símbolo en sus piezas.
 - Las fichas muestran puntos de probabilidad y 6 y 8 destacados.
 - Áreas táctiles de 44 px como mínimo; respetar “reducir movimiento”.
@@ -275,7 +278,7 @@ La app se instala y abre sin conexión, pero jugar de a varios necesita internet
 ### PWA
 
 - Precarga de todo el juego; manifest con íconos propios.
-- Actualizaciones como en el `sw.js` de GridLab: la versión nueva espera y nunca corta una partida.
+- Actualizaciones como en el `sw.js` de GridLab: la versión nueva espera y se ofrece solo en el inicio. Si se cierra la app por completo, el navegador la activa al volver a abrir.
 - La sala compara versión de protocolo y pide actualizar si no coincide.
 - Compartir con la hoja nativa o copiar el enlace `#sala=XXXXXX`. Seis caracteres reducen choques en el PeerServer compartido.
 
@@ -318,16 +321,7 @@ La primera versión son las fases 0 a 5; cada expansión es una fase más. No se
 
 - Fase 3: falta su criterio, una partida de 4 y otra de 6 entre redes distintas, con personas. En una misma PC ya se jugaron con el PeerServer público.
 - Fase 4: falta elegir proveedor de TURN y configurarlo (`docs/turn.md`), y bloquear la pantalla de un celular de verdad en pleno turno. Los TURN que trae PeerJS no tenían dirección en el DNS el 23/12/2026: hasta configurar uno, dos redes que no se dejan conectar directo no tienen respaldo.
-- Fase 5: contar en el manual cómo se vuelve a una partida.
-- Fase 5: reacciones, temporizador de turno y aviso de turno (vibración, sonido y título de la pestaña).
-- Fase 5: lo que quedó de la prueba de la Fase 2 en celular (23/12/2026):
-  - Monopolio y Abundancia: elegir el recurso sin contadores del tipo “0/24”.
-  - Comerciar: confirmar con un mensaje que el cambio se hizo.
-  - Un doble toque en “Soy X” o al confirmar el ladrón puede abrir una hoja.
-  - En 360 × 640 los dados tapan un puerto.
-  - Las marcas para elegir camino tapan parte del poblado recién puesto.
-  - Explicar por qué juega esa persona la segunda parte del turno (5 y 6 jugadores).
-- Fase 5: las estadísticas de la pantalla final (desglose de puntos, histograma de dados y recursos producidos por jugador).
+- Fase 5: falta su criterio, que un amigo nuevo juegue sin que le expliquen nada. También instalarla en un Android y un iPhone de verdad, y escuchar los sonidos ahí.
 
 **Más adelante, a elección:** vista isométrica, combinaciones de expansiones, bots para reemplazar ausentes, traspaso de anfitrión y estadísticas históricas.
 
