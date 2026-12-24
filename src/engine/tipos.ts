@@ -262,10 +262,6 @@ export interface Scenario {
   puntosParaGanar: number
 }
 
-export interface ManualChapter {
-  titulo: string
-}
-
 /** Los módulos se aplican en orden: acciones y fases posteriores reemplazan a las anteriores. */
 export interface RuleModule {
   id: string
@@ -277,5 +273,4 @@ export interface RuleModule {
   score(state: GameState, jugador: JugadorId): number
   /** Lo que el módulo deja ver a ese jugador. Lo que ninguno devuelve queda oculto. */
   redact(state: GameState, jugador: JugadorId): Partial<PlayerView>
-  manual: ManualChapter
 }

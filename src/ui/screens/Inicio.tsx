@@ -16,6 +16,7 @@ import css from './Inicio.module.css'
 export function Inicio({ codigo = '' }: { codigo?: string }) {
   const [online, setOnline] = useState(true)
   const guardada = useMesa((s) => s.guardada)
+  const abrirManual = useMesa((s) => s.abrirManual)
   const modo = (valor: boolean, nombre: string, texto: string) => (
     <label>
       <input type="radio" name="modo" checked={online === valor} onChange={() => setOnline(valor)} />
@@ -38,7 +39,10 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
         </div>
       </fieldset>
       {online ? <Online codigo={codigo} /> : <EnUnCelular />}
-      <Sonido />
+      <div className={paneles.dos}>
+        <Sonido />
+        <button type="button" onClick={() => abrirManual('')}>Manual</button>
+      </div>
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
     </main>
   )

@@ -73,7 +73,7 @@ export function Construir({ vista, pistas, alElegir, alCerrar }: Props) {
     )
 
   return (
-    <Hoja titulo="Construir" alCerrar={alCerrar}>
+    <Hoja titulo="Construir" ayuda="costos" alCerrar={alCerrar}>
       <ul className={css.opciones}>
         {pieza('camino', 0)}
         {pieza('poblado', PUNTOS.poblado)}

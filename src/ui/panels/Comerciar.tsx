@@ -19,7 +19,7 @@ export function Comerciar({ mesa, alCerrar }: { mesa: Mesa; alCerrar(): void }) 
     <button aria-pressed={con === cual} onClick={() => setCon(cual)}>{nombre}</button>
   )
   return (
-    <Hoja titulo="Comerciar" alCerrar={alCerrar}>
+    <Hoja titulo="Comerciar" ayuda={con === 'banco' ? 'banco' : 'comercio'} alCerrar={alCerrar}>
       <div className={css.pestañas}>
         {pestaña('jugadores', 'Con jugadores')}
         {pestaña('banco', 'Banco y puertos')}

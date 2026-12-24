@@ -14,9 +14,10 @@ const ESPERA = 400
  * El paisaje convertido en imagen: son miles de trazos, y volver a pintarlos en cada cuadro del zoom traba un celular.
  * `null` mientras se prepara, o si el navegador no pudo: ahí se dibuja directo.
  */
-function useImagen(dibujo: string, { x, y, w, h }: Geometria['total']): string | null {
+function useImagen(dibujo: string, { x, y, w, h }: Geometria['total'], fija: boolean): string | null {
   const [imagen, setImagen] = useState<{ dibujo: string; url: string } | null>(null)
   useEffect(() => {
+    if (fija) return // sin zoom no hace falta
     let url: string | undefined
     let sigue = true
     const lienzo = document.createElement('canvas')
@@ -41,13 +42,13 @@ function useImagen(dibujo: string, { x, y, w, h }: Geometria['total']): string |
       clearTimeout(reloj)
       if (url) URL.revokeObjectURL(url)
     }
-  }, [dibujo, x, y, w, h])
+  }, [dibujo, x, y, w, h, fija])
   return imagen?.dibujo === dibujo ? imagen.url : null
 }
 
-export const Isla = memo(function Isla({ tablero, geo }: { tablero: Tablero; geo: Geometria }) {
+export const Isla = memo(function Isla({ tablero, geo, fija = false }: { tablero: Tablero; geo: Geometria; fija?: boolean }) {
   const dibujo = paisaje(tablero, geo)
-  const imagen = useImagen(dibujo, geo.total)
+  const imagen = useImagen(dibujo, geo.total, fija)
   const { x, y, w, h } = geo.total
   return (
     <>

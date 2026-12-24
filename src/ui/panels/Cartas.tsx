@@ -3,6 +3,7 @@ import { CARTAS, RECURSOS } from '../../engine/index.ts'
 import type { Action, ActionHints, Carta, PlayerView, Recurso } from '../../engine/index.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { IconoRecurso } from '../dibujos.tsx'
+import { Ayuda } from '../manual/Manual.tsx'
 import { CARTA } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
 import { cartasEnMano } from './Mano.tsx'
@@ -30,7 +31,7 @@ export function Cartas({ vista, pistas, alCerrar }: { vista: PlayerView; pistas:
     const faltan = cuantas - recursos.length
     const veces = (r: Recurso) => recursos.filter((x) => x === r).length
     return (
-      <Hoja titulo={CARTA[eligiendo].nombre} alCerrar={alCerrar}>
+      <Hoja titulo={CARTA[eligiendo].nombre} ayuda={`carta-${eligiendo}`} alCerrar={alCerrar}>
         <p>{eligiendo === 'abundancia' ? cuantas === 1 ? 'Elegí 1 carta del banco.' : `Elegí ${cuantas} cartas del banco. Pueden ser iguales.` : 'Elegí el recurso que te van a dar todos.'}</p>
         <div className={css.mano}>
           {RECURSOS.map((r) => (
@@ -72,7 +73,7 @@ export function Cartas({ vista, pistas, alCerrar }: { vista: PlayerView; pistas:
   }
 
   return (
-    <Hoja titulo="Tus cartas de desarrollo" alCerrar={alCerrar}>
+    <Hoja titulo="Tus cartas" ayuda="cartas" alCerrar={alCerrar}>
       {cartasEnMano(vista) === 0 && <p>No tenés ninguna. Se compran en Construir y se juega una por turno.</p>}
       <ul className={css.opciones}>
         {CARTAS.filter((c) => desarrollo[c] + nuevas[c] > 0).map((c) => (
@@ -84,6 +85,7 @@ export function Cartas({ vista, pistas, alCerrar }: { vista: PlayerView; pistas:
                 <small className={css.nueva}>{nuevas[c]} de este turno: se {nuevas[c] === 1 ? 'juega' : 'juegan'} desde el próximo.</small>
               )}
             </span>
+            <Ayuda de={`carta-${c}`} />
             {c !== 'punto' && (
               <button
                 aria-label={`Jugar ${CARTA[c].nombre}`}

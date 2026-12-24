@@ -27,5 +27,4 @@ export const cincoSeis: RuleModule = {
   },
   score: () => 0,
   redact: () => ({}),
-  manual: { titulo: '5 y 6 jugadores' },
 }

@@ -104,7 +104,6 @@ interface RuleModule {
   phases: PhaseDefinitions        // pasos extra del turno
   score(state, playerId): number
   redact(state, playerId)         // qué se oculta a cada uno
-  manual: ManualChapter           // su capítulo de ayuda
 }
 ```
 

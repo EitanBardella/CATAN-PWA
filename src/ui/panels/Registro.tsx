@@ -11,7 +11,7 @@ export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar
   const revancha = useMesa((s) => s.revancha)
   const [seguro, setSeguro] = useState(false)
   return (
-    <Hoja titulo="Qué pasó" alCerrar={alCerrar}>
+    <Hoja titulo="Qué pasó" ayuda="volver" alCerrar={alCerrar}>
       <ol className={css.registro} reversed>
         {registro.map((e, i) => (
           <li key={i} data-turno={e.tipo === 'turno'}>{narrar(e, nombres, vista)}</li>

@@ -623,5 +623,4 @@ export const base: RuleModule = {
       yo: { id, mano, desarrollo, nuevas, puntos: puntaje(s, id) },
     }
   },
-  manual: { titulo: 'Juego base' },
 }

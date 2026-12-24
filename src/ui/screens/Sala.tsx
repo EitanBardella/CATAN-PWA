@@ -15,6 +15,7 @@ import css from './Inicio.module.css'
 export function Sala({ sala }: { sala: Datos }) {
   const { codigo, soyAnfitrion, cortada, jugadores, opciones, yo } = sala
   const salir = useMesa((s) => s.salir)
+  const abrirManual = useMesa((s) => s.abrirManual)
   const [copiado, setCopiado] = useState(false)
   const mio = jugadores[yo]
   const enlace = enlaceDe(codigo)
@@ -101,6 +102,7 @@ export function Sala({ sala }: { sala: Datos }) {
               {mio?.listo ? `Listo. Falta que ${jugadores[0]?.nombre} empiece` : 'Estoy listo'}
             </button>
           )}
+          <button onClick={() => abrirManual('crear-sala')}>Manual</button>
           <button onClick={salir}><Icono de="cerrar" size={14} /> {soyAnfitrion ? 'Cerrar la sala' : 'Salir de la sala'}</button>
         </>
       )}

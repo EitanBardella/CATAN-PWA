@@ -9,7 +9,7 @@ import css from './paneles.module.css'
 export function Jugadores({ vista, nombres, alCerrar }: { vista: PlayerView; nombres: readonly string[]; alCerrar(): void }) {
   const { jugadores, premios, banco, mazo, puntosParaGanar } = vista
   return (
-    <Hoja titulo="Jugadores y banco" alCerrar={alCerrar}>
+    <Hoja titulo="Jugadores y banco" ayuda="ganar" alCerrar={alCerrar}>
       <table className={css.tabla}>
         <thead>
           <tr>

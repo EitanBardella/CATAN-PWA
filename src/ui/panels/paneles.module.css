@@ -404,6 +404,7 @@ button.carta:disabled {
 }
 
 .titulo h2 {
+  flex: 1;
   font-size: 1.25rem;
 }
 

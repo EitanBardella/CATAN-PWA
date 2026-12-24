@@ -7,6 +7,7 @@ import { alrededor } from '../board/Detalle.tsx'
 import { Tablero } from '../board/Tablero.tsx'
 import type { Lugares } from '../board/Tablero.tsx'
 import { Icono, Insignia } from '../dibujos.tsx'
+import { Ayuda, ayudaDe } from '../manual/Manual.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Cartas } from '../panels/Cartas.tsx'
 import { Comerciar } from '../panels/Comerciar.tsx'
@@ -269,11 +270,10 @@ export function Partida({ mesa }: { mesa: Mesa }) {
       <Tablero key={vista.tiradaInicial.join()} vista={vista} nombres={nombres} lugares={lugares} onElegir={setElegido}>
         {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
-        {enLinea && !termino && (
-          <div className={css.esquina}>
-            <button aria-label="Reaccionar" onClick={() => setHoja('reaccionar')}><Icono de="reaccion" /></button>
-          </div>
-        )}
+        <div className={css.esquina}>
+          <Ayuda de={ayudaDe(vista, pieza)} />
+          {enLinea && !termino && <button aria-label="Reaccionar" onClick={() => setHoja('reaccionar')}><Icono de="reaccion" /></button>}
+        </div>
       </Tablero>
       <div className={css.abajo}>
         {zona()}

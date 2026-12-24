@@ -57,6 +57,9 @@ interface EstadoMesa {
   sinGuardar: boolean
   sonido: boolean
   cambiarSonido(): void
+  /** La sección abierta del manual. Vacía es el índice y `null`, cerrado. */
+  manual: string | null
+  abrirManual(seccion: string | null): void
   empezar(config: GameConfig, nombres: readonly string[], semilla?: string): void
   /** Devuelve si el motor la aceptó. Online, si se mandó y parecía válida: el motivo de un rechazo llega como aviso. */
   enviar(accion: Action): boolean
@@ -115,6 +118,8 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
   guardada: null,
   sinGuardar: false,
   sonido: leerSonido(),
+  manual: null,
+  abrirManual: (manual) => set({ manual }),
 
   cambiarSonido() {
     const sonido = !get().sonido
