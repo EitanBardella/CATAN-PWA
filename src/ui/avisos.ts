@@ -1,0 +1,72 @@
+// Lo que llama la atención fuera de la pantalla: sonidos, vibración y título de la pestaña.
+import { useEffect, useRef } from 'react'
+import { APP_NAME } from '../config.ts'
+import type { Evento, JugadorId } from '../engine/index.ts'
+import { sonar } from '../pwa/sonido.ts'
+import type { Sonido } from '../pwa/sonido.ts'
+import type { Mesa } from '../store/mesa.ts'
+import { useMesa } from '../store/mesa.ts'
+import { cantidadDe } from './cuentas.ts'
+
+/** Cómo suena lo que acaba de pasar, para quien mira. */
+export function sonidosDe(eventos: readonly Evento[], yo: JugadorId): Sonido[] {
+  const suenan = eventos.flatMap((e): Sonido[] => {
+    switch (e.tipo) {
+      case 'tirada':
+        return e.dados[0] + e.dados[1] === 7 ? ['dados', 'ladron'] : ['dados']
+      case 'produccion':
+        return cantidadDe(e.cobros[yo]!) > 0 ? ['cobro'] : []
+      case 'construccion':
+        return ['construir']
+      case 'ladron':
+        return ['ladron']
+      case 'descarte':
+      case 'compra':
+      case 'carta-jugada':
+        return ['carta']
+      case 'comercio':
+      case 'abundancia':
+      case 'monopolio':
+        return ['comercio']
+      case 'victoria':
+        return ['victoria']
+      default:
+        return []
+    }
+  })
+  return [...new Set(suenan)]
+}
+
+/** Lo que se espera de quien mira, o `null`. En un solo celular no hace falta: lo dice la pantalla. */
+export function llamadoDe({ vista, pistas, enLinea }: Mesa): string | null {
+  const { fase, turno, yo, ofertas } = vista
+  if (!enLinea || enLinea.cortada || fase.tipo === 'fin') return null
+  if (pistas.descartar > 0) return 'Tenés que descartar'
+  if (turno.activo === yo.id) return fase.tipo === 'descartar' ? null : 'Te toca'
+  return fase.tipo === 'accion' && ofertas.some((o) => o.de !== yo.id && o.respuestas[yo.id] === undefined) ? 'Te ofrecen un cambio' : null
+}
+
+export function useAvisos(mesa: Mesa): void {
+  const { vista, registro } = mesa
+  const conSonido = useMesa((s) => s.sonido)
+  const llamado = llamadoDe(mesa)
+  const miTurno = vista.turno.activo === vista.yo.id
+  // Lo que ya estaba al abrir no suena.
+  const antes = useRef({ registro: registro.length, miTurno: false, llamado: null as string | null })
+
+  useEffect(() => {
+    const { registro: largo, miTurno: eraMio, llamado: previo } = antes.current
+    antes.current = { registro: registro.length, miTurno, llamado }
+    // Dentro del turno propio no hace falta avisar otra vez.
+    const llama = llamado !== null && llamado !== previo && !(miTurno && eraMio)
+    if (llama) navigator.vibrate?.(200)
+    if (!conSonido) return
+    const nuevos = registro.length === largo ? [] : sonidosDe(vista.eventos, vista.yo.id)
+    sonar([...nuevos, ...(llama ? (['turno'] as const) : [])])
+  }, [registro.length, vista, miTurno, llamado, conSonido])
+
+  useEffect(() => {
+    document.title = llamado ? `● ${llamado} - ${APP_NAME}` : APP_NAME
+    return () => void (document.title = APP_NAME)
+  }, [llamado])
+}

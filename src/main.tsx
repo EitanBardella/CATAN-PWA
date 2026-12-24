@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { despertarSonido } from './pwa/sonido'
 import { alAbrir } from './store/sala'
 import { App } from './ui/App'
 import { vigilarToques } from './ui/toques'
@@ -11,6 +12,7 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Falta el elemento #root en index.html')
 
 vigilarToques()
+addEventListener('click', despertarSonido, true)
 alAbrir(location.hash)
 createRoot(root).render(
   <StrictMode>

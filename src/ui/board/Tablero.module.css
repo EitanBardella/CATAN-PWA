@@ -63,9 +63,33 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .marca {
-    animation: none;
+.cae {
+  animation: caer 0.35s cubic-bezier(0.3, 0, 0.6, 1.4);
+}
+
+@keyframes caer {
+  from {
+    transform: translateY(-0.7px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+.ladron {
+  transition: transform 0.6s ease-in-out;
+}
+
+/* Se enciende y se apaga: queda invisible. */
+.produce {
+  fill: #fff6c2;
+  opacity: 0;
+  pointer-events: none;
+  animation: producir 1.6s 0.5s ease-in-out;
+}
+
+@keyframes producir {
+  25%,
+  60% {
+    opacity: 0.6;
   }
 }
 
@@ -77,6 +101,17 @@
   display: grid;
   gap: 2px;
   pointer-events: none;
+}
+
+.dados svg {
+  animation: rodar 0.55s cubic-bezier(0.2, 0.7, 0.3, 1.2);
+}
+
+@keyframes rodar {
+  from {
+    transform: translate(-90px, -60px) rotate(-400deg);
+    opacity: 0;
+  }
 }
 
 .dados svg:first-child {

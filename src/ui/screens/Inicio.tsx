@@ -7,6 +7,7 @@ import type { Opciones as Valor } from '../../net/protocolo.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { crearSala, leerCodigo, retomar, unirse } from '../../store/sala.ts'
 import { Aviso } from '../panels/Aviso.tsx'
+import { Sonido } from '../panels/Sonido.tsx'
 import { Opciones } from '../panels/Opciones.tsx'
 import paneles from '../panels/paneles.module.css'
 import css from './Inicio.module.css'
@@ -37,6 +38,7 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
         </div>
       </fieldset>
       {online ? <Online codigo={codigo} /> : <EnUnCelular />}
+      <Sonido />
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
     </main>
   )

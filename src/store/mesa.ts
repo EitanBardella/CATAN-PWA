@@ -5,7 +5,7 @@ import { apply, createGame, legalActions, viewFor } from '../engine/index.ts'
 import type { Action, ActionHints, Evento, GameConfig, GameState, JugadorId, PlayerView } from '../engine/index.ts'
 import { REGISTRO_MAXIMO, semillaNueva } from '../net/anfitrion.ts'
 import type { Lobby } from '../net/protocolo.ts'
-import { borrar, guardar } from './guardado.ts'
+import { borrar, guardar, guardarSonido, leerSonido } from './guardado.ts'
 import type { Guardado } from './guardado.ts'
 
 export interface Mesa {
@@ -51,6 +51,8 @@ interface EstadoMesa {
   guardada: { codigo?: string; volviendo: boolean } | null
   /** El navegador no dejó guardar: si se recarga, se pierde. */
   sinGuardar: boolean
+  sonido: boolean
+  cambiarSonido(): void
   empezar(config: GameConfig, nombres: readonly string[], semilla?: string): void
   /** Devuelve si el motor la aceptó. Online, si se mandó y parecía válida: el motivo de un rechazo llega como aviso. */
   enviar(accion: Action): boolean
@@ -108,6 +110,13 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
   aviso: null,
   guardada: null,
   sinGuardar: false,
+  sonido: leerSonido(),
+
+  cambiarSonido() {
+    const sonido = !get().sonido
+    guardarSonido(sonido)
+    set({ sonido })
+  },
 
   empezar(config, nombres, semilla = semillaNueva()) {
     partida = createGame(config, semilla)

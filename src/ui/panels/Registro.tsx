@@ -3,6 +3,7 @@ import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { narrar } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
+import { Sonido } from './Sonido.tsx'
 import css from './paneles.module.css'
 
 export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
@@ -16,10 +17,11 @@ export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar
           <li key={i} data-turno={e.tipo === 'turno'}>{narrar(e, nombres, vista)}</li>
         )).toReversed()}
       </ol>
+      <Sonido />
       {seguro ? (
         <div className={css.salir}>
           <p>
-            {!enLinea && 'La partida se pierde: todavía no se guarda.'}
+            {!enLinea && 'Si la abandonás, no se puede recuperar.'}
             {enLinea?.soyAnfitrion && 'Tu dispositivo hace de árbitro: si te vas, la partida se termina para todos.'}
             {enLinea?.soyAnfitrion === false && 'Si te vas no vas a poder volver, y los demás no van a poder seguir sin vos.'}
           </p>

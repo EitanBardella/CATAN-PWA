@@ -21,6 +21,7 @@ import { Registro } from '../panels/Registro.tsx'
 import { Rivales } from '../panels/Rivales.tsx'
 import { cartas, enLista, hexConRecurso, listar, mientrasEsperabas, narrar } from '../textos.ts'
 import { siEsSuelto } from '../toques.ts'
+import { useAvisos } from '../avisos.ts'
 import { Final } from './Final.tsx'
 import css from './Partida.module.css'
 
@@ -56,6 +57,7 @@ export function Partida({ mesa }: { mesa: Mesa }) {
   const [pieza, setPieza] = useState<Pieza | null>(null)
   const [elegido, setElegido] = useState<number | null>(null)
   const termino = fase.tipo === 'fin'
+  useAvisos(mesa)
 
   // La partida se guarda sola. Si el navegador no deja, que un toque en “recargar” no la borre sin preguntar.
   const sinGuardar = useMesa((s) => s.sinGuardar)

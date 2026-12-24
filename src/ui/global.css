@@ -72,3 +72,12 @@ button[aria-disabled='true'] {
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--tinta);
 }
+
+/* Quien pidió menos movimiento ve directamente el resultado. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

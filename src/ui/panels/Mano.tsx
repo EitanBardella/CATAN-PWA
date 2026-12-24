@@ -25,7 +25,7 @@ export function Mano({ vista, nombres }: { vista: PlayerView; nombres: readonly 
         {RECURSOS.map((r) => (
           <li key={r} className={css.carta} data-recurso={r} data-vacia={yo.mano[r] === 0} aria-label={contar(yo.mano[r], r)}>
             <IconoRecurso de={r} size={30} />
-            <b>{yo.mano[r]}</b>
+            <b key={yo.mano[r]}>{yo.mano[r]}</b>
             <span>{r}</span>
           </li>
         ))}

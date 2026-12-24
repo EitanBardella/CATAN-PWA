@@ -101,6 +101,12 @@ export function Tablero({ vista, nombres, lugares, onElegir }: Props) {
         onClick={tocar}
       >
         <Isla tablero={tablero} geo={geo} />
+        {/* Los terrenos que acaban de producir. */}
+        {vista.eventos.some((e) => e.tipo === 'produccion') && dados && tablero.hexes.map(({ ficha }, i) =>
+          ficha !== dados[0] + dados[1] || i === ladron ? null : (
+            <polygon key={i} points={HEX} transform={mover(geo.centros[i]!, ' scale(.94)')} className={css.produce} />
+          ),
+        )}
         <Piezas
           geo={geo}
           edificios={edificios}
@@ -108,6 +114,7 @@ export function Tablero({ vista, nombres, lugares, onElegir }: Props) {
           ladron={ladron}
           ladronSeVa={lugares?.pieza === 'ladron' && lugares.elegido !== null}
           colorDe={colorDe}
+          eventos={vista.eventos}
         >
           {lugares && puntosDe && lugares.ids.map((id) => {
             const elegido = id === lugares.elegido

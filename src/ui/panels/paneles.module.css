@@ -378,12 +378,6 @@ button.carta:disabled {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hoja {
-    animation: none;
-  }
-}
-
 @media (min-width: 900px) {
   .hoja {
     margin: auto;
@@ -622,4 +616,21 @@ button.carta:disabled {
 
 .salir .ancho {
   grid-column: 1 / -1;
+}
+
+.mano b {
+  animation: contar 0.3s ease-out;
+}
+
+@keyframes contar {
+  from {
+    transform: scale(1.7);
+  }
+}
+
+.sonido {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }

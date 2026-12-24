@@ -32,6 +32,8 @@ const ICONO = {
   comerciar: 'M4 8h14l-4-4M20 16H6l4 4',
   cerrar: 'M5 5l14 14M19 5L5 19',
   registro: 'M5 5h14M5 10h14M5 15h14M5 20h9',
+  sonido: 'M4 9h4l5-4v14l-5-4H4zM16 9q2 3 0 6M19 6q4 6 0 12',
+  silencio: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
 } as const
 
 export function Icono({ de, size = 24 }: { de: keyof typeof ICONO; size?: number }) {
