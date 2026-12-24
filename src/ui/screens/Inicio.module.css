@@ -199,3 +199,13 @@
   margin-top: 6px;
   font-size: 0.875rem;
 }
+
+.nueva {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 2px solid var(--laton);
+  border-radius: 10px;
+}

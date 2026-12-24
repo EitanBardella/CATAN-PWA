@@ -37,7 +37,7 @@ const RECHAZO: Record<Rechazo, string> = {
   llena: 'La sala está llena.',
   empezada: 'Esa partida ya empezó.',
   'otra-pestana': OTRA_PESTANA,
-  version: 'Quien creó la sala tiene otra versión de la app. Recarguen la página los dos y prueben de nuevo.',
+  version: 'Quien creó la sala tiene otra versión de la app. Vuelvan los dos al inicio, toquen Actualizar si aparece, y prueben de nuevo.',
 }
 export const SE_CORTO = 'Se cortó la conexión con quien creó la sala.'
 export const SE_CERRO = 'Quien creó la sala la cerró.'

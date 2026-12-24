@@ -4,6 +4,7 @@ import { APP_NAME, AVISO_NO_OFICIAL } from '../../config'
 import { PUNTOS_PARA_GANAR } from '../../engine/index.ts'
 import { LARGO_ALIAS } from '../../net/protocolo.ts'
 import type { Opciones as Valor } from '../../net/protocolo.ts'
+import { actualizar, instalada, instalar, usePwa } from '../../pwa/instalar.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { crearSala, leerCodigo, retomar, unirse } from '../../store/sala.ts'
 import { Aviso } from '../panels/Aviso.tsx'
@@ -17,6 +18,7 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
   const [online, setOnline] = useState(true)
   const guardada = useMesa((s) => s.guardada)
   const abrirManual = useMesa((s) => s.abrirManual)
+  const { nueva, pedido } = usePwa()
   const modo = (valor: boolean, nombre: string, texto: string) => (
     <label>
       <input type="radio" name="modo" checked={online === valor} onChange={() => setOnline(valor)} />
@@ -31,6 +33,12 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
   return (
     <main className={css.inicio}>
       <h1>{APP_NAME}</h1>
+      {nueva && (
+        <div className={css.nueva}>
+          <p>Hay una versión nueva.</p>
+          <button onClick={actualizar}>Actualizar</button>
+        </div>
+      )}
       <fieldset>
         <legend>Cómo juegan</legend>
         <div className={css.tableros}>
@@ -43,6 +51,8 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
         <Sonido />
         <button type="button" onClick={() => abrirManual('')}>Manual</button>
       </div>
+      {/* Donde el navegador no ofrece instalar, como en el iPhone, el manual dice cómo se hace. */}
+      {!instalada() && <button type="button" onClick={() => (pedido ? void instalar() : abrirManual('instalar'))}>Instalar la app</button>}
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
     </main>
   )

@@ -563,12 +563,13 @@ export const CAPITULOS: readonly Capitulo[] = [
           `${APP_NAME} funciona en el navegador, pero instalada ocupa toda la pantalla y se abre desde su ícono, también sin internet.`,
           {
             lista: [
-              'Android o PC, con Chrome o Edge: tocá Instalar en el inicio. Si no aparece, buscá Instalar en el menú del navegador.',
+              'Android o PC, con Chrome o Edge: tocá Instalar la app en el inicio. Si en vez de instalarse se abre esta página, buscá Instalar en el menú del navegador.',
               'iPhone o iPad: en Safari, tocá Compartir y después Agregar a inicio.',
             ],
           },
+          'En iPhone, instalala antes de empezar: lo que jugabas en Safari no pasa a la app instalada, y los enlaces de las salas se abren en Safari. Para entrar desde la app, escribí el código.',
           'Sin internet podés jugar en un solo celular y leer este manual. Para jugar online hace falta conexión.',
-          'Cuando hay una versión nueva, la app te avisa en el inicio y vos decidís cuándo actualizar. Nunca se actualiza en medio de una partida.',
+          'Cuando hay una versión nueva, la app te avisa en el inicio y vos decidís cuándo actualizar. Mientras tanto sigue la que tenías, así no se corta una partida.',
         ],
       },
       {
@@ -582,7 +583,7 @@ export const CAPITULOS: readonly Capitulo[] = [
               'No aparece la sala: revisá el código y que quien la creó tenga la app abierta y la pantalla encendida.',
               'La sala está llena o la partida ya empezó: no se puede sumar nadie más. Quien ya estaba jugando sí puede volver.',
               'Alguien no logra entrar: que pruebe con otra red. Pasar de datos móviles a wifi, o al revés, suele resolverlo. Algunas redes de trabajo o de escuelas bloquean este tipo de conexión.',
-              'Dice que hay otra versión: recarguen la página los dos.',
+              'Dice que hay otra versión: vuelvan los dos al inicio y toquen Actualizar donde aparezca.',
               'Dice que la abriste en otra pestaña: seguí jugando en esa, o tocá Volver a conectarme para traerla a esta.',
             ],
           },
