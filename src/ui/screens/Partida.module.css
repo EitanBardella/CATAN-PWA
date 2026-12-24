@@ -213,6 +213,26 @@ p.renglon {
   padding: 0;
 }
 
+/* Apaisado: los ajustes van arriba a la derecha y el chat sigue abajo a la izquierda. El tablero se toca igual por el medio. */
+@media (orientation: landscape) {
+  .esquina {
+    inset: 6px;
+    grid-template-rows: auto 1fr;
+    pointer-events: none;
+  }
+
+  .esquina button {
+    grid-row: 2;
+    place-self: end start;
+    pointer-events: auto;
+  }
+
+  .esquina .ajustes {
+    grid-row: 1;
+    place-self: start end;
+  }
+}
+
 .esquina button:has(.sinLeer) {
   position: relative;
 }
@@ -278,9 +298,26 @@ p.renglon {
   }
 
   .esquina {
-    left: 12px;
-    bottom: 12px;
-    gap: 10px;
+    inset: 12px;
+  }
+
+  /* En la punta de la pantalla. La columna le deja un renglón libre, que no se desliza. */
+  .esquina .ajustes {
+    position: fixed;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    width: 56px;
+    height: 56px;
+  }
+
+  .ajustes svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .abajo {
+    border-top: 64px solid transparent;
   }
 
   .esquina button {

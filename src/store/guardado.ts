@@ -15,7 +15,7 @@ export type Guardado =
 const PARTIDA = 'mesa-de-hexagonos-partida'
 const TOKEN = 'mesa-de-hexagonos-token'
 /** Lo que cada uno prende o apaga en su dispositivo. */
-const GUSTO = { sonido: 'mesa-de-hexagonos-sonido', chat: 'mesa-de-hexagonos-chat' } as const
+const GUSTO = { sonido: 'mesa-de-hexagonos-sonido', vibracion: 'mesa-de-hexagonos-vibracion', chat: 'mesa-de-hexagonos-chat' } as const
 type Gusto = keyof typeof GUSTO
 
 /** Devuelve si se pudo: puede no haber lugar, o el navegador puede no dejar. */

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, empezarPartida, tocarSinEsperar } from './ayuda.ts'
+import { abrirLocal, abrirManual, empezarPartida, tocarSinEsperar } from './ayuda.ts'
 import { SECCIONES } from '../../src/ui/manual/contenido.ts'
 
 /** El manual en PC: un libro de dos páginas. En el celular es otra pantalla (`manual.spec.ts`). */
@@ -63,7 +63,7 @@ test('el índice entra entero, sin desplazar, también en plena partida', async 
   await abrirLocal(page)
   await empezarPartida(page)
   await page.getByRole('button', { name: /^Soy / }).click()
-  await page.getByRole('button', { name: /^Ayuda: / }).click()
+  await abrirManual(page)
   await boton(page, 'Índice').click()
   expect(await sobra(page)).toEqual([0, 0])
   await page.getByRole('checkbox', { name: 'Solo lo de esta partida' }).uncheck()

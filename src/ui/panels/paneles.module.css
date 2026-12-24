@@ -657,11 +657,21 @@ button.carta:disabled {
   }
 }
 
-.sonido {
+.ajuste {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.contenido .ajuste {
+  justify-content: start;
+  min-height: 54px;
+}
+
+.version {
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .hecho {

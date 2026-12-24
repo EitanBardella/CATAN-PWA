@@ -1,7 +1,11 @@
+import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 import { APP_NAME } from './src/config.ts'
+
+// La versión que se ve en los ajustes: el día y el código del último commit. Cambia sola en cada publicación.
+process.env['VITE_VERSION'] = execSync('git log -1 --date=format:%d/%m/%Y "--format=%cd · %h"', { encoding: 'utf8' }).trim()
 
 export default defineConfig({
   base: '/CATAN-PWA/', // nombre del repo en GitHub Pages

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { sortear } from './ayuda.ts'
+import { TABLETS, sortear, tocarSuelto } from './ayuda.ts'
 import { empezarOnline } from './empezar.ts'
 import { RECURSOS } from '../../src/engine/index.ts'
 import { foto, jugarHastaGanar, leerMano } from './jugar.ts'
@@ -63,6 +63,15 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   const pido = RECURSOS.find((r) => r !== doy && suya[r] > 0)!
   const antes = (await uno.getByRole('group', { name: 'Tablero' }).boundingBox())!
 
+  for (const p of paginas) {
+    await p.evaluate(() => {
+      const vibro: unknown[] = []
+      Object.assign(window, { vibro })
+      navigator.vibrate = (patron) => vibro.push(patron) > 0
+    })
+  }
+  const vibro = (p: Page) => p.evaluate(() => (window as unknown as { vibro: unknown[] }).vibro)
+
   await boton(activo, 'Comerciar').click()
   await doyPido(activo, 'Doy', doy)
   await doyPido(activo, 'Pido', pido)
@@ -74,6 +83,8 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   await expect(estado(uno)).toContainText('Tocá para responder')
   expect(await uno.getByRole('group', { name: 'Tablero' }).boundingBox()).toEqual(antes)
   await foto(uno, 'comercio-aviso')
+  expect(await vibro(uno)).toEqual([[50, 70, 50]])
+  expect(await vibro(activo)).toEqual([])
   await estado(uno).click()
   await foto(uno, 'comercio-responder')
   await boton(uno, 'Aceptar').click()
@@ -137,6 +148,10 @@ test('comercio online: ofrecer, aceptar, contraofertar y cerrar', async ({ playw
   await activo.getByRole('button', { name: /^Cambiar con/ }).click()
   await expect(activo.getByRole('dialog')).toHaveCount(0)
   await expect.poll(() => leerMano(activo)).toEqual(mia)
+
+  // Al terminar, vibra distinto y solo a quien le toca.
+  await tocarSuelto(boton(activo, 'Terminar'))
+  await expect.poll(async () => (await Promise.all(paginas.map(vibro))).filter((v) => JSON.stringify(v.at(-1)) === '[120]').length).toBe(1)
   await cerrar()
 })
 
@@ -320,14 +335,14 @@ test('chat: avisa lo que falta leer, no mueve el tablero, tiene límites y se pu
 
   // Entra en cualquier pantalla. En PC se suma a lo demás en vez de taparlo.
   const derecho = beto.viewportSize()!
-  for (const [width, height] of [[863, 360], [640, 360], [360, 640], [1440, 900], [1024, 600]] as const) {
+  for (const [width, height] of [[863, 360], [640, 360], [360, 640], [1440, 900], [1024, 600], ...TABLETS] as const) {
     await beto.setViewportSize({ width, height })
     for (const b of ['Enviar', 'Cerrar el chat', 'Silenciar el chat']) {
       await boton(beto, b).scrollIntoViewIfNeeded()
       await expect(boton(beto, b)).toBeInViewport({ ratio: 1 })
     }
-    await expect(boton(beto, 'Construir')).toHaveCount(width >= 900 ? 1 : 0)
-    await foto(beto, `chat-${width}`)
+    await expect(boton(beto, 'Construir')).toHaveCount(width / height > 1.45 && width >= 900 ? 1 : 0)
+    await foto(beto, `chat-${width}x${height}`)
   }
   await beto.setViewportSize(derecho)
 

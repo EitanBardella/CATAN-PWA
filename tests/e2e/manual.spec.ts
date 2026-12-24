@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, elegirCuantos, empezarPartida, fijarSemilla, tocarSinEsperar, tocarSuelto } from './ayuda.ts'
+import { abrirLocal, abrirManual, elegirCuantos, empezarPartida, fijarSemilla, tocarSinEsperar, tocarSuelto } from './ayuda.ts'
 import { SECCIONES } from '../../src/ui/manual/contenido.ts'
 
 const carpeta = process.env['CAPTURAS']
@@ -43,12 +43,12 @@ test('desde el inicio: índice, buscador y todas las secciones entran a lo ancho
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('en plena partida el “?” abre lo que se está haciendo, y al cerrar todo sigue igual', async ({ page }) => {
+test('en plena partida, desde los ajustes, abre lo que se está haciendo, y al cerrar todo sigue igual', async ({ page }) => {
   await fijarSemilla(page, 1)
   await abrirLocal(page)
   await empezarPartida(page)
   await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
-  await boton(page, 'Ayuda: Tu turno, paso a paso').click()
+  await abrirManual(page)
   await expect(hoja(page, 'Tu turno, paso a paso')).toBeVisible()
   // El índice deja afuera lo de 5 y 6, salvo que se pida todo.
   await boton(page, 'Ver todo el manual').click()
@@ -78,7 +78,7 @@ test('con 5 jugadores el índice trae su capítulo', async ({ page }) => {
   await elegirCuantos(page, 5)
   await empezarPartida(page)
   await tocarSuelto(page.getByRole('button', { name: /^Soy / }))
-  await page.getByRole('button', { name: /^Ayuda: / }).first().click()
+  await abrirManual(page)
   await boton(page, 'Ver todo el manual').click()
   await expect(boton(page, 'La segunda parte del turno')).toBeVisible()
 })

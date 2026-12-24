@@ -58,6 +58,8 @@ interface EstadoMesa {
   sinGuardar: boolean
   sonido: boolean
   cambiarSonido(): void
+  vibracion: boolean
+  cambiarVibracion(): void
   /** Sin silenciar: el chat avisa y suena. Silenciado se puede leer igual. */
   avisosDeChat: boolean
   cambiarAvisosDeChat(): void
@@ -123,6 +125,7 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
   guardada: null,
   sinGuardar: false,
   sonido: leerGusto('sonido'),
+  vibracion: leerGusto('vibracion'),
   avisosDeChat: leerGusto('chat'),
   manual: null,
   abrirManual: (manual) => set({ manual }),
@@ -131,6 +134,12 @@ export const useMesa = create<EstadoMesa>()((set, get) => ({
     const sonido = !get().sonido
     guardarGusto('sonido', sonido)
     set({ sonido })
+  },
+
+  cambiarVibracion() {
+    const vibracion = !get().vibracion
+    guardarGusto('vibracion', vibracion)
+    set({ vibracion })
   },
 
   cambiarAvisosDeChat() {

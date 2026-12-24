@@ -3,6 +3,7 @@ import type { PlayerView } from '../../engine/index.ts'
 import type { Reloj } from '../../net/invitado.ts'
 import type { Reaccion } from '../../net/protocolo.ts'
 import { sonar } from '../../pwa/sonido.ts'
+import { vibrar } from '../../pwa/vibrar.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { Insignia } from '../dibujos.tsx'
 import { REACCION } from '../textos.ts'
@@ -39,8 +40,9 @@ export function Tiempo({ limite, desde, esMio }: Reloj & { esMio: boolean }) {
   const seAcabo = faltan === 0
   useEffect(() => {
     if (!seAcabo || !esMio) return
-    navigator.vibrate?.(200)
-    if (useMesa.getState().sonido) sonar(['ladron'])
+    const { sonido, vibracion } = useMesa.getState()
+    if (vibracion) vibrar('tiempo')
+    if (sonido) sonar(['ladron'])
   }, [seAcabo, esMio])
   return (
     <span role="timer" className={css.tiempo} data-poco={faltan <= POCO}>

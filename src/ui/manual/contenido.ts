@@ -595,10 +595,10 @@ export const CAPITULOS: readonly Capitulo[] = [
         id: 'avisos',
         titulo: 'Sonido, avisos y chat',
         reglas: [],
-        buscar: 'silencio silenciar vibrar temporizador tiempo volumen mensajes escribir reacciones',
+        buscar: 'ajustes engranaje versión silencio silenciar vibrar temporizador tiempo volumen mensajes escribir reacciones',
         cuerpo: [
-          'El sonido se apaga y se prende en el inicio o durante la partida, en la lista de lo que pasó. La app se acuerda de lo que elegiste.',
-          'Online, cuando te toca, el celular vibra si puede, suena una campanita y cambia el título de la pestaña.',
+          'El sonido y la vibración se apagan y se prenden en Ajustes, el botón con el engranaje. La app se acuerda de lo que elegiste. Si tu equipo no puede vibrar, esa opción no aparece.',
+          'Online, cuando te toca o te ofrecen un cambio, el celular vibra, suena una campanita y cambia el título de la pestaña. También vibra cuando cobrás.',
           `Online, el botón con la carita abre el chat: se escribe o se manda una reacción de un toque, y lo ven todos. El número rojo cuenta lo que falta leer. Entran hasta ${CHAT.largo} letras por mensaje y ${CHAT.cuantos} mensajes cada ${CHAT.cada / 1000} segundos.`,
           'El parlante del chat lo silencia: deja de sonar y de contar lo que falta leer, pero se puede abrir igual. Vale solo en tu dispositivo.',
           `Quien crea la sala puede poner un tiempo por turno: ${enLista(TEMPORIZADORES.map((t) => String(t / 60))).replace(' y ', ' o ')} minutos. Es solo un aviso: cuando se acaba, nadie pierde el turno.`,

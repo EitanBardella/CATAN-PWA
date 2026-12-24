@@ -3,7 +3,6 @@ import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { narrar } from '../textos.ts'
 import { Hoja } from './Hoja.tsx'
-import { Sonido } from './Sonido.tsx'
 import css from './paneles.module.css'
 
 export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar }: { mesa: Mesa; alCerrar(): void }) {
@@ -17,7 +16,6 @@ export function Registro({ mesa: { registro, nombres, vista, enLinea }, alCerrar
           <li key={i} data-turno={e.tipo === 'turno'}>{narrar(e, nombres, vista)}</li>
         )).toReversed()}
       </ol>
-      <Sonido />
       {seguro ? (
         <div className={css.salir}>
           <p>

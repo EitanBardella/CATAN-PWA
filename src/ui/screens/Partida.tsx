@@ -9,7 +9,8 @@ import { alrededor } from '../board/Detalle.tsx'
 import { Tablero } from '../board/Tablero.tsx'
 import type { Lugares } from '../board/Tablero.tsx'
 import { Icono, Insignia } from '../dibujos.tsx'
-import { Ayuda, ayudaDe } from '../manual/Manual.tsx'
+import { ayudaDe } from '../manual/Manual.tsx'
+import { Ajustes } from '../panels/Ajustes.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
 import { Cartas } from '../panels/Cartas.tsx'
 import { Comerciar } from '../panels/Comerciar.tsx'
@@ -52,7 +53,7 @@ const DONDE = {
 
 const lugarDe = (a: Colocacion) => ('hex' in a ? a.hex : 'arista' in a ? a.arista : a.vertice)
 
-type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores'
+type Abierta = 'construir' | 'comerciar' | 'cartas' | 'registro' | 'jugadores' | 'ajustes'
 
 export function Partida({ mesa: real }: { mesa: Mesa }) {
   const { mostrada: mesa, clave, paso, recien } = useTirada(real)
@@ -311,7 +312,7 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
         {enLinea?.reloj && <Tiempo key={enLinea.reloj.desde} {...enLinea.reloj} esMio={miTurno} />}
         {enLinea?.reaccion && <Globo key={enLinea.reaccion.numero} {...enLinea.reaccion} vista={vista} nombres={nombres} />}
         <div className={css.esquina}>
-          <Ayuda de={ayudaDe(vista, pieza)} />
+          <button className={css.ajustes} aria-label="Ajustes" onClick={() => setHoja('ajustes')}><Icono de="ajustes" /></button>
           {enLinea && (
             <button aria-label={sinLeer > 0 ? `Chat (${sinLeer} sin leer)` : 'Chat'} aria-expanded={chat} onClick={() => abrirChat(!chat)}>
               <Icono de="reaccion" />
@@ -350,6 +351,7 @@ export function Partida({ mesa: real }: { mesa: Mesa }) {
         )}
         {hoja === 'comerciar' && <Comerciar mesa={mesa} alCerrar={cerrarHoja} />}
         {hoja === 'cartas' && <Cartas vista={vista} pistas={pistas} alCerrar={cerrarHoja} />}
+        {hoja === 'ajustes' && <Ajustes ayuda={ayudaDe(vista, pieza)} alCerrar={cerrarHoja} />}
         {hoja === 'registro' && <Registro mesa={mesa} alCerrar={cerrarHoja} />}
         {hoja === 'jugadores' && <Jugadores vista={vista} nombres={nombres} alCerrar={cerrarHoja} />}
       </div>

@@ -7,8 +7,9 @@ import type { Opciones as Valor } from '../../net/protocolo.ts'
 import { actualizar, instalar, usePwa } from '../../pwa/instalar.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { crearSala, leerCodigo, retomar, unirse } from '../../store/sala.ts'
+import { Icono } from '../dibujos.tsx'
+import { Ajustes } from '../panels/Ajustes.tsx'
 import { Aviso } from '../panels/Aviso.tsx'
-import { Sonido } from '../panels/Sonido.tsx'
 import { Opciones } from '../panels/Opciones.tsx'
 import paneles from '../panels/paneles.module.css'
 import css from './Inicio.module.css'
@@ -16,6 +17,7 @@ import css from './Inicio.module.css'
 /** `codigo` es el del enlace con el que se abrió la app. */
 export function Inicio({ codigo = '' }: { codigo?: string }) {
   const [online, setOnline] = useState(true)
+  const [ajustes, setAjustes] = useState(false)
   const guardada = useMesa((s) => s.guardada)
   const abrirManual = useMesa((s) => s.abrirManual)
   const { nueva, pedido, instalada } = usePwa()
@@ -48,12 +50,13 @@ export function Inicio({ codigo = '' }: { codigo?: string }) {
       </fieldset>
       {online ? <Online codigo={codigo} /> : <EnUnCelular />}
       <div className={paneles.dos}>
-        <Sonido />
-        <button type="button" onClick={() => abrirManual('')}>Manual</button>
+        <button type="button" className={paneles.ajuste} onClick={() => setAjustes(true)}><Icono de="ajustes" /> Ajustes</button>
+        <button type="button" className={paneles.ajuste} onClick={() => abrirManual('')}><Icono de="manual" /> Manual</button>
       </div>
       {/* Donde el navegador no ofrece instalar, como en el iPhone, el manual dice cómo se hace. */}
       {!instalada && <button type="button" onClick={() => (pedido ? void instalar() : abrirManual('instalar'))}>Instalar la app</button>}
       <p className={css.aviso}>{AVISO_NO_OFICIAL}</p>
+      {ajustes && <Ajustes alCerrar={() => setAjustes(false)} />}
     </main>
   )
 }

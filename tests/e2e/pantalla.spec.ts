@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { abrirLocal, elegirCuantos, fijarSemilla, sortear, tocarSinEsperar } from './ayuda.ts'
+import { TABLETS, abrirLocal, abrirManual, elegirCuantos, fijarSemilla, sortear, tocarSinEsperar } from './ayuda.ts'
 
 /** Lo que se tiene que ver y entender en cada tamaño de celular, sobre el tablero al azar. */
 
@@ -14,6 +14,9 @@ const boton = (page: Page, name: string | RegExp) => page.getByRole('button', { 
 const lugares = (page: Page) => page.locator('[data-lugar]')
 const tablero = async (page: Page) => (await page.getByRole('group', { name: 'Tablero' }).boundingBox())!
 const NOMBRES = ['Maximiliano', 'Bernardita', 'Caro', 'Dani', 'Euge', 'Fede']
+
+/** Que no salga un 7 en la primera tirada. */
+const SEMILLA = (jugadores: number) => (jugadores === 3 ? 1 : 5)
 
 async function abrir(page: Page, jugadores: number, semilla: number, letraAncha = false) {
   await fijarSemilla(page, semilla)
@@ -64,7 +67,9 @@ async function revisarPantalla(page: Page, rivales: number) {
   expect(medidas).toEqual({ desborda: false, chicos: [], afuera: [], cortados: [], rivales })
 }
 
-const TAMAÑOS = [
+interface Tamaño { nombre: string; width: number; height: number; minimo: number; letraAncha?: boolean; cuantos?: number[] }
+
+const TAMAÑOS: Tamaño[] = [
   { nombre: 'apaisado', width: 863, height: 360, minimo: 300 },
   { nombre: 'apaisado-chico', width: 640, height: 360, minimo: 230 },
   { nombre: '360x640', width: 360, height: 640, minimo: 260 },
@@ -72,13 +77,17 @@ const TAMAÑOS = [
   // Cada celular trae su tipografía: con una más ancha, los botones tampoco se cortan.
   { nombre: 'apaisado-letra-ancha', width: 863, height: 360, minimo: 300, letraAncha: true },
   { nombre: '360x640-letra-ancha', width: 360, height: 640, minimo: 240, letraAncha: true },
+  // En vertical, casi todo el ancho; apaisada, casi todo el alto.
+  ...TABLETS.map(([width, height]) => ({ nombre: `tablet-${width}x${height}`, width, height, minimo: Math.min(width, height) * (width < height ? 0.78 : 0.85), cuantos: [3, 6] })),
+  { nombre: 'tablet-letra-ancha', width: 768, height: 1024, minimo: 600, letraAncha: true, cuantos: [6] },
+  { nombre: 'tablet-apaisada-letra-ancha', width: 1024, height: 768, minimo: 600, letraAncha: true, cuantos: [6] },
 ]
 
-for (const { nombre, width, height, minimo, letraAncha } of TAMAÑOS) {
-  for (const jugadores of [4, 5, 6]) {
+for (const { nombre, width, height, minimo, letraAncha, cuantos = [4, 5, 6] } of TAMAÑOS) {
+  for (const jugadores of cuantos) {
     test(`${nombre} con ${jugadores}: el tablero se ve grande y entra todo`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await abrir(page, jugadores, 5, letraAncha)
+      await abrir(page, jugadores, SEMILLA(jugadores), letraAncha)
       await foto(page, `${nombre}-${jugadores}-empieza`)
       await boton(page, /^Soy /).click()
       await elegir(page, 2)
@@ -109,7 +118,53 @@ test('girar el celular agranda el tablero y conserva el lugar elegido', async ({
   expect((await tablero(page)).height).toBeGreaterThan(300)
 })
 
-for (const [width, height] of [[412, 839], [360, 640], [863, 360]] as const) {
+for (const jugadores of [3, 6]) {
+  test(`girar la tablet en plena partida no pierde nada, con ${jugadores}`, async ({ page }) => {
+    const girar = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))))
+    }
+    // La primera, acostada, es tan larga que usa las tres columnas de PC.
+    const [corto, largo] = jugadores === 3 ? [800, 1200] : [820, 1180]
+    const vertical = () => girar(corto, largo)
+    const apaisada = () => girar(largo, corto)
+    await vertical()
+    await abrir(page, jugadores, SEMILLA(jugadores))
+    await boton(page, /^Soy /).click()
+    await elegir(page, 3)
+    const antes = await page.getByRole('status').innerText()
+    await apaisada()
+    await expect(page.getByRole('status')).toHaveText(antes)
+    await expect(page.locator('[data-lugar][aria-pressed=true]')).toHaveCount(1)
+    await revisarPantalla(page, jugadores - 1)
+    await colocar(page, 4 * jugadores)
+    await boton(page, 'Tirar dados').click()
+    const dados = page.getByRole('img', { name: /^Dados: / })
+    const salio = await dados.getAttribute('aria-label')
+    await vertical()
+    await revisarPantalla(page, jugadores - 1)
+    await apaisada()
+    await expect(dados).toHaveAttribute('aria-label', salio!)
+    await expect(dados).toBeInViewport({ ratio: 1 })
+    await vertical()
+    await revisarPantalla(page, jugadores - 1)
+
+    // Las hojas siguen abiertas y entran enteras.
+    for (const [nombre, hoja] of [['Ajustes', 'ajustes'], ['Construir', 'construir'], ['Comerciar', 'comerciar'], [/^Cartas/, 'cartas'], [/Ver qué pasó/, 'registro'], [/Bernardita/, 'jugadores'], [null, 'manual']] as const) {
+      if (nombre) await boton(page, nombre).first().click()
+      else await abrirManual(page)
+      for (const [gira, forma] of [[apaisada, 'apaisada'], [vertical, 'vertical']] as const) {
+        await gira()
+        await expect(page.getByRole('dialog')).toBeInViewport({ ratio: 1 })
+        await foto(page, `tablet-${jugadores}-${hoja}-${forma}`)
+      }
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  })
+}
+
+for (const [width, height] of [[412, 839], [360, 640], [863, 360], [768, 1024], [1024, 768]] as const) {
   test(`el tablero no se corre al elegir ni con un aviso: ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await abrir(page, 5, 5)
