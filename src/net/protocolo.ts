@@ -4,7 +4,7 @@ import { CARTAS, COLORES, PIEZAS, PUNTOS_ELEGIBLES, RECURSOS, TERRENOS } from '.
 import type { Action, ActionHints, Evento, Pieza, PlayerView } from '../engine/index.ts'
 
 /** Se sube con cada cambio que no se entienda con la versión anterior, incluidas las reglas. Una partida guardada con otra versión se descarta. */
-export const VERSION = 5
+export const VERSION = 6
 
 export const LARGO_ALIAS = 12
 
@@ -100,6 +100,7 @@ const vista = z.object({
   turno: z.object({ numero: n, de: n, activo: n, cartaJugada: z.boolean() }),
   fase,
   ofertas: z.array(z.object({ id: n, de: n, doy: recursos, pido: recursos, respuestas: porId(z.boolean()) })),
+  estadisticas: z.object({ tiradas: z.array(n), producido: z.array(recursos) }),
   eventos: z.array(evento),
   jugadores: z.array(
     z.object({ color, cartas: n, desarrollo: n, caballeros: n, ruta: n, piezas: z.record(pieza, n), puntos: n }),

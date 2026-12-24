@@ -17,6 +17,8 @@ export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
   const { yo, jugadores, tiradaInicial, fase, turno } = vista
   const consulta = fase.tipo === 'accion' && yo.id !== turno.activo
   const nombre = nombres[yo.id]
+  // Corto, para que el tablero no se corra: el resto está en el manual.
+  const segunda = `Tercera persona a la izquierda de ${nombres[turno.de]}: juega la segunda parte.`
   return (
     <section className={css.zona} aria-label="Cambio de jugador">
       {tapada === 'inicio' && (
@@ -36,14 +38,7 @@ export function Pase({ mesa: { vista, nombres, tapada } }: { mesa: Mesa }) {
         <Insignia color={jugadores[yo.id]!.color} size={36} />
         {tapada === 'inicio' ? `Empieza ${nombre}` : `Pasale el celular a ${nombre}`}
       </h2>
-      {tapada === 'pase' && (fase.tipo === 'accion-emparejada' ? (
-        <p>
-          Juega la segunda parte del turno porque es la tercera persona a la izquierda de {nombres[turno.de]}, que tiró los
-          dados. Construye y comercia con el banco, sin tirar.
-        </p>
-      ) : (
-        <p>{consulta ? `${nombres[turno.activo]} le propone un cambio.` : PARA_QUE[fase.tipo]}</p>
-      ))}
+      {tapada === 'pase' && <p>{consulta ? `${nombres[turno.activo]} le propone un cambio.` : fase.tipo === 'accion-emparejada' ? segunda : PARA_QUE[fase.tipo]}</p>}
       <button className={css.principal} onClick={siEsSuelto(destapar)}>
         Soy {nombre}, mostrar mis cartas
       </button>

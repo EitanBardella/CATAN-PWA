@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import type { JugadorId } from '../../engine/index.ts'
 import type { Mesa } from '../../store/mesa.ts'
 import { useMesa } from '../../store/mesa.ts'
 import { Insignia } from '../dibujos.tsx'
+import { Estadisticas } from '../panels/Estadisticas.tsx'
 import paneles from '../panels/paneles.module.css'
 import { puntosTexto } from '../textos.ts'
 
@@ -9,6 +11,7 @@ import { puntosTexto } from '../textos.ts'
 export function Final({ mesa: { vista, nombres, enLinea }, ganador }: { mesa: Mesa; ganador: JugadorId }) {
   const revancha = useMesa((s) => s.revancha)
   const salir = useMesa((s) => s.salir)
+  const [abierta, setAbierta] = useState(false)
   // El ganador va primero: otro puede tener más puntos fuera de su turno (VIC-2).
   const orden = vista.jugadores
     .map((j, i) => ({ ...j, i }))
@@ -33,7 +36,11 @@ export function Final({ mesa: { vista, nombres, enLinea }, ganador }: { mesa: Me
       ) : (
         <button className={paneles.principal} onClick={revancha}>{enLinea ? 'Volver a la sala para la revancha' : 'Jugar la revancha'}</button>
       )}
-      <button onClick={salir}>Volver al inicio</button>
+      <div className={paneles.dos}>
+        <button onClick={() => setAbierta(true)}>Estadísticas</button>
+        <button onClick={salir}>Volver al inicio</button>
+      </div>
+      {abierta && <Estadisticas vista={vista} nombres={nombres} orden={orden.map((j) => j.i)} alCerrar={() => setAbierta(false)} />}
     </section>
   )
 }

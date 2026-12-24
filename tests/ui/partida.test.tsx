@@ -132,5 +132,5 @@ test('PAR-1: se explica por qué juega esa persona la segunda parte', () => {
   const online = renderToStaticMarkup(<Partida mesa={base} />)
   expect(online).toContain('Te toca la segunda parte: sos la tercera persona a la izquierda de Ana.')
   const { enLinea: _, ...local } = base
-  expect(renderToStaticMarkup(<Partida mesa={{ ...local, tapada: 'pase' }} />)).toContain('tercera persona a la izquierda de Ana')
+  expect(renderToStaticMarkup(<Partida mesa={{ ...local, tapada: 'pase' }} />)).toContain('Tercera persona a la izquierda de Ana: juega la segunda parte.')
 })

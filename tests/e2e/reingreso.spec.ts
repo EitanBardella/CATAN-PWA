@@ -88,7 +88,7 @@ test('si la sala ya no está, se puede probar de nuevo o dejarla, con una confir
   await expect(boton(p, 'Volver a la partida')).toBeVisible()
   await foto(p, 'reingreso-sin-sala')
   await boton(p, 'Dejarla y hacer otra cosa').click()
-  await boton(p, 'Sí, dejarla').click()
+  await tocarSuelto(boton(p, 'Sí, dejarla'))
   await expect(boton(p, 'Crear una sala')).toBeVisible()
   await p.reload()
   await expect(boton(p, 'Crear una sala')).toBeVisible()

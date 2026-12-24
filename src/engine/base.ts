@@ -608,6 +608,7 @@ export const base: RuleModule = {
       turno: s.turno,
       fase: s.fase,
       ofertas: verOfertas(s, id),
+      estadisticas: s.estadisticas,
       eventos: s.eventos.map((e) => verEvento(e, id)),
       mazo: s.mazo.length,
       jugadores: s.jugadores.map((j, i) => ({

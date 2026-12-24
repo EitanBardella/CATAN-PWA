@@ -93,6 +93,14 @@ export interface Turno {
   cartaJugada: boolean
 }
 
+/** Para la pantalla final. Todo es público: las tiradas y los cobros se ven. */
+export interface Estadisticas {
+  /** Cuántas veces salió cada suma. El índice es la suma, de 0 a 12. */
+  tiradas: number[]
+  /** Lo que dieron los terrenos a cada asiento, también al empezar. */
+  producido: Recursos[]
+}
+
 /** Es JSON puro: se puede guardar y recuperar sin conversión. */
 export interface GameState {
   config: GameConfig
@@ -118,6 +126,7 @@ export interface GameState {
   fase: Fase
   ofertas: Oferta[]
   proximaOferta: number
+  estadisticas: Estadisticas
   /** Lo que pasó en la última acción. */
   eventos: Evento[]
 }
@@ -215,6 +224,7 @@ type CamposPublicos =
   | 'turno'
   | 'fase'
   | 'ofertas'
+  | 'estadisticas'
   | 'eventos'
 
 export interface PlayerView extends Pick<GameState, CamposPublicos> {

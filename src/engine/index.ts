@@ -128,9 +128,11 @@ export function createGame(config: GameConfig, semilla: string): GameState {
     fase: { tipo: 'poblado-inicial', paso: 0 },
     ofertas: [],
     proximaOferta: 1,
+    estadisticas: { tiradas: Array.from({ length: 13 }, () => 0), producido: colores.map(sinRecursos) },
     eventos: [],
   }
   if (!variable) colocarSalidas(s, escenario)
+  contar(s)
   return s
 }
 
@@ -202,8 +204,17 @@ const borrador = (s: GameState): GameState => ({
   turno: { ...s.turno },
   fase: s.fase.tipo === 'descartar' ? { ...s.fase, pendientes: { ...s.fase.pendientes } } : { ...s.fase },
   ofertas: s.ofertas.map((o) => ({ ...o, respuestas: { ...o.respuestas } })),
+  estadisticas: { tiradas: [...s.estadisticas.tiradas], producido: s.estadisticas.producido.map((r) => ({ ...r })) },
   eventos: [],
 })
+
+/** Suma lo de esta acción a las estadísticas. */
+function contar({ eventos, estadisticas: { tiradas, producido } }: GameState): void {
+  for (const e of eventos) {
+    if (e.tipo === 'tirada') tiradas[e.dados[0] + e.dados[1]]!++
+    if (e.tipo === 'produccion') e.cobros.forEach((c, i) => RECURSOS.forEach((r) => (producido[i]![r] += c[r])))
+  }
+}
 
 export const puntos = (s: GameState, id: JugadorId): number =>
   modulosDe(s).reduce((n, m) => n + m.score(s, id), 0)
@@ -220,6 +231,7 @@ export function apply(state: GameState, playerId: JugadorId, action: Action): Re
   h.aplicar(s, playerId, action)
   revisarOfertas(s)
   declararVictoria(s)
+  contar(s)
   return { ok: true, state: s, events: s.eventos }
 }
 

@@ -566,7 +566,8 @@ button.carta:disabled {
   }
 
   .posiciones li {
-    min-height: 28px;
+    min-height: 26px;
+    padding-block: 1px;
   }
 }
 
@@ -641,4 +642,21 @@ button.carta:disabled {
   background: var(--verde);
   color: #fff8e6;
   animation: subir 0.18s ease-out;
+}
+
+.grafico {
+  margin: 0;
+}
+
+.grafico svg {
+  display: block;
+  width: 100%;
+  fill: var(--tinta);
+}
+
+/* Que “Volver al inicio” no se parta en dos renglones. */
+.zona .dos button {
+  padding-inline: 2px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
