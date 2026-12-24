@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { abrirLocal, empezarPartida, tocarSinEsperar } from './ayuda.ts'
 import { SECCIONES } from '../../src/ui/manual/contenido.ts'
 
 /** El manual en PC: un libro de dos páginas. En el celular es otra pantalla (`manual.spec.ts`). */
@@ -48,6 +49,26 @@ test('cada botón del índice lleva a su sección, y todo el texto entra en las 
     )
   if (!(await seVe())) await boton(page, 'Página siguiente').click()
   expect(await seVe()).toBe(true)
+})
+
+/** Lo que hay que deslizar en cada página del índice, en píxeles. */
+const sobra = (page: Page) => page.locator('[data-indice=true]').evaluateAll((v) => v.map((x) => x.scrollHeight - x.clientHeight))
+
+test('el índice entra entero, sin desplazar, también en plena partida', async ({ page }) => {
+  await tocarSinEsperar(page)
+  await abrir(page, 'reduce')
+  expect(await sobra(page)).toEqual([0, 0])
+  await expect(page.locator('[data-indice=true] li button')).toHaveCount(SECCIONES.length)
+  await page.keyboard.press('Escape')
+  await abrirLocal(page)
+  await empezarPartida(page)
+  await page.getByRole('button', { name: /^Soy / }).click()
+  await page.getByRole('button', { name: /^Ayuda: / }).click()
+  await boton(page, 'Índice').click()
+  expect(await sobra(page)).toEqual([0, 0])
+  await page.getByRole('checkbox', { name: 'Solo lo de esta partida' }).uncheck()
+  await expect(page.locator('[data-indice=true] li button')).toHaveCount(SECCIONES.length)
+  expect(await sobra(page)).toEqual([0, 0])
 })
 
 test('se pasa página por página con los botones y con las flechas, y la hoja gira', async ({ page }) => {

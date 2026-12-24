@@ -173,6 +173,20 @@
   text-align: left;
 }
 
+/* Con mouse, los botones van más bajos: el índice entra entero en las dos páginas. Al tacto siguen de 44 px. */
+@media (hover: hover) and (pointer: fine) {
+  .indice {
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .indice button {
+    min-height: 32px;
+    padding-block: 3px;
+    line-height: 1.15;
+  }
+}
+
 .indice span {
   color: #7a5a34;
   font-weight: 400;
