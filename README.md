@@ -81,7 +81,6 @@ Solo se puede hacer lo que permiten las reglas. Si algo no se puede, la app expl
 ## Construir
 
 <img src="docs/capturas/construir.webp" width="260" align="right" alt="Hoja de construir: lo que cuesta cada pieza y lo que falta para pagarla">
-
 | Construcción | Costo | Dónde |
 | --- | --- | --- |
 | Camino | 1 madera + 1 ladrillo | Pegado a una pieza propia |
